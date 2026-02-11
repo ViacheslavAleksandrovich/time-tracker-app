@@ -1,4 +1,2 @@
-#!/usr/bin/env sh
-. "$(dirname -- "$0")/_/husky.sh"
-
+export PATH="$HOME/.local/share/pnpm:$PATH"
 pnpm exec commitlint --edit $1
