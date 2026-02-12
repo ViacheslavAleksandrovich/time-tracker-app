@@ -18,6 +18,23 @@ const REASSIGN_CHANCE = 0.3;
 const WORKERS_MIN = 1;
 const WORKERS_MAX = 6;
 
+const ALL_POSITIONS = [
+  UserProjectPosition.DEVELOPER,
+  UserProjectPosition.DESIGNER,
+  UserProjectPosition.QA,
+  UserProjectPosition.TEAM_LEAD,
+  UserProjectPosition.TECH_LEAD,
+  UserProjectPosition.HELPER,
+  UserProjectPosition.OTHER,
+];
+
+const COMMON_POSITIONS = [
+  UserProjectPosition.DEVELOPER,
+  UserProjectPosition.DESIGNER,
+  UserProjectPosition.QA,
+  UserProjectPosition.HELPER,
+];
+
 function getRandomElement<T>(array: T[]): T {
   if (array.length === 0) {
     throw new Error('getRandomElement called with empty array');
@@ -194,25 +211,20 @@ async function main() {
       .slice(0, Math.min(workersCount, availableUsers.length));
 
     for (const user of selectedUsers) {
-      const positions = [
-        UserProjectPosition.DEVELOPER,
-        UserProjectPosition.DESIGNER,
-        UserProjectPosition.QA,
-        UserProjectPosition.TEAM_LEAD,
-        UserProjectPosition.TECH_LEAD,
-        UserProjectPosition.HELPER,
-        UserProjectPosition.OTHER,
-      ];
+      const currentMembers = membersPerProject.get(project.id) || 0;
+      if (currentMembers >= WORKERS_MAX) {
+        break;
+      }
 
       userProjectsToCreate.push({
         userId: user.id,
         projectId: project.id,
         status: getUserProjectStatusByProjectStatus(project.status),
-        position: getRandomElement(positions),
+        position: getRandomElement(ALL_POSITIONS),
       });
 
       assignedUserIds.add(user.id);
-      membersPerProject.set(project.id, (membersPerProject.get(project.id) || 0) + 1);
+      membersPerProject.set(project.id, currentMembers + 1);
     }
   }
 
@@ -232,12 +244,7 @@ async function main() {
         userId: user.id,
         projectId: randomProject.id,
         status: getUserProjectStatusByProjectStatus(randomProject.status),
-        position: getRandomElement([
-          UserProjectPosition.DEVELOPER,
-          UserProjectPosition.DESIGNER,
-          UserProjectPosition.QA,
-          UserProjectPosition.HELPER,
-        ]),
+        position: getRandomElement(COMMON_POSITIONS),
       });
 
       assignedUserIds.add(user.id);
