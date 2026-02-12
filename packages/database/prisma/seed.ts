@@ -47,9 +47,11 @@ async function main() {
   console.log('🌱 Seeding database...');
 
   // Clean existing data
-  await prisma.userProject.deleteMany();
-  await prisma.project.deleteMany();
-  await prisma.user.deleteMany();
+  await prisma.$transaction([
+    prisma.userProject.deleteMany(),
+    prisma.project.deleteMany(),
+    prisma.user.deleteMany(),
+  ]);
 
   console.log('🗑️  Cleaned existing data');
 
@@ -173,6 +175,12 @@ async function main() {
   );
 
   const assignedUserIds = new Set<string>();
+  const membersPerProject = new Map<string, number>();
+  const userProjectsToCreate = [];
+
+  for (const project of projects) {
+    membersPerProject.set(project.id, 0);
+  }
 
   for (const project of projects) {
     const workersCount = getRandomInt(WORKERS_MIN, WORKERS_MAX);
@@ -196,43 +204,57 @@ async function main() {
         UserProjectPosition.OTHER,
       ];
 
-      await prisma.userProject.create({
-        data: {
-          userId: user.id,
-          projectId: project.id,
-          status: getUserProjectStatusByProjectStatus(project.status),
-          position: getRandomElement(positions),
-        },
+      userProjectsToCreate.push({
+        userId: user.id,
+        projectId: project.id,
+        status: getUserProjectStatusByProjectStatus(project.status),
+        position: getRandomElement(positions),
       });
 
       assignedUserIds.add(user.id);
+      membersPerProject.set(project.id, (membersPerProject.get(project.id) || 0) + 1);
     }
   }
 
   for (const user of usersForProjects) {
     if (!assignedUserIds.has(user.id)) {
-      const randomProject = getRandomElement(projects);
+      const projectsWithCapacity = projects.filter(
+        project => (membersPerProject.get(project.id) || 0) < WORKERS_MAX
+      );
 
-      await prisma.userProject.create({
-        data: {
-          userId: user.id,
-          projectId: randomProject.id,
-          status: getUserProjectStatusByProjectStatus(randomProject.status),
-          position: getRandomElement([
-            UserProjectPosition.DEVELOPER,
-            UserProjectPosition.DESIGNER,
-            UserProjectPosition.QA,
-            UserProjectPosition.HELPER,
-          ]),
-        },
+      if (projectsWithCapacity.length === 0) {
+        continue;
+      }
+
+      const randomProject = getRandomElement(projectsWithCapacity);
+
+      userProjectsToCreate.push({
+        userId: user.id,
+        projectId: randomProject.id,
+        status: getUserProjectStatusByProjectStatus(randomProject.status),
+        position: getRandomElement([
+          UserProjectPosition.DEVELOPER,
+          UserProjectPosition.DESIGNER,
+          UserProjectPosition.QA,
+          UserProjectPosition.HELPER,
+        ]),
       });
 
       assignedUserIds.add(user.id);
+      membersPerProject.set(randomProject.id, (membersPerProject.get(randomProject.id) || 0) + 1);
     }
   }
 
+  if (userProjectsToCreate.length > 0) {
+    await prisma.userProject.createMany({
+      data: userProjectsToCreate,
+    });
+  }
+
   console.log(`Assigned users to projects`);
-  console.log(`${assignedUserIds.size} users on projects, ${usersOnBench.length} users on bench`);
+  console.log(
+    `${assignedUserIds.size} users on projects, ${allUsers.length - assignedUserIds.size} users on bench`
+  );
 
   console.log(`Summary:`);
   console.log(
@@ -240,7 +262,7 @@ async function main() {
   );
   console.log(`   - Projects: ${projects.length}`);
   console.log(`   - Users on projects: ${assignedUserIds.size}`);
-  console.log(`   - Users on bench: ${usersOnBench.length}`);
+  console.log(`   - Users on bench: ${allUsers.length - assignedUserIds.size}`);
 }
 
 main()
