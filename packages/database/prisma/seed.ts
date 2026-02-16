@@ -5,6 +5,7 @@ import {
   ProjectStatus,
   UserProjectStatus,
   UserProjectPosition,
+  TechnologyType,
 } from '@prisma/client';
 import { faker } from '@faker-js/faker';
 
@@ -66,11 +67,147 @@ async function main() {
   // Clean existing data
   await prisma.$transaction([
     prisma.userProject.deleteMany(),
+    prisma.userTechnology.deleteMany(),
+    prisma.projectTechnology.deleteMany(),
     prisma.project.deleteMany(),
     prisma.user.deleteMany(),
+    prisma.technology.deleteMany(),
   ]);
 
   console.log('🗑️  Cleaned existing data');
+
+  const technologiesData = [
+    {
+      name: 'Node.js',
+      type: TechnologyType.BACKEND,
+      image: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/nodejs/nodejs-original.svg',
+    },
+    {
+      name: 'NestJS',
+      type: TechnologyType.BACKEND,
+      image: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/nestjs/nestjs-plain.svg',
+    },
+    {
+      name: 'Express',
+      type: TechnologyType.BACKEND,
+      image: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/express/express-original.svg',
+    },
+    {
+      name: 'PostgreSQL',
+      type: TechnologyType.BACKEND,
+      image:
+        'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/postgresql/postgresql-original.svg',
+    },
+    {
+      name: 'MongoDB',
+      type: TechnologyType.BACKEND,
+      image: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/mongodb/mongodb-original.svg',
+    },
+    {
+      name: 'Python',
+      type: TechnologyType.BACKEND,
+      image: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/python/python-original.svg',
+    },
+    {
+      name: 'Django',
+      type: TechnologyType.BACKEND,
+      image: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/django/django-plain.svg',
+    },
+    // Frontend Technologies
+    {
+      name: 'React',
+      type: TechnologyType.FRONTEND,
+      image: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/react/react-original.svg',
+    },
+    {
+      name: 'TypeScript',
+      type: TechnologyType.GENERAL,
+      image:
+        'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/typescript/typescript-original.svg',
+    },
+    {
+      name: 'Vue.js',
+      type: TechnologyType.FRONTEND,
+      image: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/vuejs/vuejs-original.svg',
+    },
+    {
+      name: 'Next.js',
+      type: TechnologyType.FRONTEND,
+      image: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/nextjs/nextjs-original.svg',
+    },
+    {
+      name: 'Tailwind CSS',
+      type: TechnologyType.FRONTEND,
+      image: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/tailwindcss/tailwindcss-plain.svg',
+    },
+    // General Technologies
+    {
+      name: 'Git',
+      type: TechnologyType.GENERAL,
+      image: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/git/git-original.svg',
+    },
+    {
+      name: 'Docker',
+      type: TechnologyType.GENERAL,
+      image: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/docker/docker-original.svg',
+    },
+    {
+      name: 'Linux',
+      type: TechnologyType.GENERAL,
+      image: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/linux/linux-original.svg',
+    },
+    {
+      name: 'Kubernetes',
+      type: TechnologyType.GENERAL,
+      image: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/kubernetes/kubernetes-plain.svg',
+    },
+    // Design Technologies
+    {
+      name: 'Figma',
+      type: TechnologyType.DESIGN,
+      image: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/figma/figma-original.svg',
+    },
+    {
+      name: 'Adobe XD',
+      type: TechnologyType.DESIGN,
+      image: null,
+    },
+    {
+      name: 'Sketch',
+      type: TechnologyType.DESIGN,
+      image: null,
+    },
+    // AI Technologies
+    {
+      name: 'TensorFlow',
+      type: TechnologyType.AI,
+      image:
+        'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/tensorflow/tensorflow-original.svg',
+    },
+    {
+      name: 'PyTorch',
+      type: TechnologyType.AI,
+      image: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/pytorch/pytorch-original.svg',
+    },
+    {
+      name: 'OpenAI API',
+      type: TechnologyType.AI,
+      image: null,
+    },
+    {
+      name: 'LangChain',
+      type: TechnologyType.AI,
+      image: null,
+    },
+  ];
+
+  await prisma.technology.createMany({
+    data: technologiesData,
+  });
+
+  const technologies = await prisma.technology.findMany();
+
+  console.log(`Created ${technologies.length} technologies`);
 
   async function createUser({ workFormat }: { workFormat: UserWorkFormat }) {
     const firstName = faker.person.firstName();
@@ -263,13 +400,62 @@ async function main() {
     `${assignedUserIds.size} users on projects, ${allUsers.length - assignedUserIds.size} users on bench`
   );
 
+  const userTechnologiesToCreate = [];
+  for (const user of allUsers) {
+    const techCount = getRandomInt(3, 8);
+    const shuffledTechs = fisherYatesShuffle(technologies);
+    const selectedTechs = shuffledTechs.slice(0, Math.min(techCount, technologies.length));
+
+    for (const tech of selectedTechs) {
+      const rating = getRandomInt(0, 10);
+      userTechnologiesToCreate.push({
+        userId: user.id,
+        technologyId: tech.id,
+        rating,
+      });
+    }
+  }
+
+  if (userTechnologiesToCreate.length > 0) {
+    await prisma.userTechnology.createMany({
+      data: userTechnologiesToCreate,
+    });
+  }
+
+  console.log(`Assigned ${userTechnologiesToCreate.length} technologies to users`);
+
+  const projectTechnologiesToCreate = [];
+  for (const project of projects) {
+    const techCount = getRandomInt(4, 10);
+    const shuffledTechs = fisherYatesShuffle(technologies);
+    const selectedTechs = shuffledTechs.slice(0, Math.min(techCount, technologies.length));
+
+    for (const tech of selectedTechs) {
+      projectTechnologiesToCreate.push({
+        projectId: project.id,
+        technologyId: tech.id,
+      });
+    }
+  }
+
+  if (projectTechnologiesToCreate.length > 0) {
+    await prisma.projectTechnology.createMany({
+      data: projectTechnologiesToCreate,
+    });
+  }
+
+  console.log(`✅ Assigned ${projectTechnologiesToCreate.length} technologies to projects`);
+
   console.log(`Summary:`);
   console.log(
     `   - Users: ${allUsers.length} (${users.length} regular + ${projectManagers.length} PMs)`
   );
   console.log(`   - Projects: ${projects.length}`);
+  console.log(`   - Technologies: ${technologies.length}`);
   console.log(`   - Users on projects: ${assignedUserIds.size}`);
   console.log(`   - Users on bench: ${allUsers.length - assignedUserIds.size}`);
+  console.log(`   - User-Technology relations: ${userTechnologiesToCreate.length}`);
+  console.log(`   - Project-Technology relations: ${projectTechnologiesToCreate.length}`);
 }
 
 main()
