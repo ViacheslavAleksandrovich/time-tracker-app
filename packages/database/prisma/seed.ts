@@ -68,7 +68,6 @@ async function main() {
   await prisma.$transaction([
     prisma.userProject.deleteMany(),
     prisma.userTechnology.deleteMany(),
-    prisma.projectTechnology.deleteMany(),
     prisma.project.deleteMany(),
     prisma.user.deleteMany(),
     prisma.technology.deleteMany(),
@@ -250,7 +249,6 @@ async function main() {
 
   const allUsers = [...users, ...projectManagers];
 
-  const projects = [];
   const projectStatuses = [
     ProjectStatus.NOT_STARTED,
     ProjectStatus.IN_PROGRESS,
@@ -282,6 +280,7 @@ async function main() {
     '🌍',
   ];
 
+  const projectPromises = [];
   for (let i = 0; i < PROJECT_COUNT; i++) {
     const status = getRandomElement(projectStatuses);
     const startDate = faker.date.past({ years: 1 });
@@ -294,21 +293,31 @@ async function main() {
     const hasProjectManager = Math.random() < 0.9;
     const projectManager = hasProjectManager ? getRandomElement(projectManagers) : null;
 
-    const project = await prisma.project.create({
-      data: {
-        name: `${faker.company.buzzAdjective()} ${faker.company.buzzNoun()}`,
-        emoji: projectEmojis[i],
-        status,
-        startDate,
-        endDate,
-        projectManagerId: projectManager?.id,
-        avatarUrl: faker.image.avatar(),
-      },
-    });
-    projects.push(project);
+    const techCount = getRandomInt(4, 10);
+    const shuffledTechs = fisherYatesShuffle(technologies);
+    const selectedTechs = shuffledTechs.slice(0, Math.min(techCount, technologies.length));
+
+    projectPromises.push(
+      prisma.project.create({
+        data: {
+          name: `${faker.company.buzzAdjective()} ${faker.company.buzzNoun()}`,
+          emoji: projectEmojis[i],
+          status,
+          startDate,
+          endDate,
+          projectManagerId: projectManager?.id,
+          avatarUrl: faker.image.avatar(),
+          technologies: {
+            connect: selectedTechs.map(tech => ({ id: tech.id })),
+          },
+        },
+      })
+    );
   }
 
-  console.log(`✅ Created ${projects.length} projects`);
+  const projects = await Promise.all(projectPromises);
+
+  console.log(`✅ Created ${projects.length} projects with technologies`);
 
   const usersToAssign = Math.floor(allUsers.length * ASSIGNMENT_RATE);
   function fisherYatesShuffle<T>(array: T[]): T[] {
@@ -424,27 +433,16 @@ async function main() {
 
   console.log(`Assigned ${userTechnologiesToCreate.length} technologies to users`);
 
-  const projectTechnologiesToCreate = [];
-  for (const project of projects) {
-    const techCount = getRandomInt(4, 10);
-    const shuffledTechs = fisherYatesShuffle(technologies);
-    const selectedTechs = shuffledTechs.slice(0, Math.min(techCount, technologies.length));
+  const projectTechCount = await prisma.project.findMany({
+    select: {
+      _count: {
+        select: { technologies: true },
+      },
+    },
+  });
+  const totalProjectTech = projectTechCount.reduce((sum, p) => sum + p._count.technologies, 0);
 
-    for (const tech of selectedTechs) {
-      projectTechnologiesToCreate.push({
-        projectId: project.id,
-        technologyId: tech.id,
-      });
-    }
-  }
-
-  if (projectTechnologiesToCreate.length > 0) {
-    await prisma.projectTechnology.createMany({
-      data: projectTechnologiesToCreate,
-    });
-  }
-
-  console.log(`✅ Assigned ${projectTechnologiesToCreate.length} technologies to projects`);
+  console.log(`Total ${totalProjectTech} project-technology relations`);
 
   console.log(`Summary:`);
   console.log(
@@ -455,7 +453,7 @@ async function main() {
   console.log(`   - Users on projects: ${assignedUserIds.size}`);
   console.log(`   - Users on bench: ${allUsers.length - assignedUserIds.size}`);
   console.log(`   - User-Technology relations: ${userTechnologiesToCreate.length}`);
-  console.log(`   - Project-Technology relations: ${projectTechnologiesToCreate.length}`);
+  console.log(`   - Project-Technology relations: ${totalProjectTech}`);
 }
 
 main()

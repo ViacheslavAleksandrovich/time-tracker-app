@@ -57,9 +57,9 @@ model Project {
   projectManagerId String?       @map("project_manager_id")
   avatarUrl        String?       @map("avatar_url")
 
-  projectManager User?               @relation("ProjectManager", fields: [projectManagerId], references: [id], onDelete: SetNull)
+  projectManager User?         @relation("ProjectManager", fields: [projectManagerId], references: [id], onDelete: SetNull)
   users          UserProject[]
-  technologies   ProjectTechnology[]
+  technologies   Technology[]
 
   @@map("project")
 }
@@ -106,14 +106,14 @@ enum TechnologyType {
 }
 
 model Technology {
-  id        String              @id @default(uuid())
-  name      String              @unique
+  id        String           @id @default(uuid())
+  name      String           @unique
   type      TechnologyType
   image     String?
   users     UserTechnology[]
-  projects  ProjectTechnology[]
-  createdAt DateTime            @default(now()) @map("created_at")
-  updatedAt DateTime            @updatedAt @map("updated_at")
+  projects  Project[]
+  createdAt DateTime         @default(now()) @map("created_at")
+  updatedAt DateTime         @updatedAt @map("updated_at")
 
   @@map("technology")
 }
@@ -131,18 +131,4 @@ model UserTechnology {
 
   @@unique([userId, technologyId])
   @@map("user_technology")
-}
-
-model ProjectTechnology {
-  id           String   @id @default(uuid())
-  projectId    String   @map("project_id")
-  technologyId String   @map("technology_id")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
-
-  project    Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  technology Technology @relation(fields: [technologyId], references: [id], onDelete: Cascade)
-
-  @@unique([projectId, technologyId])
-  @@map("project_technology")
 }

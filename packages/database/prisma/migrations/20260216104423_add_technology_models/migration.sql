@@ -26,14 +26,11 @@ CREATE TABLE "user_technology" (
 );
 
 -- CreateTable
-CREATE TABLE "project_technology" (
-    "id" TEXT NOT NULL,
-    "project_id" TEXT NOT NULL,
-    "technology_id" TEXT NOT NULL,
-    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) NOT NULL,
+CREATE TABLE "_ProjectToTechnology" (
+    "A" TEXT NOT NULL,
+    "B" TEXT NOT NULL,
 
-    CONSTRAINT "project_technology_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "_ProjectToTechnology_AB_pkey" PRIMARY KEY ("A","B")
 );
 
 -- CreateIndex
@@ -43,7 +40,7 @@ CREATE UNIQUE INDEX "technology_name_key" ON "technology"("name");
 CREATE UNIQUE INDEX "user_technology_user_id_technology_id_key" ON "user_technology"("user_id", "technology_id");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "project_technology_project_id_technology_id_key" ON "project_technology"("project_id", "technology_id");
+CREATE INDEX "_ProjectToTechnology_B_index" ON "_ProjectToTechnology"("B");
 
 -- AddForeignKey
 ALTER TABLE "user_technology" ADD CONSTRAINT "user_technology_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -52,7 +49,7 @@ ALTER TABLE "user_technology" ADD CONSTRAINT "user_technology_user_id_fkey" FORE
 ALTER TABLE "user_technology" ADD CONSTRAINT "user_technology_technology_id_fkey" FOREIGN KEY ("technology_id") REFERENCES "technology"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "project_technology" ADD CONSTRAINT "project_technology_project_id_fkey" FOREIGN KEY ("project_id") REFERENCES "project"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "_ProjectToTechnology" ADD CONSTRAINT "_ProjectToTechnology_A_fkey" FOREIGN KEY ("A") REFERENCES "project"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "project_technology" ADD CONSTRAINT "project_technology_technology_id_fkey" FOREIGN KEY ("technology_id") REFERENCES "technology"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "_ProjectToTechnology" ADD CONSTRAINT "_ProjectToTechnology_B_fkey" FOREIGN KEY ("B") REFERENCES "technology"("id") ON DELETE CASCADE ON UPDATE CASCADE;
