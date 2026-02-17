@@ -41,5 +41,16 @@
       "cache": false
     }
   },
-  "globalEnv": ["NODE_ENV", "PORT"]
+  "globalEnv": [
+    "NODE_ENV",
+    "PORT",
+    "DATABASE_URL",
+    "FRONTEND_URL",
+    "JWT_SECRET",
+    "VITE_PUBLIC_API_URL",
+    "VITE_GOOGLE_CLIENT_ID",
+    "VITE_GITHUB_CLIENT_ID",
+    "GITHUB_CLIENT_ID",
+    "GITHUB_CLIENT_SECRET"
+  ]
 }

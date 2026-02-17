@@ -20,12 +20,20 @@ enum UserStatus {
   INACTIVE
 }
 
+enum AuthProvider {
+  GOOGLE
+  GITHUB
+}
+
 model User {
   id              String           @id @default(uuid())
   email           String?          @unique
   realName        String?          @map("real_name")
   username        String?
   discordId       String?          @map("discord_id")
+  avatarUrl       String?          @map("avatar_url")
+  authProvider    AuthProvider?    @map("auth_provider")
+  providerId      String?          @map("provider_id")
   status          UserStatus
   createdAt       DateTime         @default(now()) @map("created_at")
   updatedAt       DateTime         @updatedAt @map("updated_at")
