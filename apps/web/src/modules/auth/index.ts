@@ -1,22 +1,12 @@
-/**
- * Auth Module
- * Public API exports for the authentication module
- */
+export { LoginPage } from './components/login-page';
+export { OAuthCallbackPage } from './components/oauth-callback-page';
+export { DashboardPage } from './components/dashboard-page';
 
-// Components
-// export { LoginForm } from './components/LoginForm';
+export { useOAuth } from './hooks/useOAuth';
+export { useAuth } from './hooks/useAuth';
 
-// Hooks
-// export { useAuth } from './hooks/useAuth';
+export { AuthProvider } from './contexts/auth-context';
 
-// Types
-// export type { User, LoginCredentials, RegisterData, AuthState } from './types/auth.types';
+export type { OAuthProvider, OAuthTokenPayload, OAuthCallbackResponse } from './types/auth.types';
 
-// API
-// export { authApi } from './api/auth.api';
-
-// Utils
-// export { saveToken, getToken, removeToken, isTokenValid } from './utils/auth.utils';
-
-// Store
-// export { authStore } from './stores/auth.store';
+export { authApi } from './api/auth.api';
