@@ -21,17 +21,18 @@ enum UserStatus {
 }
 
 model User {
-  id              String         @id @default(uuid())
-  email           String?        @unique
-  realName        String?        @map("real_name")
+  id              String           @id @default(uuid())
+  email           String?          @unique
+  realName        String?          @map("real_name")
   username        String?
-  discordId       String?        @map("discord_id")
+  discordId       String?          @map("discord_id")
   status          UserStatus
-  createdAt       DateTime       @default(now()) @map("created_at")
-  updatedAt       DateTime       @updatedAt @map("updated_at")
-  workFormat      UserWorkFormat @map("work_format")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+  workFormat      UserWorkFormat   @map("work_format")
   projects        UserProject[]
-  managedProjects Project[]      @relation("ProjectManager")
+  managedProjects Project[]        @relation("ProjectManager")
+  technologies    UserTechnology[]
 
   @@map("user")
 }
@@ -58,6 +59,7 @@ model Project {
 
   projectManager User?         @relation("ProjectManager", fields: [projectManagerId], references: [id], onDelete: SetNull)
   users          UserProject[]
+  technologies   Technology[]
 
   @@map("project")
 }
@@ -93,4 +95,40 @@ model UserProject {
 
   @@unique([userId, projectId])
   @@map("user_project")
+}
+
+enum TechnologyType {
+  BACKEND
+  FRONTEND
+  GENERAL
+  DESIGN
+  AI
+}
+
+model Technology {
+  id        String           @id @default(uuid())
+  name      String           @unique
+  type      TechnologyType
+  image     String?
+  users     UserTechnology[]
+  projects  Project[]
+  createdAt DateTime         @default(now()) @map("created_at")
+  updatedAt DateTime         @updatedAt @map("updated_at")
+
+  @@map("technology")
+}
+
+model UserTechnology {
+  id           String   @id @default(uuid())
+  userId       String   @map("user_id")
+  technologyId String   @map("technology_id")
+  rating       Int      @default(0)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  technology Technology @relation(fields: [technologyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, technologyId])
+  @@map("user_technology")
 }
