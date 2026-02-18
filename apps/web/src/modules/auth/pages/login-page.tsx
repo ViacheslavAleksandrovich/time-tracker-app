@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { Button } from '@ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ui/card';
 import { GoogleIcon, GitHubIcon } from '@/shared/assets/icons/oauth-icons';
+import { appRoutes } from '@/shared/constants/routes';
 import { useOAuth } from '../hooks/useOAuth';
 import { useAuth } from '../hooks/useAuth';
 import type { OAuthProvider } from '../types/auth.types';
@@ -28,7 +29,7 @@ export function LoginPage() {
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate('/dashboard', { replace: true });
+      navigate(appRoutes.dashboard, { replace: true });
     }
   }, [isAuthenticated, navigate]);
 

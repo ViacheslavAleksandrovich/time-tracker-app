@@ -2,7 +2,8 @@ import { useNavigate } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import { Button } from '@ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ui/card';
-import { useAuth } from '../hooks/useAuth';
+import { appRoutes } from '@/shared/constants/routes';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { toast } from 'sonner';
 
 export function DashboardPage() {
@@ -12,7 +13,7 @@ export function DashboardPage() {
   const handleLogout = async () => {
     await logout();
     toast.success('Successfully logged out');
-    navigate('/login');
+    navigate(appRoutes.login);
   };
 
   if (!user) {
