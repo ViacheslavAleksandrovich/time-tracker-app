@@ -5,9 +5,9 @@ import { Button } from '@ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ui/card';
 import { GoogleIcon, GitHubIcon } from '@/shared/assets/icons/oauth-icons';
 import { appRoutes } from '@/shared/constants/routes';
-import { useOAuth } from '../hooks/useOAuth';
-import { useAuth } from '../hooks/useAuth';
-import type { OAuthProvider } from '../types/auth.types';
+import type { OAuthProvider } from '@/modules/auth';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { useOAuth } from '@/modules/auth/hooks/useOAuth';
 
 const oauthProviders = [
   {

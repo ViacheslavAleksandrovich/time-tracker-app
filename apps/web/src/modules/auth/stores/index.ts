@@ -7,4 +7,4 @@ export {
   selectLogout,
   selectSetUser,
 } from './auth.store.selectors';
-export type { User, AuthState } from './auth.store.types';
+export type { AuthState } from './auth.store.types';

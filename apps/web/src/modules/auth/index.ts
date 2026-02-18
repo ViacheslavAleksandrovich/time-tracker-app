@@ -16,7 +16,7 @@ export {
   selectLogout,
   selectSetUser,
 } from './stores';
-export type { User, AuthState } from './stores';
+export type { AuthState } from './stores';
 
 export type { OAuthProvider, OAuthTokenPayload, OAuthCallbackResponse } from './types/auth.types';
 

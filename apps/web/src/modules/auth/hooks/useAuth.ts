@@ -1,3 +1,4 @@
+import { authApi } from '@/modules/auth';
 import {
   useAuthStore,
   selectUser,
@@ -5,8 +6,7 @@ import {
   selectLogin,
   selectLogout,
   selectSetUser,
-} from '../stores';
-import { authApi } from '../api/auth.api';
+} from '@/modules/auth/stores';
 
 export const useAuth = () => {
   const user = useAuthStore(selectUser);

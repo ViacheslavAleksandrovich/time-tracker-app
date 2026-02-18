@@ -1,6 +1,6 @@
+import { authApi } from '@/modules/auth/api/auth.api';
+import { useAuthStore, selectSetUser } from '@/modules/auth/stores';
 import { useState, useEffect } from 'react';
-import { useAuthStore, selectSetUser } from '../stores';
-import { authApi } from '../api/auth.api';
 
 export function useAuthInit() {
   const [isLoading, setIsLoading] = useState(true);

@@ -1,6 +1,10 @@
+import type {
+  GoogleUserInfo,
+  OAuthCallbackResponse,
+  OAuthTokenPayload,
+} from '@/modules/auth/types/auth.types';
 import { privateApiClient, googleApiClient } from '@/shared/api';
 import { apiEndpoints } from '@/shared/constants/api';
-import type { OAuthTokenPayload, OAuthCallbackResponse, GoogleUserInfo } from '../types/auth.types';
 
 export const authApi = {
   async getGoogleUserInfo(accessToken: string): Promise<GoogleUserInfo> {

@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import { persist, devtools } from 'zustand/middleware';
-import { AUTH_ACTIONS } from './auth.store.actions';
-import type { AuthState } from './auth.store.types';
+import { AUTH_ACTIONS, type AuthState } from '@/modules/auth';
 
 export const useAuthStore = create<AuthState>()(
   devtools(

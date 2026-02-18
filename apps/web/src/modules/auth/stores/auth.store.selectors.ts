@@ -1,4 +1,4 @@
-import type { AuthState } from './auth.store.types';
+import type { AuthState } from '@/modules/auth';
 
 export const selectUser = (state: AuthState) => state.user;
 export const selectIsAuthenticated = (state: AuthState) => state.isAuthenticated;

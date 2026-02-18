@@ -2,9 +2,8 @@ import { useMutation } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { appRoutes } from '@/shared/constants/routes';
-import { authApi } from '../api/auth.api';
-import { useAuth } from './useAuth';
-import type { OAuthTokenPayload, OAuthCallbackResponse } from '../types/auth.types';
+import { type OAuthCallbackResponse, type OAuthTokenPayload, authApi } from '@/modules/auth';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
 
 export const useOAuthSuccess = () => {
   const { login } = useAuth();

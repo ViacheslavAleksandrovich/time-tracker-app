@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
 import { appRoutes } from '@/shared/constants/routes';
-import { useGitHubCodeExchange } from '../hooks/useGitHubCodeExchange';
+import { useGitHubCodeExchange } from '@/modules/auth';
 
 export function OAuthCallbackPage() {
   const [searchParams] = useSearchParams();

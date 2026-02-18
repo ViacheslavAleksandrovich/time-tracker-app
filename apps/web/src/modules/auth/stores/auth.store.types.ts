@@ -1,9 +1,4 @@
-export interface User {
-  id: string;
-  email: string;
-  name: string;
-  provider?: string;
-}
+import type { User } from '@/shared/types/user';
 
 export interface AuthState {
   user: User | null;

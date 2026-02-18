@@ -1,3 +1,5 @@
+import type { User } from '@/shared/types/user';
+
 export type OAuthProvider = 'google' | 'github';
 
 export interface OAuthTokenPayload {
@@ -11,12 +13,7 @@ export interface OAuthTokenPayload {
 export interface OAuthCallbackResponse {
   success: boolean;
   message: string;
-  user?: {
-    id: string;
-    email: string;
-    name: string;
-    provider?: OAuthProvider;
-  };
+  user?: User;
 }
 
 export interface GoogleUserInfo {
