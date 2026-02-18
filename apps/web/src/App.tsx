@@ -2,11 +2,12 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from '@ui/sonner';
 import { LoginPage, OAuthCallbackPage } from '@/modules/auth';
 import { DashboardPage } from '@/modules/dashboard';
-import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { useAuthInit } from '@/modules/auth/hooks/useAuthInit';
+import { ProtectedLayout } from '@/layouts/ProtectedLayout';
 import { appRoutes } from '@/shared/constants/routes';
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isLoading } = useAuth();
+export function App() {
+  const { isLoading } = useAuthInit();
 
   if (isLoading) {
     return (
@@ -16,23 +17,14 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     );
   }
 
-  return isAuthenticated ? <>{children}</> : <Navigate to={appRoutes.login} replace />;
-}
-
-export function App() {
   return (
     <>
       <Routes>
         <Route path={appRoutes.login} element={<LoginPage />} />
         <Route path={appRoutes.authCallback} element={<OAuthCallbackPage />} />
-        <Route
-          path={appRoutes.dashboard}
-          element={
-            <ProtectedRoute>
-              <DashboardPage />
-            </ProtectedRoute>
-          }
-        />
+        <Route element={<ProtectedLayout />}>
+          <Route path={appRoutes.dashboard} element={<DashboardPage />} />
+        </Route>
         <Route path="*" element={<Navigate to={appRoutes.login} replace />} />
       </Routes>
       <Toaster position="top-right" richColors />

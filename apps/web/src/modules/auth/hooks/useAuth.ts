@@ -1,10 +1,24 @@
-import { useContext } from 'react';
-import { AuthContext } from '../contexts/auth-context';
+import { useAuthStore } from '../stores/auth.store';
+import { authApi } from '../api/auth.api';
 
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within AuthProvider');
-  }
-  return context;
-}
+export const useAuth = () => {
+  const { user, isAuthenticated, login, logout: logoutStore, setUser } = useAuthStore();
+
+  const logout = async () => {
+    try {
+      await authApi.logout();
+      logoutStore();
+    } catch (error) {
+      console.error('Logout error:', error);
+      logoutStore();
+    }
+  };
+
+  return {
+    user,
+    isAuthenticated,
+    login,
+    logout,
+    setUser,
+  };
+};

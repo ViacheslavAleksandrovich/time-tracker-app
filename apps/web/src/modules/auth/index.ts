@@ -3,10 +3,11 @@ export { OAuthCallbackPage } from './pages/oauth-callback-page';
 
 export { useOAuth } from './hooks/useOAuth';
 export { useAuth } from './hooks/useAuth';
+export { useAuthInit } from './hooks/useAuthInit';
 export { useOAuthSuccess } from './hooks/useOAuthSuccess';
 export { useGitHubCodeExchange } from './hooks/useGitHubCodeExchange';
 
-export { AuthProvider } from './contexts/auth-context';
+export { useAuthStore } from './stores/auth.store';
 
 export type { OAuthProvider, OAuthTokenPayload, OAuthCallbackResponse } from './types/auth.types';
 
