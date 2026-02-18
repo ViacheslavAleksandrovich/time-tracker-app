@@ -1,8 +1,19 @@
-import { useAuthStore } from '../stores/auth.store';
+import {
+  useAuthStore,
+  selectUser,
+  selectIsAuthenticated,
+  selectLogin,
+  selectLogout,
+  selectSetUser,
+} from '../stores';
 import { authApi } from '../api/auth.api';
 
 export const useAuth = () => {
-  const { user, isAuthenticated, login, logout: logoutStore, setUser } = useAuthStore();
+  const user = useAuthStore(selectUser);
+  const isAuthenticated = useAuthStore(selectIsAuthenticated);
+  const login = useAuthStore(selectLogin);
+  const logoutStore = useAuthStore(selectLogout);
+  const setUser = useAuthStore(selectSetUser);
 
   const logout = async () => {
     try {

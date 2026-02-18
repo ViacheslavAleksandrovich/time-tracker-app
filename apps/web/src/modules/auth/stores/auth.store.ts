@@ -1,26 +1,7 @@
 import { create } from 'zustand';
 import { persist, devtools } from 'zustand/middleware';
-
-const AUTH_ACTIONS = {
-  LOGIN: 'auth/login',
-  LOGOUT: 'auth/logout',
-  SET_USER: 'auth/setUser',
-} as const;
-
-interface User {
-  id: string;
-  email: string;
-  name: string;
-  provider?: string;
-}
-
-interface AuthState {
-  user: User | null;
-  isAuthenticated: boolean;
-  login: (user: User) => void;
-  logout: () => void;
-  setUser: (user: User | null) => void;
-}
+import { AUTH_ACTIONS } from './auth.store.actions';
+import type { AuthState } from './auth.store.types';
 
 export const useAuthStore = create<AuthState>()(
   devtools(

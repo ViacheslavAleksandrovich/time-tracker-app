@@ -7,7 +7,16 @@ export { useAuthInit } from './hooks/useAuthInit';
 export { useOAuthSuccess } from './hooks/useOAuthSuccess';
 export { useGitHubCodeExchange } from './hooks/useGitHubCodeExchange';
 
-export { useAuthStore } from './stores/auth.store';
+export {
+  useAuthStore,
+  AUTH_ACTIONS,
+  selectUser,
+  selectIsAuthenticated,
+  selectLogin,
+  selectLogout,
+  selectSetUser,
+} from './stores';
+export type { User, AuthState } from './stores';
 
 export type { OAuthProvider, OAuthTokenPayload, OAuthCallbackResponse } from './types/auth.types';
 

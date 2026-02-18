@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
-import { useAuthStore } from '../stores/auth.store';
+import { useAuthStore, selectSetUser } from '../stores';
 import { authApi } from '../api/auth.api';
 
 export function useAuthInit() {
   const [isLoading, setIsLoading] = useState(true);
-  const setUser = useAuthStore(state => state.setUser);
+  const setUser = useAuthStore(selectSetUser);
 
   useEffect(() => {
     const verifyAuth = async () => {

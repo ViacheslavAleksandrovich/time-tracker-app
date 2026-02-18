@@ -18,3 +18,9 @@ export interface OAuthCallbackResponse {
     provider?: OAuthProvider;
   };
 }
+
+export interface GoogleUserInfo {
+  email: string;
+  name: string;
+  picture: string;
+}
