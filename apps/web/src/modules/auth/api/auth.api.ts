@@ -1,40 +1,42 @@
-import axios from 'axios';
+import { privateApiClient, googleApiClient } from '@/shared/api';
 import { apiEndpoints } from '@/shared/constants/api';
-import type { OAuthTokenPayload, OAuthCallbackResponse } from '../types/auth.types';
-
-const API_URL = import.meta.env.VITE_PUBLIC_API_URL;
-
-const apiClient = axios.create({
-  baseURL: API_URL,
-  withCredentials: true,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
+import type { OAuthTokenPayload, OAuthCallbackResponse, GoogleUserInfo } from '../types/auth.types';
 
 export const authApi = {
-  async sendOAuthToken(payload: OAuthTokenPayload): Promise<OAuthCallbackResponse> {
-    const { data } = await apiClient.post(apiEndpoints.auth.oauthCallback(payload.provider), {
-      token: payload.token,
-      email: payload.email,
-      name: payload.name,
-      avatarUrl: payload.avatarUrl,
+  async getGoogleUserInfo(accessToken: string): Promise<GoogleUserInfo> {
+    const { data } = await googleApiClient.get<GoogleUserInfo>('/oauth2/v3/userinfo', {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
     });
     return data;
   },
 
+  async sendOAuthToken(payload: OAuthTokenPayload): Promise<OAuthCallbackResponse> {
+    const { data } = await privateApiClient.post(
+      apiEndpoints.auth.oauthCallback(payload.provider),
+      {
+        token: payload.token,
+        email: payload.email,
+        name: payload.name,
+        avatarUrl: payload.avatarUrl,
+      }
+    );
+    return data;
+  },
+
   async sendOAuthCode(provider: string, code: string): Promise<OAuthCallbackResponse> {
-    const { data } = await apiClient.post(`/auth/${provider}/exchange`, { code });
+    const { data } = await privateApiClient.post(apiEndpoints.auth.exchange(provider), { code });
     return data;
   },
 
   async getCurrentUser(): Promise<OAuthCallbackResponse> {
-    const { data } = await apiClient.get(apiEndpoints.auth.me);
+    const { data } = await privateApiClient.get(apiEndpoints.auth.me);
     return data;
   },
 
   async logout(): Promise<{ success: boolean; message: string }> {
-    const { data } = await apiClient.post(apiEndpoints.auth.logout);
+    const { data } = await privateApiClient.post(apiEndpoints.auth.logout);
     return data;
   },
 };

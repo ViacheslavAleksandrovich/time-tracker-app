@@ -7,5 +7,6 @@ export const apiEndpoints = {
     githubExchange: `${API_BASE_URL}/auth/github/exchange`,
     me: `${API_BASE_URL}/auth/me`,
     logout: `${API_BASE_URL}/auth/logout`,
+    exchange: (provider: string) => `/auth/${provider}/exchange`,
   },
 } as const;

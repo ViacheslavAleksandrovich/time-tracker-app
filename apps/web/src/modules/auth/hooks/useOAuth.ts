@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useGoogleLogin } from '@react-oauth/google';
 import { toast } from 'sonner';
 import { apiEndpoints } from '@/shared/constants/api';
+import { authApi } from '../api/auth.api';
 import { useOAuthSuccess } from './useOAuthSuccess';
 import type { OAuthProvider } from '../types/auth.types';
 
@@ -27,13 +28,7 @@ export function useOAuth(): UseOAuthReturn {
       try {
         setActiveProvider('google');
 
-        const userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-          headers: {
-            Authorization: `Bearer ${tokenResponse.access_token}`,
-          },
-        });
-
-        const userInfo = await userInfoResponse.json();
+        const userInfo = await authApi.getGoogleUserInfo(tokenResponse.access_token);
 
         oauthMutation.mutate({
           provider: 'google',
