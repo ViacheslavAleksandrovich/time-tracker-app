@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { apiEndpoints } from '@/shared/constants/api';
 import type { OAuthTokenPayload, OAuthCallbackResponse } from '../types/auth.types';
 
 const API_URL = import.meta.env.VITE_PUBLIC_API_URL;
@@ -13,7 +14,7 @@ const apiClient = axios.create({
 
 export const authApi = {
   async sendOAuthToken(payload: OAuthTokenPayload): Promise<OAuthCallbackResponse> {
-    const { data } = await apiClient.post(`/auth/${payload.provider}/callback`, {
+    const { data } = await apiClient.post(apiEndpoints.auth.oauthCallback(payload.provider), {
       token: payload.token,
       email: payload.email,
       name: payload.name,
@@ -28,12 +29,12 @@ export const authApi = {
   },
 
   async getCurrentUser(): Promise<OAuthCallbackResponse> {
-    const { data } = await apiClient.get('/auth/me');
+    const { data } = await apiClient.get(apiEndpoints.auth.me);
     return data;
   },
 
   async logout(): Promise<{ success: boolean; message: string }> {
-    const { data } = await apiClient.post('/auth/logout');
+    const { data } = await apiClient.post(apiEndpoints.auth.logout);
     return data;
   },
 };
