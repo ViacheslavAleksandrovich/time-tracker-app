@@ -1,22 +1,23 @@
-/**
- * Auth Module
- * Public API exports for the authentication module
- */
+export { LoginPage } from './pages/login-page';
+export { OAuthCallbackPage } from './pages/oauth-callback-page';
 
-// Components
-// export { LoginForm } from './components/LoginForm';
+export { useOAuth } from './hooks/useOAuth';
+export { useAuth } from './hooks/useAuth';
+export { useAuthInit } from './hooks/useAuthInit';
+export { useOAuthSuccess } from './hooks/useOAuthSuccess';
+export { useGitHubCodeExchange } from './hooks/useGitHubCodeExchange';
 
-// Hooks
-// export { useAuth } from './hooks/useAuth';
+export {
+  useAuthStore,
+  AUTH_ACTIONS,
+  selectUser,
+  selectIsAuthenticated,
+  selectLogin,
+  selectLogout,
+  selectSetUser,
+} from './stores';
+export type { AuthState } from './stores';
 
-// Types
-// export type { User, LoginCredentials, RegisterData, AuthState } from './types/auth.types';
+export type { OAuthProvider, OAuthTokenPayload, OAuthCallbackResponse } from './types/auth.types';
 
-// API
-// export { authApi } from './api/auth.api';
-
-// Utils
-// export { saveToken, getToken, removeToken, isTokenValid } from './utils/auth.utils';
-
-// Store
-// export { authStore } from './stores/auth.store';
+export { authApi } from './api/auth.api';
