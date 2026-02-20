@@ -6,6 +6,7 @@ export const apiEndpoints = {
     githubCallback: `${API_BASE_URL}/auth/github/callback`,
     githubExchange: `${API_BASE_URL}/auth/github/exchange`,
     me: `${API_BASE_URL}/auth/me`,
+    refresh: `${API_BASE_URL}/auth/refresh`,
     logout: `${API_BASE_URL}/auth/logout`,
     exchange: (provider: string) => `/auth/${provider}/exchange`,
   },

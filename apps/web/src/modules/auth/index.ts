@@ -11,13 +11,20 @@ export {
   useAuthStore,
   AUTH_ACTIONS,
   selectUser,
+  selectAccessToken,
   selectIsAuthenticated,
   selectLogin,
   selectLogout,
   selectSetUser,
+  selectSetAccessToken,
 } from './stores';
 export type { AuthState } from './stores';
 
-export type { OAuthProvider, OAuthTokenPayload, OAuthCallbackResponse } from './types/auth.types';
+export type {
+  OAuthProvider,
+  OAuthTokenPayload,
+  OAuthCallbackResponse,
+  RefreshTokenResponse,
+} from './types/auth.types';
 
 export { authApi } from './api/auth.api';

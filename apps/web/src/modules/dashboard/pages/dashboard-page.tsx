@@ -5,15 +5,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ui/c
 import { appRoutes } from '@/shared/constants/routes';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { toast } from 'sonner';
+import { useEffect } from 'react';
 
 export function DashboardPage() {
-  const { user, logout } = useAuth();
+  const { user, logout, isLoggingOut, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
-  const handleLogout = async () => {
-    await logout();
-    toast.success('Successfully logged out');
-    navigate(appRoutes.login);
+  useEffect(() => {
+    if (!isAuthenticated && !isLoggingOut) {
+      toast.success('Successfully logged out');
+      navigate(appRoutes.login);
+    }
+  }, [isAuthenticated, isLoggingOut, navigate]);
+
+  const handleLogout = () => {
+    logout();
   };
 
   if (!user) {

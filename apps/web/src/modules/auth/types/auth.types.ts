@@ -13,6 +13,7 @@ export interface OAuthTokenPayload {
 export interface OAuthCallbackResponse {
   success: boolean;
   message: string;
+  accessToken?: string;
   user?: User;
 }
 
@@ -20,4 +21,11 @@ export interface GoogleUserInfo {
   email: string;
   name: string;
   picture: string;
+}
+
+export interface RefreshTokenResponse {
+  success: boolean;
+  message: string;
+  accessToken?: string;
+  user?: User;
 }

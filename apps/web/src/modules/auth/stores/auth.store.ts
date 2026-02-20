@@ -7,12 +7,14 @@ export const useAuthStore = create<AuthState>()(
     persist(
       set => ({
         user: null,
+        accessToken: null,
         isAuthenticated: false,
 
-        login: user =>
+        login: (user, accessToken) =>
           set(
             {
               user,
+              accessToken,
               isAuthenticated: true,
             },
             false,
@@ -23,6 +25,7 @@ export const useAuthStore = create<AuthState>()(
           set(
             {
               user: null,
+              accessToken: null,
               isAuthenticated: false,
             },
             false,
@@ -38,9 +41,22 @@ export const useAuthStore = create<AuthState>()(
             false,
             AUTH_ACTIONS.SET_USER
           ),
+
+        setAccessToken: accessToken =>
+          set(
+            {
+              accessToken,
+            },
+            false,
+            AUTH_ACTIONS.SET_ACCESS_TOKEN
+          ),
       }),
       {
         name: 'auth-storage',
+        partialize: state => ({
+          user: state.user,
+          isAuthenticated: state.isAuthenticated,
+        }),
       }
     ),
     {

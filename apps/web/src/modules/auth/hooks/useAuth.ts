@@ -1,3 +1,4 @@
+import { useMutation } from '@tanstack/react-query';
 import { authApi } from '@/modules/auth';
 import {
   useAuthStore,
@@ -7,22 +8,28 @@ import {
   selectLogout,
   selectSetUser,
 } from '@/modules/auth/stores';
+import type { User } from '@/shared/types/user';
 
 export const useAuth = () => {
   const user = useAuthStore(selectUser);
   const isAuthenticated = useAuthStore(selectIsAuthenticated);
-  const login = useAuthStore(selectLogin);
+  const loginStore = useAuthStore(selectLogin);
   const logoutStore = useAuthStore(selectLogout);
   const setUser = useAuthStore(selectSetUser);
 
-  const logout = async () => {
-    try {
-      await authApi.logout();
+  const login = (userData: User, accessToken: string) => {
+    loginStore(userData, accessToken);
+  };
+
+  const logoutMutation = useMutation({
+    mutationFn: authApi.logout,
+    onSettled: () => {
       logoutStore();
-    } catch (error) {
-      console.error('Logout error:', error);
-      logoutStore();
-    }
+    },
+  });
+
+  const logout = () => {
+    logoutMutation.mutate();
   };
 
   return {
@@ -30,6 +37,7 @@ export const useAuth = () => {
     isAuthenticated,
     login,
     logout,
+    isLoggingOut: logoutMutation.isPending,
     setUser,
   };
 };
