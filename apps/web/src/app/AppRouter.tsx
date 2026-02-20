@@ -1,16 +1,34 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
-import { ProtectedLayout } from '@/layouts';
+import { Route, Routes } from 'react-router-dom';
+import { RequiredAuthLayout, ActiveUserLayout, RoleLayout } from '@/layouts';
 import { LoginPage, OAuthCallbackPage } from '@/modules/auth';
-import { DashboardPage } from '@/modules/dashboard';
+import { DashboardPage, ManagerDashboardPage, ManagerTimeTrackingPage } from '@/modules/dashboard';
 import { appRoutes } from '@/shared/constants';
+import { UserRole } from '@/shared/types/user';
+import { RootRedirect } from '@/app/RootRedirect';
+import { NotFoundPage } from '@/shared/components/not-found-page';
 
 export const AppRouter = () => (
   <Routes>
     <Route path={appRoutes.login} element={<LoginPage />} />
+
     <Route path={appRoutes.authCallback} element={<OAuthCallbackPage />} />
-    <Route element={<ProtectedLayout />}>
-      <Route path={appRoutes.dashboard} element={<DashboardPage />} />
+
+    <Route element={<RequiredAuthLayout />}>
+      <Route element={<ActiveUserLayout />}>
+        <Route path={appRoutes.dashboard} element={<DashboardPage />} />
+
+        <Route element={<RoleLayout allowedRoles={[UserRole.MANAGER, UserRole.ADMIN]} />}>
+          <Route path={appRoutes.manager.dashboard} element={<ManagerDashboardPage />} />
+          <Route path={appRoutes.manager.timeTracking} element={<ManagerTimeTrackingPage />} />
+        </Route>
+
+        <Route element={<RoleLayout allowedRoles={[UserRole.EMPLOYEE]} />}>
+          <Route path={appRoutes.employee.dashboard} element={<DashboardPage />} />
+        </Route>
+      </Route>
     </Route>
-    <Route path="*" element={<Navigate to={appRoutes.login} replace />} />
+
+    <Route path={appRoutes.root} element={<RootRedirect />} />
+    <Route path="*" element={<NotFoundPage />} />
   </Routes>
 );
