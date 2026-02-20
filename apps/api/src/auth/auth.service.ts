@@ -219,6 +219,7 @@ export class AuthService {
       provider: user.authProvider?.toLowerCase(),
       avatarUrl: user.avatarUrl,
       isActive: user.isActive,
+      role: user.role,
     };
   }
 

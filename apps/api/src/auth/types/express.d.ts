@@ -6,6 +6,7 @@ declare namespace Express {
     provider?: string;
     avatarUrl: string | null;
     isActive?: boolean;
+    role?: string;
     refreshToken?: string;
   }
 

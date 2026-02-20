@@ -47,6 +47,7 @@ export class JwtAccessStrategy extends PassportStrategy(Strategy, 'jwt-access') 
       provider: user.authProvider?.toLowerCase(),
       avatarUrl: user.avatarUrl,
       isActive: user.isActive,
+      role: user.role,
     };
   }
 }
