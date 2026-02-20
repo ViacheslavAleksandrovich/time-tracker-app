@@ -218,6 +218,7 @@ async function main() {
         username: faker.internet.username({ firstName, lastName }).toLowerCase(),
         discordId: faker.string.numeric(18),
         status: UserStatus.ACTIVE,
+        isActive: true,
         workFormat,
       },
     });

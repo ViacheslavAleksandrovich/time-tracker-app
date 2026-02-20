@@ -5,6 +5,8 @@ declare namespace Express {
     name: string;
     provider?: string;
     avatarUrl: string | null;
+    isActive?: boolean;
+    refreshToken?: string;
   }
 
   export interface Request {

@@ -13,14 +13,9 @@ import {
 import { AuthService } from './auth.service';
 import { OAuthCallbackDto, OAuthCodeDto, OAuthProviderEnum } from './dto/oauth-callback.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { JwtRefreshGuard } from './guards/jwt-refresh.guard';
+import { REFRESH_COOKIE_NAME, REFRESH_COOKIE_MAX_AGE } from './constants/auth.constants';
 import type { Response, Request } from 'express';
-
-const DAYS = 2;
-const HOURS = 24;
-const MINUTES = 60;
-const SECONDS = 60;
-const MILISECONDS = 1000;
-const JWT_COOKIE_MAX_AGE = DAYS * HOURS * MINUTES * SECONDS * MILISECONDS;
 
 @Controller('auth')
 export class AuthController {
@@ -35,15 +30,6 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response
   ) {
     this.logger.log(`Received OAuth callback from provider: ${provider}`);
-    this.logger.log(`Token received: ${dto.token.substring(0, 20)}...`);
-
-    if (dto.email) {
-      this.logger.log(`Email: ${dto.email}`);
-    }
-
-    if (dto.name) {
-      this.logger.log(`Name: ${dto.name}`);
-    }
 
     const result = await this.authService.handleOAuthToken(
       provider,
@@ -53,16 +39,16 @@ export class AuthController {
       dto.avatarUrl
     );
 
-    if (result.success && result.token) {
-      res.cookie('access_token', result.token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: JWT_COOKIE_MAX_AGE,
-      });
+    if (result.success && result.refreshToken) {
+      this.setRefreshTokenCookie(res, result.refreshToken);
     }
 
-    return result;
+    return {
+      success: result.success,
+      message: result.message,
+      accessToken: result.accessToken,
+      user: result.user,
+    };
   }
 
   @Get('github/callback')
@@ -79,28 +65,48 @@ export class AuthController {
     }
 
     this.logger.log(`Received GitHub OAuth code: ${query.code.substring(0, 10)}...`);
-
-    const result = await this.authService.handleOAuthToken('github', query.code);
-    this.logger.log(`GitHub auth result: ${JSON.stringify(result)}`);
-
     res.redirect(`${frontendUrl}/auth/callback?code=${query.code}&provider=GitHub`);
   }
 
   @Post('github/exchange')
   async exchangeGitHubCode(@Body() dto: OAuthCodeDto, @Res({ passthrough: true }) res: Response) {
-    this.logger.log(`[GITHUB] Exchanging code for token`);
+    this.logger.log('[GITHUB] Exchanging code for token');
     const result = await this.authService.handleGitHubCode(dto.code);
 
-    if (result.success && result.token) {
-      res.cookie('access_token', result.token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: JWT_COOKIE_MAX_AGE,
-      });
+    if (result.success && result.refreshToken) {
+      this.setRefreshTokenCookie(res, result.refreshToken);
     }
 
-    return result;
+    return {
+      success: result.success,
+      message: result.message,
+      accessToken: result.accessToken,
+      user: result.user,
+    };
+  }
+
+  @UseGuards(JwtRefreshGuard)
+  @Get('refresh')
+  async refreshTokens(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const userId = req.user!.id;
+    const refreshToken = req.user!.refreshToken!;
+
+    this.logger.log(`[REFRESH] Refreshing tokens for user: ${userId}`);
+
+    const result = await this.authService.refreshTokens(userId, refreshToken);
+
+    if (result.success && result.refreshToken) {
+      this.setRefreshTokenCookie(res, result.refreshToken);
+    } else {
+      this.clearRefreshTokenCookie(res);
+    }
+
+    return {
+      success: result.success,
+      message: result.message,
+      accessToken: result.accessToken,
+      user: result.user,
+    };
   }
 
   @UseGuards(JwtAuthGuard)
@@ -113,17 +119,35 @@ export class AuthController {
     };
   }
 
+  @UseGuards(JwtAuthGuard)
   @Post('logout')
-  async logout(@Res({ passthrough: true }) res: Response) {
-    res.clearCookie('access_token', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-    });
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const userId = (req.user as { id: string }).id;
+    await this.authService.logout(userId);
+    this.clearRefreshTokenCookie(res);
 
     return {
       success: true,
       message: 'Logged out successfully',
     };
+  }
+
+  private setRefreshTokenCookie(res: Response, refreshToken: string): void {
+    res.cookie(REFRESH_COOKIE_NAME, refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: REFRESH_COOKIE_MAX_AGE,
+      path: '/',
+    });
+  }
+
+  private clearRefreshTokenCookie(res: Response): void {
+    res.clearCookie(REFRESH_COOKIE_NAME, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+    });
   }
 }
