@@ -20,6 +20,39 @@ export const googleApiClient = axios.create({
 
 const getAuthStore = () => import('@/modules/auth/stores/auth.store').then(m => m.useAuthStore);
 
+let refreshPromise: Promise<{ accessToken: string; user?: unknown }> | null = null;
+
+const performTokenRefresh = async (): Promise<{ accessToken: string; user?: unknown }> => {
+  const { data } = await publicApiClient.post(apiEndpoints.auth.refresh, null, {
+    withCredentials: true,
+  });
+
+  if (!data.success || !data.accessToken) {
+    throw new Error('Token refresh failed');
+  }
+
+  const store = await getAuthStore();
+  store.getState().setAccessToken(data.accessToken);
+
+  if (data.user) {
+    store.getState().setUser(data.user);
+  }
+
+  return data;
+};
+
+const refreshAccessToken = async (): Promise<{ accessToken: string; user?: unknown }> => {
+  if (refreshPromise) {
+    return refreshPromise;
+  }
+
+  refreshPromise = performTokenRefresh().finally(() => {
+    refreshPromise = null;
+  });
+
+  return refreshPromise;
+};
+
 privateApiClient.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
     const store = await getAuthStore();
@@ -47,22 +80,11 @@ privateApiClient.interceptors.response.use(
       prevRequest.sent = true;
 
       try {
-        const { data } = await publicApiClient.get(apiEndpoints.auth.refresh, {
-          withCredentials: true,
-        });
+        const data = await refreshAccessToken();
 
-        if (data.success && data.accessToken) {
-          const store = await getAuthStore();
-          store.getState().setAccessToken(data.accessToken);
-
-          if (data.user) {
-            store.getState().setUser(data.user);
-          }
-
-          prevRequest.headers = new AxiosHeaders(prevRequest.headers);
-          prevRequest.headers.set('Authorization', `Bearer ${data.accessToken}`);
-          return privateApiClient(prevRequest);
-        }
+        prevRequest.headers = new AxiosHeaders(prevRequest.headers);
+        prevRequest.headers.set('Authorization', `Bearer ${data.accessToken}`);
+        return privateApiClient(prevRequest);
       } catch {
         const store = await getAuthStore();
         store.getState().logout();

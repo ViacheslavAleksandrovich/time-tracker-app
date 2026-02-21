@@ -1,3 +1,5 @@
+import type { ConfigService } from '@nestjs/config';
+
 export const ACCESS_TOKEN_EXPIRY = '15m';
 export const REFRESH_TOKEN_EXPIRY = '7d';
 
@@ -11,6 +13,19 @@ export const REFRESH_COOKIE_MAX_AGE =
 
 export const REFRESH_COOKIE_NAME = 'refresh_token';
 export const BCRYPT_SALT_ROUNDS = 10;
+
+export const JWT_ENV_KEYS = {
+  SECRET: 'JWT_SECRET',
+  REFRESH_SECRET: 'JWT_REFRESH_SECRET',
+} as const;
+
+export function getRequiredSecret(configService: ConfigService, key: string): string {
+  const value = configService.get<string>(key);
+  if (!value) {
+    throw new Error(`${key} environment variable is required`);
+  }
+  return value;
+}
 
 export const AUTH_ERRORS = {
   EMAIL_REQUIRED: 'Email is required for authentication',

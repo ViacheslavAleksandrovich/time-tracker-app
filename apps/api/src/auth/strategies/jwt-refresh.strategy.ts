@@ -4,7 +4,13 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 import { PrismaService } from '@time-tracking-app/database';
-import { AUTH_ERRORS, REFRESH_COOKIE_NAME } from '../constants/auth.constants';
+import * as bcrypt from 'bcrypt';
+import {
+  AUTH_ERRORS,
+  REFRESH_COOKIE_NAME,
+  getRequiredSecret,
+  JWT_ENV_KEYS,
+} from '../constants/auth.constants';
 
 interface JwtPayload {
   sub: string;
@@ -26,7 +32,7 @@ export class JwtRefreshStrategy extends PassportStrategy(Strategy, 'jwt-refresh'
         },
       ]),
       ignoreExpiration: false,
-      secretOrKey: configService.get<string>('JWT_REFRESH_SECRET') || 'default-refresh-secret',
+      secretOrKey: getRequiredSecret(configService, JWT_ENV_KEYS.REFRESH_SECRET),
       passReqToCallback: true,
     });
   }
@@ -44,6 +50,11 @@ export class JwtRefreshStrategy extends PassportStrategy(Strategy, 'jwt-refresh'
     });
 
     if (!user || !user.refreshToken) {
+      throw new UnauthorizedException(AUTH_ERRORS.INVALID_REFRESH_TOKEN);
+    }
+
+    const isTokenValid = await bcrypt.compare(refreshToken, user.refreshToken);
+    if (!isTokenValid) {
       throw new UnauthorizedException(AUTH_ERRORS.INVALID_REFRESH_TOKEN);
     }
 

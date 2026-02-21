@@ -46,14 +46,18 @@ export const authApi = {
   },
 
   async refreshToken(): Promise<RefreshTokenResponse> {
-    const { data } = await publicApiClient.get<RefreshTokenResponse>(apiEndpoints.auth.refresh, {
-      withCredentials: true,
-    });
+    const { data } = await publicApiClient.post<RefreshTokenResponse>(
+      apiEndpoints.auth.refresh,
+      null,
+      { withCredentials: true }
+    );
     return data;
   },
 
   async logout(): Promise<{ success: boolean; message: string }> {
-    const { data } = await privateApiClient.post(apiEndpoints.auth.logout);
+    const { data } = await publicApiClient.post(apiEndpoints.auth.logout, null, {
+      withCredentials: true,
+    });
     return data;
   },
 };

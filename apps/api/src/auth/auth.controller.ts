@@ -86,14 +86,13 @@ export class AuthController {
   }
 
   @UseGuards(JwtRefreshGuard)
-  @Get('refresh')
+  @Post('refresh')
   async refreshTokens(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const userId = req.user!.id;
-    const refreshToken = req.user!.refreshToken!;
 
     this.logger.log(`[REFRESH] Refreshing tokens for user: ${userId}`);
 
-    const result = await this.authService.refreshTokens(userId, refreshToken);
+    const result = await this.authService.refreshTokens(userId);
 
     if (result.success && result.refreshToken) {
       this.setRefreshTokenCookie(res, result.refreshToken);
@@ -119,10 +118,10 @@ export class AuthController {
     };
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtRefreshGuard)
   @Post('logout')
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const userId = (req.user as { id: string }).id;
+    const userId = req.user!.id;
     await this.authService.logout(userId);
     this.clearRefreshTokenCookie(res);
 

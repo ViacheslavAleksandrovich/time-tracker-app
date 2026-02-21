@@ -6,7 +6,7 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtAccessStrategy } from './strategies/jwt-access.strategy';
 import { JwtRefreshStrategy } from './strategies/jwt-refresh.strategy';
-import { ACCESS_TOKEN_EXPIRY } from './constants/auth.constants';
+import { ACCESS_TOKEN_EXPIRY, getRequiredSecret, JWT_ENV_KEYS } from './constants/auth.constants';
 
 @Module({
   imports: [
@@ -16,7 +16,7 @@ import { ACCESS_TOKEN_EXPIRY } from './constants/auth.constants';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: async (configService: ConfigService) => ({
-        secret: configService.get<string>('JWT_SECRET') || 'default-secret',
+        secret: getRequiredSecret(configService, JWT_ENV_KEYS.SECRET),
         signOptions: {
           expiresIn: ACCESS_TOKEN_EXPIRY,
         },

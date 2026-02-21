@@ -3,7 +3,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '@time-tracking-app/database';
-import { AUTH_ERRORS } from '../constants/auth.constants';
+import { AUTH_ERRORS, getRequiredSecret, JWT_ENV_KEYS } from '../constants/auth.constants';
 
 interface JwtPayload {
   sub: string;
@@ -21,7 +21,7 @@ export class JwtAccessStrategy extends PassportStrategy(Strategy, 'jwt-access') 
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: configService.get<string>('JWT_SECRET') || 'default-secret',
+      secretOrKey: getRequiredSecret(configService, JWT_ENV_KEYS.SECRET),
     });
   }
 
@@ -34,6 +34,10 @@ export class JwtAccessStrategy extends PassportStrategy(Strategy, 'jwt-access') 
 
     if (!user) {
       throw new UnauthorizedException(AUTH_ERRORS.USER_NOT_FOUND);
+    }
+
+    if (!user.isActive) {
+      throw new UnauthorizedException(AUTH_ERRORS.ACCOUNT_UNDER_MODERATION);
     }
 
     return {
