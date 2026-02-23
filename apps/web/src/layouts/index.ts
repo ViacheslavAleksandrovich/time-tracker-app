@@ -1,4 +1,3 @@
-export { ProtectedLayout } from './ProtectedLayout';
 export { RootLayout } from './RootLayout';
 export { RequiredAuthLayout } from './RequiredAuthLayout';
 export { GuestLayout } from './GuestLayout';

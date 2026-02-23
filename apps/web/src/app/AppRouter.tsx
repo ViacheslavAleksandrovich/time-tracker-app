@@ -1,5 +1,5 @@
 import { Route, Routes } from 'react-router-dom';
-import { RequiredAuthLayout, ActiveUserLayout, RoleLayout } from '@/layouts';
+import { RequiredAuthLayout, ActiveUserLayout, GuestLayout, RoleLayout } from '@/layouts';
 import { LoginPage, OAuthCallbackPage } from '@/modules/auth';
 import { DashboardPage, ManagerDashboardPage, ManagerTimeTrackingPage } from '@/modules/dashboard';
 import { appRoutes } from '@/shared/constants';
@@ -9,7 +9,9 @@ import { NotFoundPage } from '@/shared/components/not-found-page';
 
 export const AppRouter = () => (
   <Routes>
-    <Route path={appRoutes.login} element={<LoginPage />} />
+    <Route element={<GuestLayout />}>
+      <Route path={appRoutes.login} element={<LoginPage />} />
+    </Route>
 
     <Route path={appRoutes.authCallback} element={<OAuthCallbackPage />} />
 
