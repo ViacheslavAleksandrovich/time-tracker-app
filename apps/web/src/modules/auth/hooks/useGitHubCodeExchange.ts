@@ -23,18 +23,13 @@ export const useGitHubCodeExchange = () => {
       navigate(appRoutes.login, { replace: true });
     },
     onSuccess: (data, variables) => {
-      if (data.success && data.user) {
-        login({
-          id: data.user.id,
-          email: data.user.email,
-          name: data.user.name || data.user.email,
-          provider: data.user.provider,
-        });
-
+      if (data.success && data.user && data.accessToken) {
+        login(data.user, data.accessToken);
         toast.success(`${variables.provider} authentication successful!`);
         navigate(appRoutes.dashboard, { replace: true });
       } else {
-        throw new Error('Invalid response from server');
+        toast.error(data.message || 'Authentication error');
+        navigate(appRoutes.login, { replace: true });
       }
     },
   });

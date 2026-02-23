@@ -17,14 +17,8 @@ export const useOAuthSuccess = () => {
       toast.error(message);
     },
     onSuccess: data => {
-      if (data.success && data.user) {
-        login({
-          id: data.user.id,
-          email: data.user.email,
-          name: data.user.name,
-          provider: data.user.provider,
-        });
-
+      if (data.success && data.user && data.accessToken) {
+        login(data.user, data.accessToken);
         toast.success('Authentication successful!');
         navigate(appRoutes.dashboard);
       } else {

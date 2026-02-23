@@ -34,6 +34,8 @@ model User {
   avatarUrl       String?          @map("avatar_url")
   authProvider    AuthProvider?    @map("auth_provider")
   providerId      String?          @map("provider_id")
+  isActive        Boolean          @default(false) @map("is_active")
+  refreshToken    String?          @map("refresh_token")
   status          UserStatus
   createdAt       DateTime         @default(now()) @map("created_at")
   updatedAt       DateTime         @updatedAt @map("updated_at")

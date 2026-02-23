@@ -1,27 +1,40 @@
+import { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { authApi } from '@/modules/auth/api/auth.api';
-import { useAuthStore, selectSetUser } from '@/modules/auth/stores';
-import { useState, useEffect } from 'react';
+import {
+  useAuthStore,
+  selectSetUser,
+  selectSetAccessToken,
+  selectLogout,
+} from '@/modules/auth/stores';
+
+export const AUTH_QUERY_KEYS = {
+  session: ['auth', 'session'] as const,
+};
 
 export function useAuthInit() {
-  const [isLoading, setIsLoading] = useState(true);
   const setUser = useAuthStore(selectSetUser);
+  const setAccessToken = useAuthStore(selectSetAccessToken);
+  const logout = useAuthStore(selectLogout);
+
+  const { data, isLoading, isError } = useQuery({
+    queryKey: AUTH_QUERY_KEYS.session,
+    queryFn: authApi.refreshToken,
+    retry: false,
+    staleTime: Infinity,
+    throwOnError: false,
+  });
 
   useEffect(() => {
-    const verifyAuth = async () => {
-      try {
-        const response = await authApi.getCurrentUser();
-        if (response.user) {
-          setUser(response.user);
-        }
-      } catch {
-        console.warn('Token is invalid or expired');
-      } finally {
-        setIsLoading(false);
-      }
-    };
+    if (isLoading) return;
 
-    verifyAuth();
-  }, [setUser]);
+    if (data?.success && data.accessToken && data.user) {
+      setAccessToken(data.accessToken);
+      setUser(data.user);
+    } else {
+      logout();
+    }
+  }, [data, isLoading, isError, setUser, setAccessToken, logout]);
 
   return { isLoading };
 }

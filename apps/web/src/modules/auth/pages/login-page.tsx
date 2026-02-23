@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useEffect } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ui/card';
 import { GoogleIcon, GitHubIcon } from '@/shared/assets/icons/oauth-icons';
@@ -26,12 +27,21 @@ export function LoginPage() {
   const { loginWithGoogle, loginWithGitHub, isLoading, activeProvider } = useOAuth();
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   useEffect(() => {
     if (isAuthenticated) {
       navigate(appRoutes.dashboard, { replace: true });
     }
   }, [isAuthenticated, navigate]);
+
+  useEffect(() => {
+    const sessionExpired = searchParams.get('session_expired');
+    if (sessionExpired === 'true') {
+      toast.error('Session expired. Please log in again');
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   const loginHandlers: Record<OAuthProvider, () => void> = {
     google: loginWithGoogle,
