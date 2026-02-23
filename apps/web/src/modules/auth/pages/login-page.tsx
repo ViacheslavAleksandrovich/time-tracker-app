@@ -1,13 +1,11 @@
 import { Loader2 } from 'lucide-react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ui/card';
 import { GoogleIcon, GitHubIcon } from '@/shared/assets/icons/oauth-icons';
-import { appRoutes } from '@/shared/constants/routes';
 import type { OAuthProvider } from '@/modules/auth';
-import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { useOAuth } from '@/modules/auth/hooks/useOAuth';
 
 const oauthProviders = [
@@ -25,15 +23,7 @@ const oauthProviders = [
 
 export function LoginPage() {
   const { loginWithGoogle, loginWithGitHub, isLoading, activeProvider } = useOAuth();
-  const { isAuthenticated } = useAuth();
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-
-  useEffect(() => {
-    if (isAuthenticated) {
-      navigate(appRoutes.dashboard, { replace: true });
-    }
-  }, [isAuthenticated, navigate]);
 
   useEffect(() => {
     const sessionExpired = searchParams.get('session_expired');

@@ -24,6 +24,7 @@ export interface AuthUser {
   provider?: string;
   avatarUrl?: string | null;
   isActive: boolean;
+  role: string;
 }
 
 export interface AuthResult {

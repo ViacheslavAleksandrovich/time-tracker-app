@@ -1,21 +1,20 @@
 import { Navigate, Outlet } from 'react-router-dom';
-import { useAuthStore, selectIsAuthenticated, selectUser } from '@/modules/auth/stores';
-import { useAuth } from '@/modules/auth/hooks/useAuth';
-import { appRoutes } from '@/shared/constants/routes';
+import { useAuthStore, selectUser } from '@/modules/auth/stores';
 import { Button } from '@ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ui/card';
 import { ShieldAlert, LogOut } from 'lucide-react';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { appRoutes } from '@/shared/constants/routes';
 
-export const ProtectedLayout = () => {
-  const isAuthenticated = useAuthStore(selectIsAuthenticated);
+export const ActiveUserLayout = () => {
   const user = useAuthStore(selectUser);
   const { logout } = useAuth();
 
-  if (!isAuthenticated) {
+  if (!user) {
     return <Navigate to={appRoutes.login} replace />;
   }
 
-  if (user && !user.isActive) {
+  if (!user.isActive) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <Card className="w-full max-w-md">
@@ -38,9 +37,5 @@ export const ProtectedLayout = () => {
     );
   }
 
-  return (
-    <div>
-      <Outlet />
-    </div>
-  );
+  return <Outlet />;
 };

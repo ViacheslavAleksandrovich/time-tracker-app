@@ -1,26 +1,10 @@
-import { useNavigate } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import { Button } from '@ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ui/card';
-import { appRoutes } from '@/shared/constants/routes';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
-import { toast } from 'sonner';
-import { useEffect } from 'react';
 
 export function DashboardPage() {
-  const { user, logout, isLoggingOut, isAuthenticated } = useAuth();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    if (!isAuthenticated && !isLoggingOut) {
-      toast.success('Successfully logged out');
-      navigate(appRoutes.login);
-    }
-  }, [isAuthenticated, isLoggingOut, navigate]);
-
-  const handleLogout = () => {
-    logout();
-  };
+  const { user, logout, isLoggingOut } = useAuth();
 
   if (!user) {
     return null;
@@ -34,7 +18,7 @@ export function DashboardPage() {
             <span className="text-lg font-semibold">Time-Tracker App</span>
           </div>
 
-          <Button variant="outline" onClick={handleLogout} className="gap-2">
+          <Button variant="outline" onClick={logout} disabled={isLoggingOut} className="gap-2">
             <LogOut className="size-4" />
             Logout
           </Button>
@@ -59,8 +43,8 @@ export function DashboardPage() {
               </div>
 
               <div>
-                <p className="text-sm text-muted-foreground">ID</p>
-                <p className="font-mono text-sm">{user.id}</p>
+                <p className="text-sm text-muted-foreground">Role</p>
+                <p className="font-medium capitalize">{user.role.toLowerCase()}</p>
               </div>
 
               <div>

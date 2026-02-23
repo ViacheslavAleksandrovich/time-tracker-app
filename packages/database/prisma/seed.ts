@@ -2,6 +2,7 @@ import {
   PrismaClient,
   UserWorkFormat,
   UserStatus,
+  UserRole,
   ProjectStatus,
   UserProjectStatus,
   UserProjectPosition,
@@ -208,7 +209,12 @@ async function main() {
 
   console.log(`Created ${technologies.length} technologies`);
 
-  async function createUser({ workFormat }: { workFormat: UserWorkFormat }) {
+  type CreateUserOptions = {
+    workFormat: UserWorkFormat;
+    role?: UserRole;
+  };
+
+  async function createUser({ workFormat, role = UserRole.EMPLOYEE }: CreateUserOptions) {
     const firstName = faker.person.firstName();
     const lastName = faker.person.lastName();
     return prisma.user.create({
@@ -220,6 +226,7 @@ async function main() {
         status: UserStatus.ACTIVE,
         isActive: true,
         workFormat,
+        role,
       },
     });
   }
@@ -241,6 +248,7 @@ async function main() {
     pmPromises.push(
       createUser({
         workFormat: UserWorkFormat.FULL_TIME,
+        role: UserRole.MANAGER,
       })
     );
   }
