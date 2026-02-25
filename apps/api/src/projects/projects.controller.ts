@@ -28,7 +28,7 @@ export class ProjectsController {
     const userId = req.user!.id;
     this.logger.log(`[GET /projects/${id}] Fetching project details for user: ${userId}`);
 
-    const project = await this.projectsService.getProjectById(id);
+    const project = await this.projectsService.getProjectById(id, userId);
 
     return {
       success: true,

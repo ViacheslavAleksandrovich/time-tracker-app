@@ -1,7 +1,8 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '@time-tracking-app/database';
 
 const PROJECT_NOT_FOUND = 'Project not found';
+const PROJECT_ACCESS_DENIED = 'You do not have access to this project';
 
 const PROJECT_MEMBERS_SELECT = {
   id: true,
@@ -78,7 +79,7 @@ export class ProjectsService {
     }));
   }
 
-  async getProjectById(id: string) {
+  async getProjectById(id: string, userId: string) {
     const project = await this.prisma.project.findUnique({
       where: { id },
       select: {
@@ -105,6 +106,11 @@ export class ProjectsService {
 
     if (!project) {
       throw new NotFoundException(PROJECT_NOT_FOUND);
+    }
+
+    const isMember = project.users.some(up => up.user.id === userId);
+    if (!isMember) {
+      throw new ForbiddenException(PROJECT_ACCESS_DENIED);
     }
 
     return {
