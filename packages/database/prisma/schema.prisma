@@ -68,7 +68,9 @@ model Project {
   id               String        @id @default(uuid())
   name             String
   emoji            String?
+  description      String?
   status           ProjectStatus
+  domain           String?
   startDate        DateTime?     @map("start_date")
   endDate          DateTime?     @map("end_date")
   createdAt        DateTime      @default(now()) @map("created_at")

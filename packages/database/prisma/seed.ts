@@ -289,6 +289,29 @@ async function main() {
     '🌍',
   ];
 
+  const projectDomains = [
+    'Web Development',
+    'Mobile Development',
+    'Data Science',
+    'Machine Learning',
+    'DevOps',
+    'Cloud Infrastructure',
+    'E-Commerce',
+    'FinTech',
+    'HealthTech',
+    'EdTech',
+    'SaaS Platform',
+    'IoT',
+    'Cybersecurity',
+    'Game Development',
+    'Social Media',
+    'Real Estate',
+    'Logistics',
+    'HR Tech',
+    'MarTech',
+    'AI Research',
+  ];
+
   const projectPromises = [];
   for (let i = 0; i < PROJECT_COUNT; i++) {
     const status = getRandomElement(projectStatuses);
@@ -311,7 +334,9 @@ async function main() {
         data: {
           name: `${faker.company.buzzAdjective()} ${faker.company.buzzNoun()}`,
           emoji: projectEmojis[i],
+          description: faker.lorem.paragraph(),
           status,
+          domain: projectDomains[i],
           startDate,
           endDate,
           projectManagerId: projectManager?.id,
