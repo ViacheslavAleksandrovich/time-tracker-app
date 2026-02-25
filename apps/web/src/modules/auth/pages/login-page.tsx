@@ -42,7 +42,7 @@ export function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-background">
       <div className="flex w-full max-w-md flex-col items-center gap-8 px-4">
         <div className="flex items-center gap-2">
-          <span className="text-lg font-semibold">Time-Tracker App</span>
+          <span className="text-lg font-semibold">Time Tracker App</span>
         </div>
 
         <Card className="w-full">

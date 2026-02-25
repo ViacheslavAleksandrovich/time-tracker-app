@@ -9,4 +9,8 @@ export const apiEndpoints = {
     logout: `/auth/logout`,
     exchange: (provider: string) => `/auth/${provider}/exchange`,
   },
+  projects: {
+    my: `/projects/my`,
+    details: (id: string) => `/projects/${id}`,
+  },
 } as const;

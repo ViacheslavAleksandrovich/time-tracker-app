@@ -1,7 +1,14 @@
 import { Route, Routes } from 'react-router-dom';
-import { RequiredAuthLayout, ActiveUserLayout, GuestLayout, RoleLayout } from '@/layouts';
+import {
+  RequiredAuthLayout,
+  ActiveUserLayout,
+  GuestLayout,
+  RoleLayout,
+  AppLayout,
+} from '@/layouts';
 import { LoginPage, OAuthCallbackPage } from '@/modules/auth';
 import { DashboardPage, ManagerDashboardPage, ManagerTimeTrackingPage } from '@/modules/dashboard';
+import { MyProjectsPage, ProjectDetailsPage } from '@/modules/projects';
 import { appRoutes } from '@/shared/constants';
 import { UserRole } from '@/shared/types/user';
 import { RootRedirect } from '@/app/RootRedirect';
@@ -17,15 +24,19 @@ export const AppRouter = () => (
 
     <Route element={<RequiredAuthLayout />}>
       <Route element={<ActiveUserLayout />}>
-        <Route path={appRoutes.dashboard} element={<DashboardPage />} />
+        <Route element={<AppLayout />}>
+          <Route path={appRoutes.dashboard} element={<DashboardPage />} />
+          <Route path={appRoutes.projects.list} element={<MyProjectsPage />} />
+          <Route path={appRoutes.projects.detailsPattern} element={<ProjectDetailsPage />} />
 
-        <Route element={<RoleLayout allowedRoles={[UserRole.MANAGER, UserRole.ADMIN]} />}>
-          <Route path={appRoutes.manager.dashboard} element={<ManagerDashboardPage />} />
-          <Route path={appRoutes.manager.timeTracking} element={<ManagerTimeTrackingPage />} />
-        </Route>
+          <Route element={<RoleLayout allowedRoles={[UserRole.MANAGER, UserRole.ADMIN]} />}>
+            <Route path={appRoutes.manager.dashboard} element={<ManagerDashboardPage />} />
+            <Route path={appRoutes.manager.timeTracking} element={<ManagerTimeTrackingPage />} />
+          </Route>
 
-        <Route element={<RoleLayout allowedRoles={[UserRole.EMPLOYEE]} />}>
-          <Route path={appRoutes.employee.dashboard} element={<DashboardPage />} />
+          <Route element={<RoleLayout allowedRoles={[UserRole.EMPLOYEE]} />}>
+            <Route path={appRoutes.employee.dashboard} element={<DashboardPage />} />
+          </Route>
         </Route>
       </Route>
     </Route>
