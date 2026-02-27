@@ -1,5 +1,5 @@
-import { Skeleton } from '@ui/skeleton';
 import { Card, CardContent } from '@ui/card';
+import { Skeleton } from '@ui/skeleton';
 
 const SKELETON_CARD_COUNT = 6;
 

@@ -1,12 +1,14 @@
+import { useLocation, useNavigate } from 'react-router-dom';
+
 import { useMutation } from '@tanstack/react-query';
-import { useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
-import { appRoutes } from '@/shared/constants/routes';
+
 import { type OAuthCallbackResponse, authApi } from '@/modules/auth';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
-import { getDashboardByRole } from '@/shared/utils/navigation';
-import { intendedUrl } from '@/shared/utils/intended-url';
+import { appRoutes } from '@/shared/constants/routes';
 import type { UserRole } from '@/shared/types/user';
+import { intendedUrl } from '@/shared/utils/intended-url';
+import { getDashboardByRole } from '@/shared/utils/navigation';
 
 interface GitHubCodeExchangePayload {
   provider: string;

@@ -1,6 +1,8 @@
 import { Clock } from 'lucide-react';
+
 import { Button } from '@ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui/tooltip';
+
 import { ProjectStatus } from '@/shared/types/project';
 
 const TRACKING_UNAVAILABLE_STATUSES: ProjectStatus[] = [

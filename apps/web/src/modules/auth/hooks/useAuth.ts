@@ -1,17 +1,19 @@
-import { useMutation } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
+
+import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
+
 import { authApi } from '@/modules/auth';
 import {
-  useAuthStore,
-  selectUser,
   selectIsAuthenticated,
   selectLogin,
   selectLogout,
   selectSetUser,
+  selectUser,
+  useAuthStore,
 } from '@/modules/auth/stores';
-import type { User } from '@/shared/types/user';
 import { appRoutes } from '@/shared/constants/routes';
+import type { User } from '@/shared/types/user';
 
 export const useAuth = () => {
   const user = useAuthStore(selectUser);

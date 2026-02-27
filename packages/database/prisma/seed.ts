@@ -1,14 +1,14 @@
+import { faker } from '@faker-js/faker';
 import {
   PrismaClient,
-  UserWorkFormat,
-  UserStatus,
-  UserRole,
   ProjectStatus,
-  UserProjectStatus,
-  UserProjectPosition,
   TechnologyType,
+  UserProjectPosition,
+  UserProjectStatus,
+  UserRole,
+  UserStatus,
+  UserWorkFormat,
 } from '@prisma/client';
-import { faker } from '@faker-js/faker';
 
 const prisma = new PrismaClient();
 

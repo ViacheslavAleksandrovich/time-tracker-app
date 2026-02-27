@@ -1,9 +1,12 @@
 import { Navigate, Outlet } from 'react-router-dom';
-import { useAuthStore, selectUser } from '@/modules/auth/stores';
+
+import { LogOut, ShieldAlert } from 'lucide-react';
+
 import { Button } from '@ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ui/card';
-import { ShieldAlert, LogOut } from 'lucide-react';
+
 import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { selectUser, useAuthStore } from '@/modules/auth/stores';
 import { appRoutes } from '@/shared/constants/routes';
 
 export const ActiveUserLayout = () => {
@@ -16,7 +19,7 @@ export const ActiveUserLayout = () => {
 
   if (!user.isActive) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
+      <div className="bg-background flex min-h-screen items-center justify-center">
         <Card className="w-full max-w-md">
           <CardHeader className="items-center text-center">
             <ShieldAlert className="mb-2 size-12 text-amber-500" />

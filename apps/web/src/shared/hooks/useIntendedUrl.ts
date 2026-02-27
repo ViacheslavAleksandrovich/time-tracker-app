@@ -1,4 +1,5 @@
 import { useLocation } from 'react-router-dom';
+
 import type { UserRole } from '@/shared/types/user';
 import { getDashboardByRole } from '@/shared/utils/navigation';
 

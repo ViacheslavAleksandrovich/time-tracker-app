@@ -1,9 +1,10 @@
-import { useMyProjects } from '../hooks/useMyProjects';
-import { ProjectCard } from '../components/project-card';
-import { ProjectCardSkeletonGrid } from '../components/project-card-skeleton';
 import { EmptyState } from '@/shared/components/empty-state';
 import { ErrorState } from '@/shared/components/error-state';
 import { Separator } from '@/shared/components/ui';
+
+import { ProjectCard } from '../components/project-card';
+import { ProjectCardSkeletonGrid } from '../components/project-card-skeleton';
+import { useMyProjects } from '../hooks/useMyProjects';
 
 const EMPTY_PROJECTS_MESSAGE = "You don't have any projects yet.";
 const ERROR_PROJECTS_MESSAGE = 'Failed to load projects. Please try again.';

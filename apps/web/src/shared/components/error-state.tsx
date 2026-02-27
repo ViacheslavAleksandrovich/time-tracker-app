@@ -1,5 +1,7 @@
 import { AlertTriangle } from 'lucide-react';
+
 import { Button } from '@ui/button';
+
 import { cn } from '@lib/utils';
 
 interface ErrorStateProps {
@@ -19,8 +21,8 @@ export function ErrorState({
 }: ErrorStateProps) {
   return (
     <div className={cn('flex flex-col items-center justify-center gap-4 py-16', className)}>
-      <AlertTriangle className="size-12 text-destructive" />
-      <p className="text-center text-muted-foreground">{message}</p>
+      <AlertTriangle className="text-destructive size-12" />
+      <p className="text-muted-foreground text-center">{message}</p>
       {onRetry && (
         <Button variant="outline" onClick={onRetry}>
           {retryLabel}

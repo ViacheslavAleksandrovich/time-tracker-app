@@ -1,8 +1,10 @@
 import { useCallback, useState } from 'react';
+
 import { useGoogleLogin } from '@react-oauth/google';
 import { toast } from 'sonner';
+
+import { type OAuthProvider, authApi, useOAuthSuccess } from '@/modules/auth';
 import { apiEndpoints } from '@/shared/constants/api';
-import { authApi, useOAuthSuccess, type OAuthProvider } from '@/modules/auth';
 
 interface UseOAuthReturn {
   loginWithGoogle: () => void;

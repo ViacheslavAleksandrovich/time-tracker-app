@@ -1,23 +1,24 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
 import {
-  PrismaService,
   AuthProvider,
+  PrismaService,
   UserStatus,
   UserWorkFormat,
 } from '@time-tracking-app/database';
 import type { User } from '@time-tracking-app/database';
-import * as bcrypt from 'bcrypt';
 import axios from 'axios';
+import * as bcrypt from 'bcrypt';
+import { AuthResult, AuthUser, GitHubEmail, GitHubUser, TokenPair } from 'src/auth/types';
+
 import {
-  REFRESH_TOKEN_EXPIRY,
-  BCRYPT_SALT_ROUNDS,
   AUTH_ERRORS,
-  getRequiredSecret,
+  BCRYPT_SALT_ROUNDS,
   JWT_ENV_KEYS,
+  REFRESH_TOKEN_EXPIRY,
+  getRequiredSecret,
 } from './constants/auth.constants';
-import { AuthResult, AuthUser, GitHubUser, GitHubEmail, TokenPair } from 'src/auth/types';
 
 interface OAuthUserData {
   email: string;

@@ -1,12 +1,15 @@
-import { Loader2 } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
 import { useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
+
+import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+
 import { Button } from '@ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ui/card';
-import { GoogleIcon, GitHubIcon } from '@/shared/assets/icons/oauth-icons';
+
 import type { OAuthProvider } from '@/modules/auth';
 import { useOAuth } from '@/modules/auth/hooks/useOAuth';
+import { GitHubIcon, GoogleIcon } from '@/shared/assets/icons/oauth-icons';
 
 const oauthProviders = [
   {
@@ -39,7 +42,7 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
+    <div className="bg-background flex min-h-screen items-center justify-center">
       <div className="flex w-full max-w-md flex-col items-center gap-8 px-4">
         <div className="flex items-center gap-2">
           <span className="text-lg font-semibold">Time Tracker App</span>

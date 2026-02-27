@@ -4,7 +4,7 @@ import type {
   OAuthTokenPayload,
   RefreshTokenResponse,
 } from '@/modules/auth/types/auth.types';
-import { privateApiClient, publicApiClient, googleApiClient } from '@/shared/api';
+import { googleApiClient, privateApiClient, publicApiClient } from '@/shared/api';
 import { apiEndpoints } from '@/shared/constants/api';
 
 export const authApi = {

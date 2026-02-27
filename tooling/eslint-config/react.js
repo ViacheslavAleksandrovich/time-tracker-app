@@ -1,8 +1,9 @@
-import baseConfig from './base.js';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import { defineConfig } from 'eslint/config';
 import globals from 'globals';
+
+import baseConfig from './base.js';
 
 export default defineConfig([
   ...baseConfig, // Базовий конфіг (включаючи Prettier, якщо він там в кінці)

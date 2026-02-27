@@ -1,4 +1,5 @@
 import axios, { AxiosHeaders, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
+
 import { apiEndpoints } from '@/shared/constants/api';
 
 const API_URL = import.meta.env.VITE_PUBLIC_API_URL;

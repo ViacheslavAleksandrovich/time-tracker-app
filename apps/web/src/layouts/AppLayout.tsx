@@ -1,5 +1,9 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, FolderKanban, Clock, Users, LogOut } from 'lucide-react';
+
+import { Clock, FolderKanban, LayoutDashboard, LogOut, Users } from 'lucide-react';
+
+import { Avatar, AvatarFallback, AvatarImage } from '@ui/avatar';
+import { Separator } from '@ui/separator';
 import {
   Sidebar,
   SidebarContent,
@@ -15,15 +19,15 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from '@ui/sidebar';
-import { Avatar, AvatarFallback, AvatarImage } from '@ui/avatar';
-import { Separator } from '@ui/separator';
-import { appRoutes } from '@/shared/constants/routes';
-import { useAuthStore, selectUser } from '@/modules/auth/stores';
+
+import { cn } from '@lib/utils';
+
 import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { selectUser, useAuthStore } from '@/modules/auth/stores';
+import { appRoutes } from '@/shared/constants/routes';
+import { UserRole } from '@/shared/types/user';
 import { getInitials } from '@/shared/utils/format';
 import { hasRole } from '@/shared/utils/role-check';
-import { UserRole } from '@/shared/types/user';
-import { cn } from '@lib/utils';
 
 interface NavItem {
   label: string;
@@ -70,13 +74,13 @@ export const AppLayout = () => {
         <SidebarHeader className="p-4">
           <button
             onClick={() => navigate(appRoutes.root)}
-            className="flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
+            className="flex w-full items-center gap-2 text-left transition-opacity hover:opacity-80"
             aria-label="Go to home"
           >
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground text-sm font-bold">
+            <div className="bg-primary text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold">
               T
             </div>
-            <span className="font-semibold text-sm">Time Tracker App</span>
+            <span className="text-sm font-semibold">Time Tracker App</span>
           </button>
         </SidebarHeader>
 
@@ -118,9 +122,9 @@ export const AppLayout = () => {
                 {getInitials(user?.name ?? null)}
               </AvatarFallback>
             </Avatar>
-            <div className="flex-1 min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{user?.name ?? user?.email ?? 'User'}</p>
-              <p className="text-xs text-muted-foreground capitalize truncate">
+              <p className="text-muted-foreground truncate text-xs capitalize">
                 {user?.role?.toLowerCase() ?? ''}
               </p>
             </div>

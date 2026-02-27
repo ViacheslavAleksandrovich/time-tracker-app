@@ -1,5 +1,6 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+
 import { AUTH_ERRORS } from '../constants/auth.constants';
 
 @Injectable()

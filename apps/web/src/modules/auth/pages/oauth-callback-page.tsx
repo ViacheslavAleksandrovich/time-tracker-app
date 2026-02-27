@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { toast } from 'sonner';
+
 import { Loader2 } from 'lucide-react';
-import { appRoutes } from '@/shared/constants/routes';
+import { toast } from 'sonner';
+
 import { useGitHubCodeExchange } from '@/modules/auth';
+import { appRoutes } from '@/shared/constants/routes';
 
 export function OAuthCallbackPage() {
   const [searchParams] = useSearchParams();
@@ -44,7 +46,7 @@ export function OAuthCallbackPage() {
   return (
     <div className="flex min-h-screen items-center justify-center">
       <div className="flex flex-col items-center gap-4">
-        <Loader2 className="size-8 animate-spin text-muted-foreground" />
+        <Loader2 className="text-muted-foreground size-8 animate-spin" />
         <p className="text-muted-foreground">Processing authentication...</p>
       </div>
     </div>

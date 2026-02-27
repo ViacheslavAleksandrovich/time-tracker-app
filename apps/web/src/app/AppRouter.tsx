@@ -1,18 +1,19 @@
 import { Route, Routes } from 'react-router-dom';
+
+import { RootRedirect } from '@/app/RootRedirect';
 import {
-  RequiredAuthLayout,
   ActiveUserLayout,
-  GuestLayout,
-  RoleLayout,
   AppLayout,
+  GuestLayout,
+  RequiredAuthLayout,
+  RoleLayout,
 } from '@/layouts';
 import { LoginPage, OAuthCallbackPage } from '@/modules/auth';
 import { DashboardPage, ManagerDashboardPage, ManagerTimeTrackingPage } from '@/modules/dashboard';
 import { MyProjectsPage, ProjectDetailsPage } from '@/modules/projects';
+import { NotFoundPage } from '@/shared/components/not-found-page';
 import { appRoutes } from '@/shared/constants';
 import { UserRole } from '@/shared/types/user';
-import { RootRedirect } from '@/app/RootRedirect';
-import { NotFoundPage } from '@/shared/components/not-found-page';
 
 export const AppRouter = () => (
   <Routes>

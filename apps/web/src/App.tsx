@@ -1,7 +1,8 @@
 import { Toaster } from '@ui/sonner';
 import { TooltipProvider } from '@ui/tooltip';
-import { RootLayout } from '@/layouts';
+
 import { AppRouter } from '@/app';
+import { RootLayout } from '@/layouts';
 
 export function App() {
   return (

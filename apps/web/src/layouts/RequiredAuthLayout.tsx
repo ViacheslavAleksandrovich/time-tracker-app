@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { useAuthStore, selectIsAuthenticated } from '@/modules/auth/stores';
+
+import { selectIsAuthenticated, useAuthStore } from '@/modules/auth/stores';
 import { appRoutes } from '@/shared/constants/routes';
 import { intendedUrl } from '@/shared/utils/intended-url';
 

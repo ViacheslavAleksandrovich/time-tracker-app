@@ -1,11 +1,13 @@
 import { useEffect } from 'react';
+
 import { useQuery } from '@tanstack/react-query';
+
 import { authApi } from '@/modules/auth/api/auth.api';
 import {
-  useAuthStore,
-  selectSetUser,
-  selectSetAccessToken,
   selectLogout,
+  selectSetAccessToken,
+  selectSetUser,
+  useAuthStore,
 } from '@/modules/auth/stores';
 
 export const AUTH_QUERY_KEYS = {

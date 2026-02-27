@@ -1,11 +1,13 @@
+import { useLocation, useNavigate } from 'react-router-dom';
+
 import { useMutation } from '@tanstack/react-query';
-import { useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
+
 import { type OAuthCallbackResponse, type OAuthTokenPayload, authApi } from '@/modules/auth';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
-import { getDashboardByRole } from '@/shared/utils/navigation';
-import { intendedUrl } from '@/shared/utils/intended-url';
 import type { UserRole } from '@/shared/types/user';
+import { intendedUrl } from '@/shared/utils/intended-url';
+import { getDashboardByRole } from '@/shared/utils/navigation';
 
 interface LocationState {
   from?: { pathname: string };

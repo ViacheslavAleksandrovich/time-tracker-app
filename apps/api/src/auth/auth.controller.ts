@@ -1,21 +1,22 @@
 import {
-  Controller,
-  Post,
   Body,
-  Param,
-  Logger,
+  Controller,
   Get,
+  Logger,
+  Param,
+  Post,
   Query,
+  Req,
   Res,
   UseGuards,
-  Req,
 } from '@nestjs/common';
+import type { Request, Response } from 'express';
+
 import { AuthService } from './auth.service';
+import { REFRESH_COOKIE_MAX_AGE, REFRESH_COOKIE_NAME } from './constants/auth.constants';
 import { OAuthCallbackDto, OAuthCodeDto, OAuthProviderEnum } from './dto/oauth-callback.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { JwtRefreshGuard } from './guards/jwt-refresh.guard';
-import { REFRESH_COOKIE_NAME, REFRESH_COOKIE_MAX_AGE } from './constants/auth.constants';
-import type { Response, Request } from 'express';
 
 @Controller('auth')
 export class AuthController {

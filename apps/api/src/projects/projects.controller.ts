@@ -1,7 +1,8 @@
-import { Controller, Get, Param, UseGuards, Req, Logger } from '@nestjs/common';
-import { ProjectsService } from './projects.service';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { Controller, Get, Logger, Param, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
+
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { ProjectsService } from './projects.service';
 
 @Controller('projects')
 @UseGuards(JwtAuthGuard)

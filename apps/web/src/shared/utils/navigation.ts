@@ -1,5 +1,5 @@
-import { UserRole } from '@/shared/types/user';
 import { appRoutes } from '@/shared/constants/routes';
+import { UserRole } from '@/shared/types/user';
 
 const ROLE_DASHBOARD_MAP: Record<UserRole, string> = {
   [UserRole.EMPLOYEE]: appRoutes.dashboard,

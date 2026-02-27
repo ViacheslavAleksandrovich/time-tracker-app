@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
+
 import { toast } from 'sonner';
-import { useAuthStore, selectUser } from '@/modules/auth/stores';
+
+import { selectUser, useAuthStore } from '@/modules/auth/stores';
 import { UserRole } from '@/shared/types/user';
 import { getDashboardByRole } from '@/shared/utils/navigation';
 

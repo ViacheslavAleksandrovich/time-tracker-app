@@ -1,5 +1,7 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@ui/avatar';
+
 import { cn } from '@lib/utils';
+
 import { getInitials } from '@/shared/utils/format';
 
 const MAX_VISIBLE_AVATARS = 5;
@@ -27,13 +29,13 @@ export function AvatarStack({
   return (
     <div className={cn('flex -space-x-2', className)}>
       {visibleItems.map(item => (
-        <Avatar key={item.id} size="sm" className="border-2 border-background">
+        <Avatar key={item.id} size="sm" className="border-background border-2">
           <AvatarImage src={item.avatarUrl ?? undefined} alt={item.realName ?? 'User'} />
           <AvatarFallback className="text-[10px]">{getInitials(item.realName)}</AvatarFallback>
         </Avatar>
       ))}
       {remainingCount > 0 && (
-        <div className="flex size-6 items-center justify-center rounded-full border-2 border-background bg-muted text-[10px] font-medium text-muted-foreground">
+        <div className="border-background bg-muted text-muted-foreground flex size-6 items-center justify-center rounded-full border-2 text-[10px] font-medium">
           +{remainingCount}
         </div>
       )}

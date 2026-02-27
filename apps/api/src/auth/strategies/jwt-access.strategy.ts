@@ -1,9 +1,10 @@
-import { Injectable, UnauthorizedException, Logger } from '@nestjs/common';
-import { PassportStrategy } from '@nestjs/passport';
-import { ExtractJwt, Strategy } from 'passport-jwt';
+import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { PassportStrategy } from '@nestjs/passport';
 import { PrismaService } from '@time-tracking-app/database';
-import { AUTH_ERRORS, getRequiredSecret, JWT_ENV_KEYS } from '../constants/auth.constants';
+import { ExtractJwt, Strategy } from 'passport-jwt';
+
+import { AUTH_ERRORS, JWT_ENV_KEYS, getRequiredSecret } from '../constants/auth.constants';
 
 interface JwtPayload {
   sub: string;

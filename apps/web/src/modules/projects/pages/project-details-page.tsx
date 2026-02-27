@@ -1,15 +1,19 @@
-import { useParams, useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
+
 import { ArrowLeft, Monitor } from 'lucide-react';
+
+import { Avatar, AvatarFallback, AvatarImage } from '@ui/avatar';
 import { Button } from '@ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ui/card';
-import { Avatar, AvatarFallback, AvatarImage } from '@ui/avatar';
-import { ProjectStatusBadge } from '@/shared/components/project-status-badge';
+
 import { ErrorState } from '@/shared/components/error-state';
+import { ProjectStatusBadge } from '@/shared/components/project-status-badge';
 import { appRoutes } from '@/shared/constants/routes';
-import { getInitials, formatDate } from '@/shared/utils/format';
-import { useProjectDetails } from '../hooks/useProjectDetails';
+import { formatDate, getInitials } from '@/shared/utils/format';
+
 import { ProjectDetailsSkeleton } from '../components/project-details-skeleton';
 import { TrackHoursButton } from '../components/track-hours-button';
+import { useProjectDetails } from '../hooks/useProjectDetails';
 
 const BACK_LABEL = 'Back to Projects';
 const DETAILS_TITLE = 'Project Details';
@@ -70,7 +74,7 @@ export function ProjectDetailsPage() {
             </CardHeader>
             <CardContent>
               <dl className="grid grid-cols-[auto_1fr] gap-x-16 gap-y-3 text-sm">
-                <dt className="text-muted-foreground self-center flex items-center gap-1.5">
+                <dt className="text-muted-foreground flex items-center gap-1.5 self-center">
                   <img src="/status-icon.svg" alt="" className="size-4 shrink-0" />
                   Status
                 </dt>
@@ -78,7 +82,7 @@ export function ProjectDetailsPage() {
                   <ProjectStatusBadge status={project.status} />
                 </dd>
 
-                <dt className="text-muted-foreground self-center flex items-center gap-1.5">
+                <dt className="text-muted-foreground flex items-center gap-1.5 self-center">
                   <img src="/pm-icon.svg" alt="" className="size-4 shrink-0" />
                   PM
                 </dt>
@@ -101,13 +105,13 @@ export function ProjectDetailsPage() {
                   )}
                 </dd>
 
-                <dt className="text-muted-foreground self-center flex items-center gap-1.5">
+                <dt className="text-muted-foreground flex items-center gap-1.5 self-center">
                   <img src="/calendar-icon.svg" alt="" className="size-4 shrink-0" />
                   Start Date
                 </dt>
                 <dd className="font-medium">{formatDate(project.startDate)}</dd>
 
-                <dt className="text-muted-foreground self-center flex items-center gap-1.5">
+                <dt className="text-muted-foreground flex items-center gap-1.5 self-center">
                   <Monitor className="size-4 shrink-0" />
                   Domain
                 </dt>
@@ -120,7 +124,7 @@ export function ProjectDetailsPage() {
             <Card>
               <CardHeader>
                 <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex min-w-0 items-center gap-3">
                     {project.avatarUrl ? (
                       <img
                         src={project.avatarUrl}
@@ -128,7 +132,7 @@ export function ProjectDetailsPage() {
                         className="size-12 shrink-0 rounded-lg object-cover"
                       />
                     ) : (
-                      <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-muted text-xl">
+                      <div className="bg-muted flex size-12 shrink-0 items-center justify-center rounded-lg text-xl">
                         {project.emoji ?? '📁'}
                       </div>
                     )}
@@ -149,13 +153,13 @@ export function ProjectDetailsPage() {
                     <div className="flex items-center gap-2">
                       <img
                         src="/project-description-icon.svg"
-                        className="size-4 text-muted-foreground"
+                        className="text-muted-foreground size-4"
                       />
                       <CardTitle className="text-base">{DESCRIPTION_TITLE}</CardTitle>
                     </div>
                   </CardHeader>
                   <CardContent>
-                    <p className="text-sm text-muted-foreground leading-relaxed">
+                    <p className="text-muted-foreground text-sm leading-relaxed">
                       {project.description}
                     </p>
                   </CardContent>
@@ -166,7 +170,7 @@ export function ProjectDetailsPage() {
             <Card>
               <CardHeader>
                 <div className="flex items-center gap-2">
-                  <img src="/team-members-icon.svg" className="size-4 text-muted-foreground" />
+                  <img src="/team-members-icon.svg" className="text-muted-foreground size-4" />
                   <CardTitle className="text-base">{TEAM_TITLE}</CardTitle>
                 </div>
               </CardHeader>
@@ -183,7 +187,7 @@ export function ProjectDetailsPage() {
                       </Avatar>
                       <div>
                         <p className="text-sm font-medium">{member.realName ?? 'Unknown'}</p>
-                        <p className="text-xs capitalize text-muted-foreground">
+                        <p className="text-muted-foreground text-xs capitalize">
                           {member.position.toLowerCase().replace('_', ' ')}
                         </p>
                       </div>
