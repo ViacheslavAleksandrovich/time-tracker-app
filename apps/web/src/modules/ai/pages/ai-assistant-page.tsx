@@ -1,0 +1,142 @@
+import { useCallback, useState } from 'react';
+
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+
+import { Button } from '@ui/button';
+import { Separator } from '@ui/separator';
+
+import { cn } from '@lib/utils';
+
+import { ChatEmptyState } from '../components/ChatEmptyState';
+import { ChatHistorySidebar } from '../components/ChatHistorySidebar';
+import { ChatInput } from '../components/ChatInput';
+import { ChatMessageItem } from '../components/ChatMessageItem';
+import { TypingIndicator } from '../components/TypingIndicator';
+import { useChat } from '../hooks/useChat';
+import { useChatHistory } from '../hooks/useChatHistory';
+
+export const AiAssistantPage = () => {
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  const {
+    conversations,
+    activeConversation,
+    activeConversationId,
+    createConversation,
+    selectConversation,
+    deleteConversation,
+    updateMessages,
+    startNewChat,
+  } = useChatHistory();
+
+  const messages = activeConversation?.messages ?? [];
+
+  const handleMessagesChange = useCallback(
+    (updated: typeof messages) => {
+      if (activeConversationId) {
+        updateMessages(activeConversationId, updated);
+      }
+    },
+    [activeConversationId, updateMessages]
+  );
+
+  const handleFirstMessage = useCallback(() => {
+    if (!activeConversationId) {
+      createConversation();
+    }
+  }, [activeConversationId, createConversation]);
+
+  const { input, setInput, handleSubmit, isPending, bottomRef } = useChat({
+    messages,
+    onMessagesChange: handleMessagesChange,
+    onFirstMessage: handleFirstMessage,
+  });
+
+  const handleSuggestionClick = (prompt: string) => {
+    setInput(prompt);
+  };
+
+  const handleSelectConversation = (id: string) => {
+    selectConversation(id);
+    setIsSidebarOpen(false);
+  };
+
+  return (
+    <div className="flex h-full overflow-hidden">
+      {isSidebarOpen && (
+        <div
+          className="fixed inset-0 z-20 bg-black/40 md:hidden"
+          onClick={() => setIsSidebarOpen(false)}
+        />
+      )}
+
+      <div
+        className={cn(
+          'fixed inset-y-0 left-0 z-30 transition-transform duration-200 md:static md:z-auto md:translate-x-0 md:transition-none',
+          isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        )}
+      >
+        <ChatHistorySidebar
+          conversations={conversations}
+          activeConversationId={activeConversationId}
+          isPending={isPending}
+          onSelectConversation={handleSelectConversation}
+          onDeleteConversation={deleteConversation}
+          onNewChat={() => {
+            startNewChat();
+            setIsSidebarOpen(false);
+          }}
+        />
+      </div>
+
+      <div className="flex flex-1 flex-col overflow-hidden">
+        <div className="flex items-center gap-3 px-4 py-4 md:px-6">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="shrink-0 md:hidden"
+            onClick={() => setIsSidebarOpen(prev => !prev)}
+          >
+            {isSidebarOpen ? (
+              <PanelLeftClose className="h-5 w-5" />
+            ) : (
+              <PanelLeftOpen className="h-5 w-5" />
+            )}
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold">AI Assistant</h1>
+          </div>
+        </div>
+
+        <Separator />
+
+        <div className="flex flex-1 flex-col overflow-hidden">
+          {messages.length === 0 ? (
+            <ChatEmptyState onSuggestionClick={handleSuggestionClick} />
+          ) : (
+            <div className="flex-1 overflow-y-auto p-6">
+              <div className="mx-auto flex max-w-3xl flex-col gap-6">
+                {messages.map(message => (
+                  <ChatMessageItem key={message.id} message={message} />
+                ))}
+                {isPending && <TypingIndicator />}
+                <div ref={bottomRef} />
+              </div>
+            </div>
+          )}
+
+          <Separator />
+
+          <div className="mx-auto w-full max-w-3xl">
+            <ChatInput
+              value={input}
+              onChange={setInput}
+              onSubmit={handleSubmit}
+              isPending={isPending}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
