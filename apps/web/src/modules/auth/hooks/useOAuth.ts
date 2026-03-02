@@ -15,7 +15,7 @@ interface UseOAuthReturn {
 
 export function useOAuth(): UseOAuthReturn {
   const [activeProvider, setActiveProvider] = useState<OAuthProvider | null>(null);
-  const oauthMutation = useOAuthSuccess();
+  const oauthMutation = useOAuthSuccess(() => setActiveProvider(null));
 
   const handleOAuthError = useCallback((provider: OAuthProvider) => {
     toast.warning('Authorization cancelled by user');
@@ -45,6 +45,9 @@ export function useOAuth(): UseOAuthReturn {
     },
     onError: () => {
       handleOAuthError('google');
+    },
+    onNonOAuthError: () => {
+      setActiveProvider(null);
     },
     flow: 'implicit',
   });
