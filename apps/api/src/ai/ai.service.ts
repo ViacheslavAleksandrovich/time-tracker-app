@@ -19,13 +19,11 @@ If no employees match the criteria, say so and suggest alternatives if possible.
 - Use **Markdown** in all responses.
 - When listing employees, use a **Markdown table** with columns: Name | Skills | Rating | Projects | Status.
 - For skills, list only the most relevant ones — do NOT dump every skill. If a skill has rating 0 or 1, omit it unless it's the only match.
-- Ratings: show as a number out of 5 (e.g. "4/5"), not "FRONTEND" category labels.
+- Ratings: show as a number out of 10 (e.g. "8/10"), not "FRONTEND" category labels.
 - Availability: show ✅ Available or 🔴 Busy (project name).
 - Use **bold** for employee names and key facts.
 - Keep answers concise — avoid repeating the question, avoid filler phrases like "Here are...".
 - If the answer is a single employee detail, use a structured card layout instead of a table.
-
-Current date: ${new Date().toISOString().split('T')[0]}
 
 `;
 
@@ -92,17 +90,19 @@ export class AiService {
   }
 
   private async getSystemPrompt(): Promise<string> {
+    const currentDate = new Date().toISOString().split('T')[0];
+
     if (this.cachedSystemPrompt && Date.now() < this.cacheExpiresAt) {
-      return this.cachedSystemPrompt;
+      return this.cachedSystemPrompt.replace('__CURRENT_DATE__', currentDate);
     }
 
     const context = await this.buildSystemContext();
-    this.cachedSystemPrompt = SYSTEM_PROMPT_HEADER + context;
+    this.cachedSystemPrompt = SYSTEM_PROMPT_HEADER + `Current date: __CURRENT_DATE__\n\n` + context;
     this.cacheExpiresAt = Date.now() + CONTEXT_CACHE_TTL_MS;
 
     this.logger.log('System prompt context refreshed from DB');
 
-    return this.cachedSystemPrompt;
+    return this.cachedSystemPrompt.replace('__CURRENT_DATE__', currentDate);
   }
 
   private async buildSystemContext(): Promise<string> {
@@ -145,7 +145,7 @@ export class AiService {
       );
 
       const skills = user.technologies
-        .map(ut => `${ut.technology.name} (${ut.technology.type}, rating: ${ut.rating}/5)`)
+        .map(ut => `${ut.technology.name} (${ut.technology.type}, rating: ${ut.rating}/10)`)
         .join(', ');
 
       const projectList =
