@@ -13,4 +13,7 @@ export const apiEndpoints = {
     my: `/projects/my`,
     details: (id: string) => `/projects/${id}`,
   },
+  ai: {
+    chat: `/ai/chat`,
+  },
 } as const;

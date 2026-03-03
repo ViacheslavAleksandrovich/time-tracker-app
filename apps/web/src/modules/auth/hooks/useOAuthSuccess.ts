@@ -13,7 +13,7 @@ interface LocationState {
   from?: { pathname: string };
 }
 
-export const useOAuthSuccess = () => {
+export const useOAuthSuccess = (onSettled?: () => void) => {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -24,6 +24,7 @@ export const useOAuthSuccess = () => {
     onError: error => {
       const message = error.message || 'Authentication error';
       toast.error(message);
+      onSettled?.();
     },
     onSuccess: data => {
       if (data.success && data.user && data.accessToken) {
@@ -37,6 +38,7 @@ export const useOAuthSuccess = () => {
         navigate(redirectTo, { replace: true });
       } else {
         toast.error(data.message || 'Authentication error');
+        onSettled?.();
       }
     },
   });

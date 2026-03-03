@@ -14,6 +14,7 @@ export const appRoutes = {
     root: '/manager',
     dashboard: '/manager/dashboard',
     timeTracking: '/manager/time-tracking',
+    aiAssistant: '/manager/ai-assistant',
   },
   employee: {
     root: '/employee',

@@ -1,6 +1,13 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 
-import { Clock, FolderKanban, LayoutDashboard, LogOut, Users } from 'lucide-react';
+import {
+  Clock,
+  FolderKanban,
+  LayoutDashboard,
+  LogOut,
+  MessageSquareText,
+  Users,
+} from 'lucide-react';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@ui/avatar';
 import { Separator } from '@ui/separator';
@@ -56,6 +63,12 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Manager Dashboard',
     icon: Users,
     href: appRoutes.manager.dashboard,
+    roles: [UserRole.MANAGER, UserRole.ADMIN],
+  },
+  {
+    label: 'AI Assistant',
+    icon: MessageSquareText,
+    href: appRoutes.manager.aiAssistant,
     roles: [UserRole.MANAGER, UserRole.ADMIN],
   },
 ];
