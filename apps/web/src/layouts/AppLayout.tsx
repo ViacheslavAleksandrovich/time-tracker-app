@@ -82,7 +82,7 @@ export const AppLayout = () => {
   const visibleNavItems = NAV_ITEMS.filter(item => !item.roles || hasRole(user, item.roles));
 
   return (
-    <SidebarProvider>
+    <SidebarProvider className="h-svh overflow-hidden">
       <Sidebar>
         <SidebarHeader className="p-4">
           <button
@@ -152,11 +152,11 @@ export const AppLayout = () => {
         </SidebarFooter>
       </Sidebar>
 
-      <SidebarInset>
+      <SidebarInset className="overflow-hidden">
         <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
           <SidebarTrigger className="-ml-1" />
         </header>
-        <main className="flex-1">
+        <main className="relative flex flex-1 flex-col overflow-y-auto">
           <Outlet />
         </main>
       </SidebarInset>

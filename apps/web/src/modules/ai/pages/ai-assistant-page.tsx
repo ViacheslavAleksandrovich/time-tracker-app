@@ -62,7 +62,7 @@ export const AiAssistantPage = () => {
   };
 
   return (
-    <div className="flex h-full overflow-hidden">
+    <div className="absolute inset-0 flex overflow-hidden">
       {isSidebarOpen && (
         <div
           className="fixed inset-0 z-20 bg-black/40 md:hidden"
@@ -124,17 +124,17 @@ export const AiAssistantPage = () => {
               </div>
             </div>
           )}
+        </div>
 
-          <Separator />
+        <Separator />
 
-          <div className="mx-auto w-full max-w-3xl">
-            <ChatInput
-              value={input}
-              onChange={setInput}
-              onSubmit={handleSubmit}
-              isPending={isPending}
-            />
-          </div>
+        <div className="mx-auto w-full max-w-3xl shrink-0">
+          <ChatInput
+            value={input}
+            onChange={setInput}
+            onSubmit={handleSubmit}
+            isPending={isPending}
+          />
         </div>
       </div>
     </div>
