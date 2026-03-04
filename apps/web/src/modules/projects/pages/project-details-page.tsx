@@ -58,13 +58,13 @@ export function ProjectDetailsPage() {
 
   return (
     <div className="p-6 md:p-8">
-      <div className="mx-auto max-w-7xl space-y-6">
+      <div className="mx-auto max-w-7xl space-y-4">
         <Button variant="ghost" onClick={handleBack} className="gap-2">
           <ArrowLeft className="size-4" />
           {BACK_LABEL}
         </Button>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <Card className="h-fit">
             <CardHeader>
               <div className="flex items-center gap-2">
@@ -120,7 +120,7 @@ export function ProjectDetailsPage() {
             </CardContent>
           </Card>
 
-          <div className="flex flex-col gap-6 lg:col-span-2">
+          <div className="flex flex-col gap-4 lg:col-span-2">
             <Card>
               <CardHeader>
                 <div className="flex items-center justify-between gap-3">
