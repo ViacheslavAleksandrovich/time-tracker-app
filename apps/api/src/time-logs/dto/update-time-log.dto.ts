@@ -1,0 +1,32 @@
+import { Transform } from 'class-transformer';
+import {
+  IsDateString,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+} from 'class-validator';
+
+const MIN_HOURS = 0.25;
+const MAX_HOURS = 24;
+
+export class UpdateTimeLogDto {
+  @IsOptional()
+  @IsDateString()
+  date?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => Number(value))
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(MIN_HOURS, { message: `hours must be at least ${MIN_HOURS}` })
+  @Max(MAX_HOURS, { message: `hours must not exceed ${MAX_HOURS}` })
+  hours?: number;
+
+  @IsOptional()
+  @Transform(({ value }) => value?.trim())
+  @IsString()
+  @IsNotEmpty({ message: 'description must not be empty' })
+  description?: string;
+}
