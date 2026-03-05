@@ -52,6 +52,7 @@ model User {
   projects        UserProject[]
   managedProjects Project[]        @relation("ProjectManager")
   technologies    UserTechnology[]
+  timeLogs        TimeLog[]
 
   @@map("user")
 }
@@ -81,6 +82,7 @@ model Project {
   projectManager User?         @relation("ProjectManager", fields: [projectManagerId], references: [id], onDelete: SetNull)
   users          UserProject[]
   technologies   Technology[]
+  timeLogs       TimeLog[]
 
   @@map("project")
 }
@@ -152,4 +154,21 @@ model UserTechnology {
 
   @@unique([userId, technologyId])
   @@map("user_technology")
+}
+
+model TimeLog {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  projectId   String   @map("project_id")
+  date        DateTime @db.Date
+  hours       Decimal  @db.Decimal(4, 2)
+  description String
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("time_log")
 }
