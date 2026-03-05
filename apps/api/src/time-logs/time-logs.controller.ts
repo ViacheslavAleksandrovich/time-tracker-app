@@ -13,8 +13,10 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { UserRole } from '@time-tracking-app/database';
 import type { Request } from 'express';
 
+import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { CreateTimeLogDto } from './dto/create-time-log.dto';
@@ -60,6 +62,7 @@ export class TimeLogsController {
   }
 
   @Get('manager/report')
+  @Roles(UserRole.MANAGER, UserRole.ADMIN)
   @UseGuards(RolesGuard)
   async getManagerReport(
     @Query('userId') userId: string,
@@ -74,6 +77,7 @@ export class TimeLogsController {
   }
 
   @Get()
+  @Roles(UserRole.MANAGER, UserRole.ADMIN)
   @UseGuards(RolesGuard)
   async findAll(@Req() req: Request, @Query() query: GetTimeLogsQueryDto) {
     this.logger.log(`[GET /time-logs] Manager fetching logs`);
