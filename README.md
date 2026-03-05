@@ -101,3 +101,81 @@ pnpm start:prod
 - [NestJS Documentation](https://nestjs.com/)
 - [Prisma Documentation](https://www.prisma.io/)
 - [Docker Documentation](https://docs.docker.com/)
+
+---
+
+## ⏱️ Time Tracking Architecture
+
+Employees log work hours per project per day. Each entry has a date, hours, and a description of what was done. Managers can see which days an employee didn't log anything.
+
+### Model
+
+```prisma
+model TimeLog {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  projectId   String   @map("project_id")
+  date        DateTime @db.Date
+  hours       Decimal  @db.Decimal(4, 2)
+  description String
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user    User    @relation(...)
+  project Project @relation(...)
+
+  @@map("time_log")
+}
+```
+
+`date` is a plain `DATE` (no time component) to avoid timezone issues. `hours` is `DECIMAL(4,2)` to support half-hours. `description` is required and non-nullable.
+
+### Business rules
+
+- Multiple entries per day are allowed — across different projects or even the same one (multiple sessions)
+- Total hours across all entries for a given day must not exceed 24
+- Entries can be created or edited for past dates — no restrictions
+- Only the entry owner can read, update, or delete it
+- Managers can read logs for any employee
+
+### 24h constraint
+
+Before every create or update, the service runs a `SUM(hours)` for `(userId, date)`. On update, the existing record is excluded from the sum so its hours aren't counted twice. If the new total would exceed 24 — `400 Bad Request`.
+
+### Endpoints
+
+All routes are under `/time-logs` and require a JWT access token.
+
+**Employee:**
+
+| Method   | Path                                | Description                                          |
+| -------- | ----------------------------------- | ---------------------------------------------------- |
+| `POST`   | `/time-logs`                        | Create an entry                                      |
+| `GET`    | `/time-logs/my`                     | Own entries, filterable by `projectId`, `from`, `to` |
+| `GET`    | `/time-logs/my/daily-summary?date=` | Total hours + remaining for a day                    |
+| `GET`    | `/time-logs/:id`                    | Single entry (owner only)                            |
+| `PUT`    | `/time-logs/:id`                    | Update entry (owner only)                            |
+| `DELETE` | `/time-logs/:id`                    | Delete entry (owner only)                            |
+
+**Manager** (`MANAGER` / `ADMIN` role required):
+
+| Method | Path                                          | Description                                                    |
+| ------ | --------------------------------------------- | -------------------------------------------------------------- |
+| `GET`  | `/time-logs`                                  | All entries, filterable by `userId`, `projectId`, `from`, `to` |
+| `GET`  | `/time-logs/manager/report?userId=&from=&to=` | Per-day hours map for an employee — missing days = not logged  |
+
+### Manager report example
+
+```json
+{
+  "userId": "...",
+  "loggedDates": {
+    "2026-02-02": 10.5,
+    "2026-02-03": 8,
+    "2026-02-05": 6.25
+  }
+}
+```
+
+Days absent from `loggedDates` within the requested range have zero hours logged.

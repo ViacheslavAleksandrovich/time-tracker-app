@@ -1,0 +1,215 @@
+@baseUrl = http://localhost:4000
+@accessToken = 
+@employeeId  = 
+@projectId   = 
+@timeLogId   = 
+
+### 1.1 Create a time log entry
+POST {{baseUrl}}/time-logs
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "projectId": "{{projectId}}",
+  "date": "2026-03-05",
+  "hours": 4,
+  "description": "Implemented time tracking API endpoints"
+}
+
+### 1.2 Create a second entry — same day, same project
+POST {{baseUrl}}/time-logs
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "projectId": "{{projectId}}",
+  "date": "2026-03-05",
+  "hours": 2.5,
+  "description": "Code review and bug fixes"
+}
+
+### 1.3 Create entry for a past date (backfill)
+POST {{baseUrl}}/time-logs
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "projectId": "{{projectId}}",
+  "date": "2026-02-28",
+  "hours": 6,
+  "description": "Fixed authentication flow and wrote unit tests"
+}
+
+### 1.4 ❌ Exceed 24-hour daily limit
+POST {{baseUrl}}/time-logs
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "projectId": "{{projectId}}",
+  "date": "2026-03-05",
+  "hours": 20,
+  "description": "This should fail — too many hours"
+}
+
+### 1.5 ❌ Empty description
+POST {{baseUrl}}/time-logs
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "projectId": "{{projectId}}",
+  "date": "2026-03-05",
+  "hours": 2,
+  "description": ""
+}
+
+### 1.6 ❌ Hours below minimum (< 0.25)
+POST {{baseUrl}}/time-logs
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "projectId": "{{projectId}}",
+  "date": "2026-03-05",
+  "hours": 0.1,
+  "description": "Too short session"
+}
+
+### 1.7 ❌ Hours above single-entry max (> 24)
+POST {{baseUrl}}/time-logs
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "projectId": "{{projectId}}",
+  "date": "2026-03-05",
+  "hours": 25,
+  "description": "Impossible single entry"
+}
+
+### 1.8 ❌ No auth token
+POST {{baseUrl}}/time-logs
+Content-Type: application/json
+
+{
+  "projectId": "{{projectId}}",
+  "date": "2026-03-05",
+  "hours": 2,
+  "description": "Should fail — no token"
+}
+
+### 2.1 Get my logs (all)
+GET {{baseUrl}}/time-logs/my
+Authorization: Bearer {{accessToken}}
+
+### 2.2 Get my logs filtered by project
+GET {{baseUrl}}/time-logs/my?projectId={{projectId}}
+Authorization: Bearer {{accessToken}}
+
+### 2.3 Get my logs in a date range
+GET {{baseUrl}}/time-logs/my?from=2026-02-01&to=2026-03-05
+Authorization: Bearer {{accessToken}}
+
+### 2.4 Get my logs — project + date range
+GET {{baseUrl}}/time-logs/my?projectId={{projectId}}&from=2026-03-01&to=2026-03-05
+Authorization: Bearer {{accessToken}}
+
+### 2.5 Daily summary for today
+GET {{baseUrl}}/time-logs/my/daily-summary?date=2026-03-05
+Authorization: Bearer {{accessToken}}
+
+### 2.6 Daily summary for a day with no logs
+GET {{baseUrl}}/time-logs/my/daily-summary?date=2026-01-01
+Authorization: Bearer {{accessToken}}
+
+### 2.7 Get a single log by ID
+GET {{baseUrl}}/time-logs/{{timeLogId}}
+Authorization: Bearer {{accessToken}}
+
+### 2.8 ❌ Get a log that doesn't exist
+GET {{baseUrl}}/time-logs/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{accessToken}}
+
+### 3.1 Update description only
+PUT {{baseUrl}}/time-logs/{{timeLogId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "description": "Updated: Implemented time tracking API endpoints + wrote tests"
+}
+
+### 3.2 Update hours
+PUT {{baseUrl}}/time-logs/{{timeLogId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "hours": 5
+}
+
+### 3.3 Update date
+PUT {{baseUrl}}/time-logs/{{timeLogId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "date": "2026-03-04"
+}
+
+### 3.4 Update date, hours and description
+PUT {{baseUrl}}/time-logs/{{timeLogId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "date": "2026-03-04",
+  "hours": 3,
+  "description": "Moved to yesterday with fewer hours"
+}
+
+### 3.5 ❌ Update hours — would exceed daily limit
+PUT {{baseUrl}}/time-logs/{{timeLogId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "hours": 20
+}
+
+### 4.1 Delete a log
+DELETE {{baseUrl}}/time-logs/{{timeLogId}}
+Authorization: Bearer {{accessToken}}
+
+### 4.2 ❌ Delete already deleted log
+DELETE {{baseUrl}}/time-logs/{{timeLogId}}
+Authorization: Bearer {{accessToken}}
+
+### 5.1 [Manager] List all logs for an employee
+GET {{baseUrl}}/time-logs?userId={{employeeId}}
+Authorization: Bearer {{accessToken}}
+
+### 5.2 [Manager] List all logs for a project
+GET {{baseUrl}}/time-logs?projectId={{projectId}}
+Authorization: Bearer {{accessToken}}
+
+### 5.3 [Manager] List logs in a date range
+GET {{baseUrl}}/time-logs?from=2026-02-01&to=2026-03-05
+Authorization: Bearer {{accessToken}}
+
+### 5.4 [Manager] List logs — employee + project + date range
+GET {{baseUrl}}/time-logs?userId={{employeeId}}&projectId={{projectId}}&from=2026-03-01&to=2026-03-05
+Authorization: Bearer {{accessToken}}
+
+### 5.5 [Manager] Report — per-day hours map for an employee
+GET {{baseUrl}}/time-logs/manager/report?userId={{employeeId}}
+Authorization: Bearer {{accessToken}}
+
+### 5.6 [Manager] Report — last week
+GET {{baseUrl}}/time-logs/manager/report?userId={{employeeId}}&from=2026-02-24&to=2026-03-05
+Authorization: Bearer {{accessToken}}
+
+### 5.7 [Manager] Report — full month (February)
+GET {{baseUrl}}/time-logs/manager/report?userId={{employeeId}}&from=2026-02-01&to=2026-02-28
+Authorization: Bearer {{accessToken}}
