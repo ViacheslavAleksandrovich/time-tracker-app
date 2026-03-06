@@ -9,15 +9,16 @@ import { PrismaService } from '@time-tracking-app/database';
 import { Prisma } from '@time-tracking-app/database';
 import { format } from 'date-fns';
 
+import { PROJECT_NOT_FOUND } from '../projects/constants/project.constants';
 import { CreateTimeLogDto } from './dto/create-time-log.dto';
 import { GetTimeLogsQueryDto } from './dto/get-time-logs-query.dto';
 import { UpdateTimeLogDto } from './dto/update-time-log.dto';
-
-const MAX_HOURS_PER_DAY = 24;
-const TIME_LOG_NOT_FOUND = 'Time log not found';
-const TIME_LOG_ACCESS_DENIED = 'You do not have access to this time log';
-const DAILY_LIMIT_EXCEEDED = `Total logged hours for the day cannot exceed ${MAX_HOURS_PER_DAY}`;
-const PROJECT_NOT_FOUND = 'Project not found';
+import {
+  DAILY_LIMIT_EXCEEDED,
+  MAX_HOURS_PER_DAY,
+  TIME_LOG_ACCESS_DENIED,
+  TIME_LOG_NOT_FOUND,
+} from './time-logs.constants';
 
 @Injectable()
 export class TimeLogsService {

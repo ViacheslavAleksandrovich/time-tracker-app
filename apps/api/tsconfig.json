@@ -13,7 +13,6 @@
     "sourceMap": true,
     "outDir": "./dist",
     "rootDir": "./",
-    "baseUrl": "./",
     "skipLibCheck": true,
     "incremental": true,
     "typeRoots": ["./node_modules/@types", "./src/auth/types"]

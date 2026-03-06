@@ -1,8 +1,7 @@
 import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@time-tracking-app/database';
 
-const PROJECT_NOT_FOUND = 'Project not found';
-const PROJECT_ACCESS_DENIED = 'You do not have access to this project';
+import { PROJECT_ACCESS_DENIED, PROJECT_NOT_FOUND } from './constants/project.constants';
 
 const PROJECT_MEMBERS_SELECT = {
   id: true,

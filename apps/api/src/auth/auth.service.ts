@@ -10,7 +10,6 @@ import {
 import type { User } from '@time-tracking-app/database';
 import axios from 'axios';
 import * as bcrypt from 'bcrypt';
-import { AuthResult, AuthUser, GitHubEmail, GitHubUser, TokenPair } from 'src/auth/types';
 
 import {
   AUTH_ERRORS,
@@ -19,6 +18,7 @@ import {
   REFRESH_TOKEN_EXPIRY,
   getRequiredSecret,
 } from './constants/auth.constants';
+import { AuthResult, AuthUser, GitHubEmail, GitHubUser, TokenPair } from './types';
 
 interface OAuthUserData {
   email: string;
