@@ -7,6 +7,7 @@ import { getRequiredSecret } from '../auth/constants/auth.constants';
 import {
   CRON_SCHEDULE,
   FRONTEND_URL_KEY,
+  MS_PER_SECOND,
   REMINDER_MESSAGE,
   TIME_TRACKER_PATH,
 } from './constants/reminders.constants';
@@ -42,7 +43,7 @@ export class RemindersService {
       });
 
       if (activeUsers.length === 0) {
-        const duration = ((Date.now() - startTime) / 1000).toFixed(1);
+        const duration = ((Date.now() - startTime) / MS_PER_SECOND).toFixed(1);
         this.logger.log(
           `Weekly reminder job completed. No active users found. Duration: ${duration}s`
         );
@@ -61,7 +62,7 @@ export class RemindersService {
         }
       }
 
-      const duration = ((Date.now() - startTime) / 1000).toFixed(1);
+      const duration = ((Date.now() - startTime) / MS_PER_SECOND).toFixed(1);
       this.logger.log(`Weekly reminder sent to ${successCount} users. Duration: ${duration}s`);
     } finally {
       this.isRunning = false;

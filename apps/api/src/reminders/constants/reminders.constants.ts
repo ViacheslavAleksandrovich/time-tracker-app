@@ -4,3 +4,5 @@ export const TIME_TRACKER_PATH = '/time-tracker';
 export const FRONTEND_URL_KEY = 'FRONTEND_URL';
 
 export const CRON_SCHEDULE = '30 17 * * 5';
+
+export const MS_PER_SECOND = 1000;
