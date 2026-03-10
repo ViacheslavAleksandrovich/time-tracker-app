@@ -9,8 +9,7 @@ import {
   Min,
 } from 'class-validator';
 
-const MIN_HOURS = 0.25;
-const MAX_HOURS = 24;
+import { MAX_HOURS, MIN_HOURS } from '../constants/time-logs.constants';
 
 export class UpdateTimeLogDto {
   @IsOptional()

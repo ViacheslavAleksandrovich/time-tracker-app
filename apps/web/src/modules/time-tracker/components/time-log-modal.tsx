@@ -124,8 +124,8 @@ export function TimeLogModal({
               <Input
                 id="hours"
                 type="number"
-                step="0.25"
-                min="0.25"
+                step="0.1"
+                min="0.1"
                 max="24"
                 placeholder="0.0"
                 className={`w-20 ${errors.hours ? 'border-destructive' : ''}`}

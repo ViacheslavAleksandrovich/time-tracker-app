@@ -3,15 +3,15 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod/v4';
 
-const MIN_HOURS = 0.25;
+const MIN_HOURS = 0.1;
 const MAX_HOURS = 24;
 
 export const timeLogSchema = z.object({
   projectId: z.string().min(1, 'Please select a project'),
   hours: z
-    .number()
-    .min(MIN_HOURS, 'Enter valid hours (0.25–24)')
-    .max(MAX_HOURS, 'Enter valid hours (0.25–24)'),
+    .number({ error: 'Please enter the number of hours' })
+    .min(MIN_HOURS, 'Enter valid hours (0.1–24)')
+    .max(MAX_HOURS, 'Enter valid hours (0.1–24)'),
   description: z.string().min(1, 'Please add a comment'),
 });
 
