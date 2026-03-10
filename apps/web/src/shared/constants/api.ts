@@ -13,6 +13,12 @@ export const apiEndpoints = {
     my: `/projects/my`,
     details: (id: string) => `/projects/${id}`,
   },
+  timeLogs: {
+    my: `/time-logs/my`,
+    create: `/time-logs`,
+    update: (id: string) => `/time-logs/${id}`,
+    remove: (id: string) => `/time-logs/${id}`,
+  },
   ai: {
     chat: `/ai/chat`,
   },
