@@ -104,9 +104,14 @@ export class TimeLogsService {
       await this.assertDailyLimitNotExceeded(userId, newDate, deltaHours, id);
     }
 
+    if (dto.projectId) {
+      await this.assertProjectExists(dto.projectId);
+    }
+
     const timeLog = await this.prisma.timeLog.update({
       where: { id },
       data: {
+        ...(dto.projectId && { projectId: dto.projectId }),
         ...(dto.date && { date: newDate }),
         ...(dto.hours !== undefined && { hours: new Prisma.Decimal(dto.hours) }),
         ...(dto.description !== undefined && { description: dto.description }),

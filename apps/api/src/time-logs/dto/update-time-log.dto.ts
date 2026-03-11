@@ -5,6 +5,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   Min,
 } from 'class-validator';
@@ -12,6 +13,10 @@ import {
 import { MAX_HOURS, MIN_HOURS } from '../constants/time-logs.constants';
 
 export class UpdateTimeLogDto {
+  @IsOptional()
+  @IsUUID()
+  projectId?: string;
+
   @IsOptional()
   @IsDateString()
   date?: string;
