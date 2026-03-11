@@ -80,9 +80,9 @@ export class TimeLogsController {
   @Roles(UserRole.MANAGER, UserRole.ADMIN)
   @UseGuards(RolesGuard)
   async findAll(@Req() req: Request, @Query() query: GetTimeLogsQueryDto) {
-    this.logger.log(`[GET /time-logs] Manager fetching logs`);
+    this.logger.log(`[GET /time-logs] Manager ${req.user!.id} fetching logs`);
 
-    const logs = await this.timeLogsService.findAll(req.user!.id, query);
+    const logs = await this.timeLogsService.findAll(query);
 
     return { success: true, data: logs };
   }
