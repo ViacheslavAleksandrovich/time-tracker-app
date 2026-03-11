@@ -59,16 +59,19 @@ export function MiniCalendar({
         </div>
       </div>
 
-      <div className="grid grid-cols-7">
+      <div className="grid grid-cols-7 gap-y-0">
         {WEEKDAY_LABELS.map(label => (
-          <div key={label} className="text-muted-foreground pb-2 text-center text-xs font-medium">
+          <div
+            key={label}
+            className="font-exo2 flex size-10 items-center justify-center text-base font-semibold text-[#1F1F1F]"
+          >
             {label}
           </div>
         ))}
 
         {calendarDays.map((day, index) => {
           if (!day) {
-            return <div key={`empty-${index}`} className="aspect-square" />;
+            return <div key={`empty-${index}`} className="size-10" />;
           }
 
           const dateKey = formatDateKey(day);
@@ -76,29 +79,49 @@ export function MiniCalendar({
           const dotColor = getDotColor(hours);
           const isCurrentDay = isToday(day);
           const isInCurrentMonth = isSameMonth(day, viewMonth);
+          const hasDot = dotColor !== 'none';
+
+          if (isCurrentDay) {
+            return (
+              <button
+                key={dateKey}
+                onClick={() => onDateClick(day)}
+                className="flex size-10 cursor-pointer flex-col items-center justify-center rounded-full bg-[#4E916B] transition-colors hover:bg-emerald-700"
+                aria-label={dateKey}
+              >
+                <span className="font-onest text-base leading-6 font-normal text-white">
+                  {day.getDate()}
+                </span>
+              </button>
+            );
+          }
 
           return (
             <button
               key={dateKey}
               onClick={() => onDateClick(day)}
               className={cn(
-                'flex flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-sm transition-colors',
-                isInCurrentMonth
-                  ? 'hover:bg-accent cursor-pointer'
-                  : 'text-muted-foreground/40 cursor-pointer',
-                isCurrentDay &&
-                  'cursor-pointer bg-emerald-600 font-semibold text-white hover:bg-emerald-700'
+                'relative flex size-10 cursor-pointer items-center justify-center transition-colors',
+                isInCurrentMonth ? 'hover:bg-accent rounded-full' : 'cursor-pointer'
               )}
               aria-label={dateKey}
             >
-              <span>{day.getDate()}</span>
               <span
                 className={cn(
-                  'size-1 rounded-full',
-                  DOT_COLOR_CLASSES[dotColor],
-                  isCurrentDay && dotColor !== 'none' && 'bg-white/80'
+                  'font-onest text-base leading-6 font-normal',
+                  isInCurrentMonth ? 'text-[#1F1F1F]' : 'text-[#E0E1E2]'
                 )}
-              />
+              >
+                {day.getDate()}
+              </span>
+              {hasDot && (
+                <span
+                  className={cn(
+                    'absolute bottom-1 size-1.5 rounded-full',
+                    DOT_COLOR_CLASSES[dotColor]
+                  )}
+                />
+              )}
             </button>
           );
         })}

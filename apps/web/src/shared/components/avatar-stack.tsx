@@ -29,13 +29,13 @@ export function AvatarStack({
   return (
     <div className={cn('flex -space-x-2', className)}>
       {visibleItems.map(item => (
-        <Avatar key={item.id} size="sm" className="border-background border-2">
+        <Avatar key={item.id} size="default" className="border-background border-2">
           <AvatarImage src={item.avatarUrl ?? undefined} alt={item.realName ?? 'User'} />
           <AvatarFallback className="text-[10px]">{getInitials(item.realName)}</AvatarFallback>
         </Avatar>
       ))}
       {remainingCount > 0 && (
-        <div className="border-background bg-muted text-muted-foreground flex size-6 items-center justify-center rounded-full border-2 text-[10px] font-medium">
+        <div className="border-background bg-muted text-muted-foreground flex size-8 items-center justify-center rounded-full border-2 text-[10px] font-medium">
           +{remainingCount}
         </div>
       )}

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { isFuture, isSameMonth, parseISO, startOfDay } from 'date-fns';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
+import { Separator } from '@ui/separator';
 import { Skeleton } from '@ui/skeleton';
 
 import { ErrorState } from '@/shared/components/error-state';
@@ -26,6 +27,7 @@ import {
   getWeekDays,
   getWeekStart,
   navigateWeek,
+  parseDateKey,
 } from '../utils/week.utils';
 
 const PAGE_TITLE = 'My Weekly Tracker';
@@ -58,7 +60,7 @@ export function MyWeeklyTrackerPage() {
 
   const logsByDate = weekDays.reduce<Record<string, TimeLog[]>>((acc, day) => {
     const key = formatDateKey(day);
-    acc[key] = logs.filter(log => formatDateKey(parseISO(log.date)) === key);
+    acc[key] = logs.filter(log => parseDateKey(log.date) === key);
     return acc;
   }, {});
 
@@ -70,7 +72,7 @@ export function MyWeeklyTrackerPage() {
   );
 
   const calendarHoursByDate = monthLogs.reduce<Record<string, number>>((acc, log) => {
-    const key = formatDateKey(parseISO(log.date));
+    const key = parseDateKey(log.date);
     acc[key] = (acc[key] ?? 0) + Number(log.hours);
     return acc;
   }, {});
@@ -164,11 +166,9 @@ export function MyWeeklyTrackerPage() {
   return (
     <div className="p-6 md:p-8">
       <div className="mx-auto max-w-7xl">
-        <div className="mb-4 flex flex-col gap-1">
-          <h1 className="font-exo2 text-lg leading-none font-bold text-[#1F1F1F]">{PAGE_TITLE}</h1>
-          <p className="font-onest text-sm text-[#6F6F6F]">{PAGE_DESCRIPTION}</p>
-        </div>
-        <hr className="mb-4 border-[#E0E1E2]" />
+        <h1 className="font-exo2 text-lg leading-none font-bold text-[#1F1F1F]">{PAGE_TITLE}</h1>
+        <p className="font-onest mt-2 text-sm text-[#6F6F6F]">{PAGE_DESCRIPTION}</p>
+        <Separator className="mt-2 mb-6" />
 
         <div className="flex flex-col gap-6 lg:flex-row">
           <div className="flex-1">

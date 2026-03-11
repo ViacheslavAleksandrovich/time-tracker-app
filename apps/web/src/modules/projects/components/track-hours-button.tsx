@@ -28,7 +28,7 @@ function TrackHoursButtonBase({ disabled = false }: { disabled?: boolean }) {
   return (
     <Button
       disabled={disabled}
-      className="shrink-0 gap-2 bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50"
+      className="shrink-0 cursor-pointer gap-2 bg-emerald-600 pt-2.5 pr-4 pb-2.5 pl-4 text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
     >
       <Clock className="size-4" />
       <span className="hidden sm:inline">Track Hours</span>

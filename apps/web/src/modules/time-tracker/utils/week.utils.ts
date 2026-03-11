@@ -49,6 +49,10 @@ export function formatDateKey(date: Date): string {
   return format(date, 'yyyy-MM-dd');
 }
 
+export function parseDateKey(isoDateString: string): string {
+  return isoDateString.slice(0, 10);
+}
+
 export function formatHours(hours: number): string {
   return hours.toFixed(1);
 }

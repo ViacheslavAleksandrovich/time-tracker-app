@@ -1,4 +1,4 @@
-import { Controller } from 'react-hook-form';
+import { Controller, useWatch } from 'react-hook-form';
 
 import { format } from 'date-fns';
 import { Briefcase } from 'lucide-react';
@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@ui/textarea';
 
 import { useMyProjects } from '@/modules/projects';
+import type { ProjectCard } from '@/shared/types/project';
 
 import { type TimeLogFormValues, useTimeLogForm } from '../hooks/useTimeLogForm';
 import type { TimeLog } from '../types/time-logs.types';
@@ -29,11 +30,10 @@ interface TimeLogFormProps {
   editingLog?: TimeLog | null;
   onSubmit: (values: TimeLogFormValues) => void;
   isSubmitting: boolean;
+  projects: ProjectCard[];
 }
 
-function TimeLogForm({ date, editingLog, onSubmit, isSubmitting }: TimeLogFormProps) {
-  const { data: projects = [] } = useMyProjects();
-
+function TimeLogForm({ date, editingLog, onSubmit, isSubmitting, projects }: TimeLogFormProps) {
   const {
     register,
     handleSubmit,
@@ -49,20 +49,23 @@ function TimeLogForm({ date, editingLog, onSubmit, isSubmitting }: TimeLogFormPr
       : undefined
   );
 
+  const hoursValue = useWatch({ control, name: 'hours' });
+  const hoursInputWidth = Math.max(String(hoursValue ?? '0.0').length, 5) + 5;
+
   const dayLabel = format(date, 'EEEE | d MMMM');
 
   return (
-    <DialogContent className="w-100 gap-0 overflow-hidden p-0 sm:max-w-100">
-      <DialogHeader className="gap-2.5 border-b px-5 py-4">
+    <DialogContent className="flex max-h-[calc(100dvh-2rem)] w-100 flex-col gap-0 overflow-hidden p-0 sm:max-w-100">
+      <DialogHeader className="shrink-0 gap-2.5 border-b px-5 py-4">
         <DialogTitle className="font-semibold">Time Tracking</DialogTitle>
         <p className="text-muted-foreground text-sm">{dayLabel}</p>
       </DialogHeader>
 
-      <form onSubmit={handleSubmit(onSubmit)}>
-        <div className="flex flex-col gap-5 px-5 py-5">
+      <form onSubmit={handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
+        <div className="flex flex-col gap-5 overflow-y-auto px-5 py-5">
           <div className="flex flex-col gap-3">
-            <Label htmlFor="projectId" className="font-semibold">
-              Project <span className="text-destructive">*</span>
+            <Label htmlFor="projectId" className="font-exo2 text-base leading-none font-semibold">
+              Project <span className="text-[#4E916B]">*</span>
             </Label>
             <Controller
               name="projectId"
@@ -93,18 +96,19 @@ function TimeLogForm({ date, editingLog, onSubmit, isSubmitting }: TimeLogFormPr
           </div>
 
           <div className="flex flex-col gap-3">
-            <Label htmlFor="hours" className="font-semibold">
-              Hours Worked <span className="text-destructive">*</span>
+            <Label htmlFor="hours" className="font-exo2 text-base leading-none font-semibold">
+              Hours Worked <span className="text-[#4E916B]">*</span>
             </Label>
             <div className="flex items-center gap-2">
               <Input
                 id="hours"
                 type="number"
-                step="0.1"
+                step="any"
                 min="0.1"
                 max="24"
                 placeholder="0.0"
-                className={`w-15 ${errors.hours ? 'border-destructive' : ''}`}
+                style={{ width: `${hoursInputWidth}ch` }}
+                className={errors.hours ? 'border-destructive' : ''}
                 {...register('hours', { valueAsNumber: true })}
               />
               <span className="text-muted-foreground text-sm">hours in units</span>
@@ -113,13 +117,13 @@ function TimeLogForm({ date, editingLog, onSubmit, isSubmitting }: TimeLogFormPr
           </div>
 
           <div className="flex flex-col gap-3">
-            <Label htmlFor="description" className="font-semibold">
-              Comment <span className="text-destructive">*</span>
+            <Label htmlFor="description" className="font-exo2 text-base leading-none font-semibold">
+              Comment <span className="text-[#4E916B]">*</span>
             </Label>
             <Textarea
               id="description"
               placeholder="Describe the work done"
-              className={`h-50 resize-none ${errors.description ? 'border-destructive' : ''}`}
+              className={`h-50 w-full resize-none ${errors.description ? 'border-destructive' : ''}`}
               {...register('description')}
             />
             {errors.description && (
@@ -128,16 +132,20 @@ function TimeLogForm({ date, editingLog, onSubmit, isSubmitting }: TimeLogFormPr
           </div>
         </div>
 
-        <div className="bg-muted/50 flex justify-end gap-2 border-t px-5 py-4">
+        <div className="bg-muted/50 flex shrink-0 justify-end gap-2 border-t px-5 py-4">
           <DialogClose asChild>
-            <Button type="button" variant="outline">
+            <Button
+              type="button"
+              variant="outline"
+              className="font-exo2 h-10 cursor-pointer border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#1F1F1F] shadow-[0px_1px_2px_rgba(16,24,40,0.05)] hover:bg-gray-50"
+            >
               Cancel
             </Button>
           </DialogClose>
           <Button
             type="submit"
             disabled={isSubmitting}
-            className="bg-emerald-600 text-white hover:bg-emerald-700"
+            className="font-exo2 h-10 cursor-pointer bg-[#4E916B] px-4 text-sm font-medium text-white shadow-[0px_1px_2px_rgba(16,24,40,0.05)] hover:bg-[#3d7557]"
           >
             {isSubmitting ? 'Saving...' : 'Save'}
           </Button>
@@ -155,7 +163,8 @@ export function TimeLogModal({
   onSubmit,
   isSubmitting = false,
 }: TimeLogModalProps) {
-  const formKey = editingLog ? editingLog.id : 'new';
+  const { data: projects = [] } = useMyProjects();
+  const formKey = editingLog ? editingLog.id : `new-${date.toISOString()}-${open}`;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -165,6 +174,7 @@ export function TimeLogModal({
         editingLog={editingLog}
         onSubmit={onSubmit}
         isSubmitting={isSubmitting}
+        projects={projects}
       />
     </Dialog>
   );

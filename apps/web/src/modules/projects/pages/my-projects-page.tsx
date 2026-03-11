@@ -10,6 +10,8 @@ const EMPTY_PROJECTS_MESSAGE = "You don't have any projects yet.";
 const ERROR_PROJECTS_MESSAGE = 'Failed to load projects. Please try again.';
 const RETRY_LABEL = 'Refresh';
 const PAGE_TITLE = 'My Projects';
+const PAGE_DESCRIPTION =
+  'This is where you ll find all the projects you re working on. Select the one you want to view details and record working hours.';
 
 export function MyProjectsPage() {
   const { data: projects, isLoading, isError, refetch } = useMyProjects();
@@ -17,8 +19,9 @@ export function MyProjectsPage() {
   return (
     <div className="p-6 md:p-8">
       <div className="mx-auto max-w-7xl">
-        <h1 className="mb-6 text-2xl font-bold">{PAGE_TITLE}</h1>
-        <Separator className="mb-6" />
+        <h1 className="font-exo2 text-lg leading-none font-bold text-[#1F1F1F]">{PAGE_TITLE}</h1>
+        <p className="font-onest mt-2 text-sm text-[#6F6F6F]">{PAGE_DESCRIPTION}</p>
+        <Separator className="mt-2 mb-6" />
         {isLoading && <ProjectCardSkeletonGrid />}
 
         {isError && (

@@ -44,7 +44,14 @@ export function ProjectStatusBadge({ status, className }: ProjectStatusBadgeProp
   const config = STATUS_CONFIG[status];
 
   return (
-    <Badge variant="outline" className={cn('gap-1.5 border-none', config.badgeClass, className)}>
+    <Badge
+      variant="outline"
+      className={cn(
+        'font-onest gap-1.5 border-none text-xs leading-[150%] font-medium',
+        config.badgeClass,
+        className
+      )}
+    >
       <span className={cn('size-2 rounded-full', config.dotClass)} />
       {config.label}
     </Badge>
