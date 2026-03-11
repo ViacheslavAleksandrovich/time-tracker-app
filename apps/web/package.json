@@ -12,6 +12,8 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.1.0",
+    "@fontsource-variable/exo-2": "^5.2.8",
+    "@fontsource-variable/onest": "^5.2.11",
     "@fontsource-variable/roboto": "^5.2.9",
     "@hookform/resolvers": "^5.2.2",
     "@react-oauth/google": "^0.13.4",
