@@ -35,6 +35,7 @@ export interface CreateTimeLogPayload {
 }
 
 export interface UpdateTimeLogPayload {
+  projectId?: string;
   date?: string;
   hours?: number;
   description?: string;

@@ -2,6 +2,7 @@ import {
   addMonths,
   addWeeks,
   eachDayOfInterval,
+  endOfMonth,
   endOfWeek,
   format,
   getDay,
@@ -83,4 +84,11 @@ export function getDotColor(hours: number): DotColor {
   if (hours < 8) return 'yellow';
   if (hours <= 9) return 'green';
   return 'red';
+}
+
+export function getMonthRange(monthDate: Date): { from: string; to: string } {
+  return {
+    from: formatDateKey(startOfMonth(monthDate)),
+    to: formatDateKey(endOfMonth(monthDate)),
+  };
 }

@@ -17,18 +17,14 @@ export const timeLogSchema = z.object({
 
 export type TimeLogFormValues = z.infer<typeof timeLogSchema>;
 
-interface UseTimeLogFormOptions {
-  defaultValues?: Partial<TimeLogFormValues>;
-}
-
-export const useTimeLogForm = (options: UseTimeLogFormOptions = {}) => {
+export const useTimeLogForm = (defaultValues?: Partial<TimeLogFormValues>) => {
   return useForm<TimeLogFormValues>({
     resolver: zodResolver(timeLogSchema),
     defaultValues: {
       projectId: '',
       hours: undefined,
       description: '',
-      ...options.defaultValues,
+      ...defaultValues,
     },
   });
 };

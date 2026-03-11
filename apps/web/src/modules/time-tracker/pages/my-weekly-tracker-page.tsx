@@ -1,9 +1,8 @@
 import { useState } from 'react';
 
-import { isSameMonth, parseISO } from 'date-fns';
+import { isFuture, isSameMonth, parseISO, startOfDay } from 'date-fns';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-import { Button } from '@ui/button';
 import { Skeleton } from '@ui/skeleton';
 
 import { ErrorState } from '@/shared/components/error-state';
@@ -14,6 +13,7 @@ import { MiniCalendar } from '../components/mini-calendar';
 import { TimeLogModal } from '../components/time-log-modal';
 import { useCreateTimeLog } from '../hooks/useCreateTimeLog';
 import { useDeleteTimeLog } from '../hooks/useDeleteTimeLog';
+import { useMonthlyTimeLogs } from '../hooks/useMonthlyTimeLogs';
 import { type TimeLogFormValues } from '../hooks/useTimeLogForm';
 import { useUpdateTimeLog } from '../hooks/useUpdateTimeLog';
 import { useWeeklyTimeLogs } from '../hooks/useWeeklyTimeLogs';
@@ -22,12 +22,15 @@ import {
   formatDateKey,
   formatHours,
   formatWeekHeader,
+  getMonthRange,
   getWeekDays,
   getWeekStart,
   navigateWeek,
 } from '../utils/week.utils';
 
 const PAGE_TITLE = 'My Weekly Tracker';
+const PAGE_DESCRIPTION =
+  'Your working day is displayed here. Add your practice calendar today and easily monitor your productivity.';
 
 export function MyWeeklyTrackerPage() {
   const [currentWeekStart, setCurrentWeekStart] = useState<Date>(() => getWeekStart(new Date()));
@@ -44,7 +47,10 @@ export function MyWeeklyTrackerPage() {
   const from = formatDateKey(weekDays[0]);
   const to = formatDateKey(weekDays[6]);
 
+  const monthRange = getMonthRange(calendarMonth);
+
   const { data: logs = [], isError, isPending, refetch } = useWeeklyTimeLogs(from, to);
+  const { data: monthLogs = [] } = useMonthlyTimeLogs(monthRange.from, monthRange.to);
 
   const { mutate: createLog, isPending: isCreating } = useCreateTimeLog();
   const { mutate: updateLog, isPending: isUpdating } = useUpdateTimeLog();
@@ -52,10 +58,7 @@ export function MyWeeklyTrackerPage() {
 
   const logsByDate = weekDays.reduce<Record<string, TimeLog[]>>((acc, day) => {
     const key = formatDateKey(day);
-    acc[key] = logs.filter(log => {
-      const logDate = log.date.split('T')[0];
-      return logDate === key;
-    });
+    acc[key] = logs.filter(log => formatDateKey(parseISO(log.date)) === key);
     return acc;
   }, {});
 
@@ -65,6 +68,12 @@ export function MyWeeklyTrackerPage() {
       dayLogs.reduce((sum, log) => sum + Number(log.hours), 0),
     ])
   );
+
+  const calendarHoursByDate = monthLogs.reduce<Record<string, number>>((acc, log) => {
+    const key = formatDateKey(parseISO(log.date));
+    acc[key] = (acc[key] ?? 0) + Number(log.hours);
+    return acc;
+  }, {});
 
   const totalWeekHours = Object.values(loggedHoursByDate).reduce((sum, h) => sum + h, 0);
 
@@ -85,6 +94,7 @@ export function MyWeeklyTrackerPage() {
   }
 
   function handleAddLog(date: Date) {
+    if (isFuture(startOfDay(date))) return;
     setSelectedDate(date);
     setEditingLog(null);
     setModalOpen(true);
@@ -108,6 +118,7 @@ export function MyWeeklyTrackerPage() {
         {
           id: editingLog.id,
           payload: {
+            projectId: values.projectId,
             hours: values.hours,
             description: values.description,
           },
@@ -153,33 +164,41 @@ export function MyWeeklyTrackerPage() {
   return (
     <div className="p-6 md:p-8">
       <div className="mx-auto max-w-7xl">
-        <h1 className="mb-6 text-2xl font-bold">{PAGE_TITLE}</h1>
+        <div className="mb-4 flex flex-col gap-1">
+          <h1 className="font-exo2 text-lg leading-none font-bold text-[#1F1F1F]">{PAGE_TITLE}</h1>
+          <p className="font-onest text-sm text-[#6F6F6F]">{PAGE_DESCRIPTION}</p>
+        </div>
+        <hr className="mb-4 border-[#E0E1E2]" />
 
         <div className="flex flex-col gap-6 lg:flex-row">
           <div className="flex-1">
             <div className="mb-4 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="ghost"
-                  size="icon"
+              <div className="flex items-center gap-5">
+                <button
                   onClick={() => handleNavigateWeek('prev')}
                   aria-label="Previous week"
+                  className="flex size-9 items-center justify-center rounded-md border border-[#E0E1E2] bg-white"
                 >
-                  <ChevronLeft className="size-5" />
-                </Button>
-                <span className="text-sm font-semibold">{formatWeekHeader(currentWeekStart)}</span>
-                <Button
-                  variant="ghost"
-                  size="icon"
+                  <ChevronLeft className="size-4 text-[#1F1F1F]" />
+                </button>
+                <span className="font-exo2 text-lg leading-none font-semibold text-[#111827]">
+                  {formatWeekHeader(currentWeekStart)}
+                </span>
+                <button
                   onClick={() => handleNavigateWeek('next')}
                   aria-label="Next week"
+                  className="flex size-9 items-center justify-center rounded-md border border-[#E0E1E2] bg-white"
                 >
-                  <ChevronRight className="size-5" />
-                </Button>
+                  <ChevronRight className="size-4 text-[#1F1F1F]" />
+                </button>
               </div>
-              <div className="text-muted-foreground text-sm">
-                Total for the week:{' '}
-                <span className="text-foreground font-semibold">{formatHours(totalWeekHours)}</span>
+              <div className="flex items-center gap-3">
+                <span className="font-exo2 text-base font-semibold text-[#6F6F6F]">
+                  Total for the week:
+                </span>
+                <span className="font-exo2 text-base font-semibold text-[#1F1F1F]">
+                  {formatHours(totalWeekHours)}
+                </span>
               </div>
             </div>
 
@@ -207,8 +226,7 @@ export function MyWeeklyTrackerPage() {
           <div className="w-full lg:w-72 xl:w-80">
             <MiniCalendar
               viewMonth={calendarMonth}
-              selectedWeekStart={currentWeekStart}
-              loggedHoursByDate={loggedHoursByDate}
+              loggedHoursByDate={calendarHoursByDate}
               onDateClick={handleCalendarDateClick}
               onMonthChange={setCalendarMonth}
             />

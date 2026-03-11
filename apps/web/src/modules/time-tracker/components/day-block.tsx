@@ -1,4 +1,4 @@
-import { format } from 'date-fns';
+import { format, isFuture, startOfDay } from 'date-fns';
 import { Clock } from 'lucide-react';
 
 import { Button } from '@ui/button';
@@ -23,33 +23,41 @@ export function DayBlock({ date, logs, onAddLog, onEditLog, onDeleteLog }: DayBl
   const totalHours = logs.reduce((sum, log) => sum + Number(log.hours), 0);
   const isWeekend = isDayWeekend(date);
   const emptyMessage = isWeekend ? WEEKEND_EMPTY_MESSAGE : WEEKDAY_EMPTY_MESSAGE;
+  const isFutureDay = isFuture(startOfDay(date));
 
   return (
-    <div className="bg-card rounded-xl border p-4">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-bold">{formatHours(totalHours)}</span>
-          <span className="text-muted-foreground text-sm">|</span>
-          <span className="text-sm font-semibold capitalize">{format(date, 'EEEE')}</span>
-          <span className="text-muted-foreground text-sm">|</span>
-          <span className="text-muted-foreground text-sm">{format(date, 'd MMM')}</span>
+    <div className="flex flex-col rounded-xl">
+      {/* Header */}
+      <div className="flex items-center justify-between rounded-t-xl border bg-[#F9FAFB] px-6 py-4">
+        <div className="flex items-center gap-5">
+          <span className="font-onest rounded-md bg-[rgba(111,111,111,0.1)] px-2 py-0.5 text-xs font-medium text-[#1F1F1F]">
+            {formatHours(totalHours)}
+          </span>
+          <span className="font-exo2 text-base font-semibold text-[#1F1F1F]">
+            {format(date, 'EEEE')} | {format(date, 'd MMM')}
+          </span>
         </div>
         <Button
           size="sm"
-          className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700"
+          className="gap-2 bg-[#4E916B] px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-[#3d7557] disabled:opacity-40"
           onClick={() => onAddLog(date)}
+          disabled={isFutureDay}
         >
-          <Clock className="size-3.5" />
+          <Clock className="size-5" />
           Track Hours
         </Button>
       </div>
 
-      <div className="space-y-2">
+      {/* Body */}
+      <div className="flex flex-col gap-4 rounded-b-xl border-x border-b bg-white px-8 py-4">
         {logs.length === 0 ? (
-          <p className="text-muted-foreground text-xs">{emptyMessage}</p>
+          <p className="text-muted-foreground text-sm">{emptyMessage}</p>
         ) : (
-          logs.map(log => (
-            <TimeLogEntry key={log.id} log={log} onEdit={onEditLog} onDelete={onDeleteLog} />
+          logs.map((log, index) => (
+            <div key={log.id}>
+              <TimeLogEntry log={log} onEdit={onEditLog} onDelete={onDeleteLog} />
+              {index < logs.length - 1 && <div className="mt-4 border-t border-[#E5E7EB]" />}
+            </div>
           ))
         )}
       </div>
