@@ -3,9 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod/v4';
 
-const MIN_HOURS = 0.1;
-const MAX_HOURS = 24;
-const MAX_DESCRIPTION_LENGTH = 1000;
+import { MAX_DESCRIPTION_LENGTH, MAX_HOURS, MIN_HOURS } from '../constants/time-logs.constants';
 
 export const timeLogSchema = z.object({
   projectId: z.string().min(1, 'Please select a project'),
