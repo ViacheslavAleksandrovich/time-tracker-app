@@ -17,7 +17,7 @@ export function ProjectCardSkeleton() {
         <div className="flex items-center justify-between">
           <div className="flex -space-x-2">
             {Array.from({ length: 3 }).map((_, i) => (
-              <Skeleton key={i} className="size-6 rounded-full" />
+              <Skeleton key={i} className="size-8 rounded-full" />
             ))}
           </div>
           <Skeleton className="h-4 w-12" />

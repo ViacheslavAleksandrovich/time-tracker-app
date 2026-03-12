@@ -23,7 +23,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
 
   return (
     <Card
-      className="cursor-pointer transition-shadow hover:shadow-md"
+      className="cursor-pointer gap-0 rounded-xl py-0 transition-shadow hover:shadow-md"
       onClick={handleClick}
       role="button"
       tabIndex={0}
@@ -34,7 +34,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
         }
       }}
     >
-      <CardContent className="flex flex-col gap-3 pt-4">
+      <CardContent className="flex h-full flex-col gap-5 px-5 py-4">
         <div className="flex items-center gap-3">
           {project.avatarUrl ? (
             <img
@@ -48,7 +48,9 @@ export function ProjectCard({ project }: ProjectCardProps) {
             </div>
           )}
           <div className="min-w-0">
-            <h3 className="truncate leading-tight font-semibold">{project.name}</h3>
+            <h3 className="font-exo2 truncate text-[18px] leading-none font-semibold">
+              {project.name}
+            </h3>
             <ProjectStatusBadge status={project.status} className="mt-1" />
           </div>
         </div>
@@ -57,9 +59,11 @@ export function ProjectCard({ project }: ProjectCardProps) {
 
         <div className="flex items-center justify-between">
           <AvatarStack items={project.members} />
-          <div className="text-muted-foreground flex items-center gap-1 text-sm">
+          <div className="text-muted-foreground flex items-center gap-1">
+            <span className="font-onest text-right text-sm leading-[150%] font-medium">
+              {project.totalHours}h
+            </span>
             <Clock className="size-4" />
-            <span>{project.totalHours}h</span>
           </div>
         </div>
       </CardContent>

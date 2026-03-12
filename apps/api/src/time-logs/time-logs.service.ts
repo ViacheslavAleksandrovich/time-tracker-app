@@ -48,7 +48,7 @@ export class TimeLogsService {
     return timeLog;
   }
 
-  async findAll(requestingUserId: string, query: GetTimeLogsQueryDto) {
+  async findAll(query: GetTimeLogsQueryDto) {
     const { userId, projectId, from, to } = query;
 
     const where: Prisma.TimeLogWhereInput = {
@@ -72,7 +72,26 @@ export class TimeLogsService {
   }
 
   async findMine(userId: string, query: GetTimeLogsQueryDto) {
-    return this.findAll(userId, { ...query, userId });
+    const { projectId, from, to } = query;
+
+    const where: Prisma.TimeLogWhereInput = {
+      userId,
+      ...(projectId && { projectId }),
+      ...(from || to
+        ? {
+            date: {
+              ...(from && { gte: new Date(from) }),
+              ...(to && { lte: new Date(to) }),
+            },
+          }
+        : {}),
+    };
+
+    return this.prisma.timeLog.findMany({
+      where,
+      include: this.defaultInclude(),
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+    });
   }
 
   async findOne(id: string, requestingUserId: string) {
@@ -98,15 +117,18 @@ export class TimeLogsService {
     const newDate = dto.date ? new Date(dto.date) : existing.date;
     const newHours = dto.hours ?? Number(existing.hours);
 
-    const deltaHours = newHours - Number(existing.hours);
-
     if (dto.date || dto.hours !== undefined) {
-      await this.assertDailyLimitNotExceeded(userId, newDate, deltaHours, id);
+      await this.assertDailyLimitNotExceeded(userId, newDate, newHours, id);
+    }
+
+    if (dto.projectId) {
+      await this.assertProjectExists(dto.projectId);
     }
 
     const timeLog = await this.prisma.timeLog.update({
       where: { id },
       data: {
+        ...(dto.projectId && { projectId: dto.projectId }),
         ...(dto.date && { date: newDate }),
         ...(dto.hours !== undefined && { hours: new Prisma.Decimal(dto.hours) }),
         ...(dto.description !== undefined && { description: dto.description }),

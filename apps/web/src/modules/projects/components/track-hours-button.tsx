@@ -1,8 +1,6 @@
-import { Clock } from 'lucide-react';
-
-import { Button } from '@ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui/tooltip';
 
+import { TrackHoursButton as TrackHoursButtonBase } from '@/shared/components/track-hours-button';
 import { ProjectStatus } from '@/shared/types/project';
 
 const TRACKING_UNAVAILABLE_STATUSES: ProjectStatus[] = [
@@ -21,20 +19,6 @@ const TOOLTIP_MESSAGES: Partial<Record<ProjectStatus, string>> = {
 
 interface TrackHoursButtonProps {
   status: ProjectStatus;
-  disabled?: boolean;
-}
-
-function TrackHoursButtonBase({ disabled = false }: { disabled?: boolean }) {
-  return (
-    <Button
-      disabled={disabled}
-      className="shrink-0 gap-2 bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50"
-    >
-      <Clock className="size-4" />
-      <span className="hidden sm:inline">Track Hours</span>
-      <span className="sm:hidden">Track</span>
-    </Button>
-  );
 }
 
 export function TrackHoursButton({ status }: TrackHoursButtonProps) {

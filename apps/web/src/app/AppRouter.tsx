@@ -12,6 +12,7 @@ import { AiAssistantPage } from '@/modules/ai';
 import { LoginPage, OAuthCallbackPage } from '@/modules/auth';
 import { DashboardPage, ManagerDashboardPage, ManagerTimeTrackingPage } from '@/modules/dashboard';
 import { MyProjectsPage, ProjectDetailsPage } from '@/modules/projects';
+import { MyWeeklyTrackerPage } from '@/modules/time-tracker';
 import { NotFoundPage } from '@/shared/components/not-found-page';
 import { appRoutes } from '@/shared/constants';
 import { UserRole } from '@/shared/types/user';
@@ -30,6 +31,7 @@ export const AppRouter = () => (
           <Route path={appRoutes.dashboard} element={<DashboardPage />} />
           <Route path={appRoutes.projects.list} element={<MyProjectsPage />} />
           <Route path={appRoutes.projects.detailsPattern} element={<ProjectDetailsPage />} />
+          <Route path={appRoutes.timeTracker} element={<MyWeeklyTrackerPage />} />
 
           <Route element={<RoleLayout allowedRoles={[UserRole.MANAGER, UserRole.ADMIN]} />}>
             <Route path={appRoutes.manager.dashboard} element={<ManagerDashboardPage />} />
