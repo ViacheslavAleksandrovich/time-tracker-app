@@ -29,18 +29,18 @@ export function TimeLogEntry({ log, onEdit, onDelete }: TimeLogEntryProps) {
           </p>
         </div>
 
-        <div className="flex shrink-0 items-center gap-4">
+        <div className="flex shrink-0 items-center gap-1">
           <button
             onClick={() => onEdit(log)}
             aria-label="Edit entry"
-            className="text-[#1F1F1F] transition-opacity hover:opacity-60"
+            className="rounded-md p-2 text-[#6F6F6F] transition-colors hover:bg-[#F3F4F6] hover:text-[#1F1F1F] active:bg-[#E5E7EB] active:text-[#1F1F1F]"
           >
             <EditIcon />
           </button>
           <button
             onClick={() => onDelete(log)}
             aria-label="Delete entry"
-            className="text-[#1F1F1F] transition-opacity hover:opacity-60"
+            className="rounded-md p-2 text-[#6F6F6F] transition-colors hover:bg-[#FEE2E2] hover:text-[#DC2626] active:bg-[#FECACA] active:text-[#DC2626]"
           >
             <DeleteIcon />
           </button>

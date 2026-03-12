@@ -1,4 +1,4 @@
-import { Controller, useWatch } from 'react-hook-form';
+import { Controller } from 'react-hook-form';
 
 import { format } from 'date-fns';
 import { Briefcase } from 'lucide-react';
@@ -49,13 +49,13 @@ function TimeLogForm({ date, editingLog, onSubmit, isSubmitting, projects }: Tim
       : undefined
   );
 
-  const hoursValue = useWatch({ control, name: 'hours' });
-  const hoursInputWidth = Math.max(String(hoursValue ?? '0.0').length, 5) + 5;
-
   const dayLabel = format(date, 'EEEE | d MMMM');
 
   return (
-    <DialogContent className="flex max-h-[calc(100dvh-2rem)] w-100 flex-col gap-0 overflow-hidden p-0 sm:max-w-100">
+    <DialogContent
+      aria-describedby={undefined}
+      className="flex max-h-[calc(100dvh-2rem)] w-100 flex-col gap-0 overflow-hidden p-0 sm:max-w-100"
+    >
       <DialogHeader className="shrink-0 gap-2.5 border-b px-5 py-4">
         <DialogTitle className="font-semibold">Time Tracking</DialogTitle>
         <p className="text-muted-foreground text-sm">{dayLabel}</p>
@@ -79,7 +79,11 @@ function TimeLogForm({ date, editingLog, onSubmit, isSubmitting, projects }: Tim
                     <Briefcase className="text-muted-foreground size-4 shrink-0" />
                     <SelectValue placeholder="Select project" />
                   </SelectTrigger>
-                  <SelectContent position="popper" className="w-[--radix-popper-anchor-width]">
+                  <SelectContent
+                    position="popper"
+                    sideOffset={4}
+                    className="w-(--radix-select-trigger-width)"
+                  >
                     {projects.map(project => (
                       <SelectItem key={project.id} value={project.id}>
                         {project.emoji ? `${project.emoji} ` : ''}
@@ -107,8 +111,7 @@ function TimeLogForm({ date, editingLog, onSubmit, isSubmitting, projects }: Tim
                 min="0.1"
                 max="24"
                 placeholder="0.0"
-                style={{ width: `${hoursInputWidth}ch` }}
-                className={errors.hours ? 'border-destructive' : ''}
+                className={`w-32 ${errors.hours ? 'border-destructive' : ''}`}
                 {...register('hours', { valueAsNumber: true })}
               />
               <span className="text-muted-foreground text-sm">hours in units</span>

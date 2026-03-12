@@ -1,7 +1,6 @@
 import { format, isFuture, startOfDay } from 'date-fns';
-import { Clock } from 'lucide-react';
 
-import { Button } from '@ui/button';
+import { TrackHoursButton } from '@/shared/components/track-hours-button';
 
 import type { TimeLog } from '../types/time-logs.types';
 import { formatHours, isDayWeekend } from '../utils/week.utils';
@@ -28,7 +27,7 @@ export function DayBlock({ date, logs, onAddLog, onEditLog, onDeleteLog }: DayBl
   return (
     <div className="flex flex-col rounded-xl">
       {/* Header */}
-      <div className="flex items-center justify-between rounded-t-xl border bg-[#F9FAFB] px-6 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-xl border bg-[#F9FAFB] px-6 py-4">
         <div className="flex items-center gap-5">
           <span className="font-onest rounded-md bg-[rgba(111,111,111,0.1)] px-2 py-0.5 text-xs font-medium text-[#1F1F1F]">
             {formatHours(totalHours)}
@@ -37,15 +36,7 @@ export function DayBlock({ date, logs, onAddLog, onEditLog, onDeleteLog }: DayBl
             {format(date, 'EEEE')} | {format(date, 'd MMM')}
           </span>
         </div>
-        <Button
-          size="sm"
-          className="gap-2 bg-[#4E916B] px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-[#3d7557] disabled:opacity-40"
-          onClick={() => onAddLog(date)}
-          disabled={isFutureDay}
-        >
-          <Clock className="size-5" />
-          Track Hours
-        </Button>
+        <TrackHoursButton onClick={() => onAddLog(date)} disabled={isFutureDay} />
       </div>
 
       {/* Body */}
