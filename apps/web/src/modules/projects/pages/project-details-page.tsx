@@ -125,7 +125,7 @@ export function ProjectDetailsPage() {
           <div className="flex flex-col gap-4 lg:col-span-2">
             <Card>
               <CardHeader>
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex min-w-0 items-center gap-3">
                     {project.avatarUrl ? (
                       <img
