@@ -2,13 +2,15 @@ import { memo, useState } from 'react';
 import { Controller, useWatch } from 'react-hook-form';
 import type { Control, UseFormRegister } from 'react-hook-form';
 
-import { format, isWeekend } from 'date-fns';
+import { format, isFuture, isWeekend, startOfDay } from 'date-fns';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Button } from '@ui/button';
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from '@ui/dialog';
 import { Input } from '@ui/input';
+
+import { cn } from '@lib/utils';
 
 import { useSaveWeeklyLogs } from '@/modules/time-tracker/hooks/useSaveWeeklyLogs';
 import { useWeeklyTimeLogs } from '@/modules/time-tracker/hooks/useWeeklyTimeLogs';
@@ -47,6 +49,7 @@ interface DayRowProps {
   index: number;
   dayDate: Date;
   isLast: boolean;
+  isFutureDay: boolean;
   control: Control<WeeklyTrackingFormValues>;
   register: UseFormRegister<WeeklyTrackingFormValues>;
   hoursError?: string;
@@ -64,6 +67,7 @@ const DayRow = memo(function DayRow({
   index,
   dayDate,
   isLast,
+  isFutureDay,
   control,
   register,
   hoursError,
@@ -81,7 +85,7 @@ const DayRow = memo(function DayRow({
   const commentPlaceholder = weekend ? WEEKEND_PLACEHOLDER : WEEKDAY_PLACEHOLDER;
 
   return (
-    <div className="flex flex-col">
+    <div className={cn('flex flex-col', isFutureDay && 'opacity-80')}>
       <div className="flex flex-col gap-3 bg-white px-6 py-2">
         <div className="flex items-center gap-1 sm:gap-2">
           <div className="flex w-28 shrink-0 items-center sm:w-39">
@@ -117,7 +121,8 @@ const DayRow = memo(function DayRow({
                 min="0"
                 max="24"
                 placeholder="0.0"
-                className={`font-exo2 h-9 w-16 shrink-0 rounded-[6px] border-[#E0E1E2] p-0 text-center text-sm leading-6 ${hoursError ? 'border-destructive' : ''}`}
+                disabled={isFutureDay}
+                className={`font-exo2 h-9 w-16 shrink-0 rounded-[6px] border-[#E0E1E2] px-3 py-1.5 text-center text-sm leading-6 ${hoursError ? 'border-destructive' : ''}`}
               />
             )}
           />
@@ -126,7 +131,8 @@ const DayRow = memo(function DayRow({
             {...register(`days.${index}.description`)}
             type="text"
             placeholder={commentPlaceholder}
-            className={`font-onest h-9 flex-1 rounded-[6px] border-[#E0E1E2] px-5 text-sm leading-4.5 ${descriptionError ? 'border-destructive' : ''}`}
+            disabled={isFutureDay}
+            className={`font-onest h-9 min-w-0 flex-1 rounded-[6px] border-[#E0E1E2] px-5 text-sm leading-4.5 ${descriptionError ? 'border-destructive' : ''}`}
           />
         </div>
 
@@ -210,7 +216,7 @@ function WeeklyTrackingForm({ projectId, projectName, onClose }: WeeklyTrackingF
             >
               <ChevronLeft className="size-4 text-[#1F1F1F]" />
             </button>
-            <div className="flex h-9 w-46 items-center justify-center rounded-md border border-[#E0E1E2] bg-white px-6">
+            <div className="flex h-9 min-w-46 items-center justify-center rounded-md border border-[#E0E1E2] bg-white px-4 whitespace-nowrap">
               <span className="font-onest text-sm leading-5 font-medium text-[#1F1F1F]">
                 {formatWeekHeader(weekStart)}
               </span>
@@ -228,12 +234,14 @@ function WeeklyTrackingForm({ projectId, projectName, onClose }: WeeklyTrackingF
           <div className="flex flex-col">
             {fields.map((field, index) => {
               const dayErrors = Array.isArray(errors.days) ? errors.days[index] : undefined;
+              const isFutureDay = isFuture(startOfDay(weekDays[index]));
               return (
                 <DayRow
                   key={field.id}
                   index={index}
                   dayDate={weekDays[index]}
                   isLast={index === fields.length - 1}
+                  isFutureDay={isFutureDay}
                   control={control}
                   register={register}
                   hoursError={dayErrors?.hours?.message}
