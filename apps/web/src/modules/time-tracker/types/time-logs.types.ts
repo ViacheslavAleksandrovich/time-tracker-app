@@ -40,3 +40,26 @@ export interface UpdateTimeLogPayload {
   hours?: number;
   description?: string;
 }
+
+export interface BulkCreateItem {
+  projectId: string;
+  date: string;
+  hours: number;
+  description: string;
+}
+
+export interface BulkUpdateItem {
+  id: string;
+  hours: number;
+  description: string;
+}
+
+export interface BulkDeleteItem {
+  id: string;
+}
+
+export interface BulkSavePayload {
+  create: BulkCreateItem[];
+  update: BulkUpdateItem[];
+  delete: BulkDeleteItem[];
+}

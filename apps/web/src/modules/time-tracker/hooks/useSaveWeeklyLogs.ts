@@ -4,51 +4,65 @@ import { toast } from 'sonner';
 import { timeLogsApi } from '@/modules/time-tracker/api/time-logs.api';
 import { timeLogQueryKeys } from '@/modules/time-tracker/hooks/query-keys';
 import type { WeeklyTrackingFormValues } from '@/modules/time-tracker/hooks/useWeeklyTrackingForm';
+import type { BulkSavePayload } from '@/modules/time-tracker/types/time-logs.types';
 
-export interface SaveWeeklyLogsArgs {
+export interface SaveAllWeeksArgs {
   projectId: string;
-  values: WeeklyTrackingFormValues;
+  allDrafts: Record<string, WeeklyTrackingFormValues['days']>;
 }
 
-async function saveWeeklyLogs({ projectId, values }: SaveWeeklyLogsArgs): Promise<void> {
-  for (const day of values.days) {
-    const parsedHours = parseFloat(day.hours);
-    const hasHours = !isNaN(parsedHours) && parsedHours > 0;
+function buildBulkPayload(
+  projectId: string,
+  allDrafts: SaveAllWeeksArgs['allDrafts']
+): BulkSavePayload {
+  const payload: BulkSavePayload = { create: [], update: [], delete: [] };
 
-    if (day.existingLogId) {
-      if (!hasHours) {
-        await timeLogsApi.remove(day.existingLogId);
-      } else {
-        await timeLogsApi.update(day.existingLogId, {
-          hours: parsedHours,
+  for (const days of Object.values(allDrafts)) {
+    for (const day of days) {
+      const parsedHours = parseFloat(day.hours);
+      const hasHours = !isNaN(parsedHours) && parsedHours > 0;
+      const hasDescription = day.description.trim() !== '';
+      const shouldSave = hasHours || hasDescription;
+      const hoursToSave = hasHours ? parsedHours : 0;
+
+      if (day.existingLogId) {
+        if (!shouldSave) {
+          payload.delete.push({ id: day.existingLogId });
+        } else {
+          payload.update.push({
+            id: day.existingLogId,
+            hours: hoursToSave,
+            description: day.description,
+          });
+        }
+      } else if (shouldSave) {
+        payload.create.push({
+          projectId,
+          date: day.date,
+          hours: hoursToSave,
           description: day.description,
         });
       }
-    } else if (hasHours) {
-      await timeLogsApi.create({
-        projectId,
-        date: day.date,
-        hours: parsedHours,
-        description: day.description,
-      });
     }
   }
+
+  return payload;
 }
 
-export function useSaveWeeklyLogs(onSuccess: () => void) {
+export function useSaveWeeklyLogs() {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: saveWeeklyLogs,
+    mutationFn: ({ projectId, allDrafts }: SaveAllWeeksArgs) =>
+      timeLogsApi.bulkSave(buildBulkPayload(projectId, allDrafts)),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: timeLogQueryKeys.my() });
       toast.success('Time logs saved successfully');
     },
   });
 
-  const save = async (args: SaveWeeklyLogsArgs) => {
+  const save = async (args: SaveAllWeeksArgs) => {
     await mutation.mutateAsync(args);
-    onSuccess();
   };
 
   return { save };

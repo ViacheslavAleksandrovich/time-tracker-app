@@ -42,7 +42,6 @@ interface WeeklyTimeTrackingModalProps {
 interface WeeklyTrackingFormProps {
   projectId: string;
   projectName: string;
-  onClose: () => void;
 }
 
 interface DayRowProps {
@@ -156,7 +155,7 @@ const DayRow = memo(function DayRow({
   );
 });
 
-function WeeklyTrackingForm({ projectId, projectName, onClose }: WeeklyTrackingFormProps) {
+function WeeklyTrackingForm({ projectId, projectName }: WeeklyTrackingFormProps) {
   const [weekStart, setWeekStart] = useState<Date>(() => getWeekStart(new Date()));
 
   const weekDays = getWeekDays(weekStart);
@@ -165,7 +164,10 @@ function WeeklyTrackingForm({ projectId, projectName, onClose }: WeeklyTrackingF
 
   const { data: logs = [] } = useWeeklyTimeLogs(from, to);
 
-  const { form, fields, totalHours } = useWeeklyTrackingForm(weekStart, logs);
+  const { form, fields, totalHours, clearDraft, getAllDrafts } = useWeeklyTrackingForm(
+    weekStart,
+    logs
+  );
   const {
     control,
     register,
@@ -173,7 +175,7 @@ function WeeklyTrackingForm({ projectId, projectName, onClose }: WeeklyTrackingF
     formState: { errors, isSubmitting },
   } = form;
 
-  const { save } = useSaveWeeklyLogs(onClose);
+  const { save } = useSaveWeeklyLogs();
 
   const rootError =
     errors.days?.root?.message ??
@@ -185,9 +187,11 @@ function WeeklyTrackingForm({ projectId, projectName, onClose }: WeeklyTrackingF
     setWeekStart(prev => navigateWeek(prev, direction));
   }
 
-  async function onSubmit(values: Parameters<typeof save>[0]['values']) {
+  async function onSubmit() {
+    const allDrafts = getAllDrafts();
     try {
-      await save({ projectId, values });
+      await save({ projectId, allDrafts });
+      Object.keys(allDrafts).forEach(key => clearDraft(key));
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Failed to save time logs'));
     }
@@ -293,13 +297,7 @@ export function WeeklyTimeTrackingModal({
 }: WeeklyTimeTrackingModalProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {open && (
-        <WeeklyTrackingForm
-          projectId={projectId}
-          projectName={projectName}
-          onClose={() => onOpenChange(false)}
-        />
-      )}
+      {open && <WeeklyTrackingForm projectId={projectId} projectName={projectName} />}
     </Dialog>
   );
 }

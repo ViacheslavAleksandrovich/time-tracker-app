@@ -2,6 +2,7 @@ import { privateApiClient } from '@/shared/api';
 import { apiEndpoints } from '@/shared/constants/api';
 
 import type {
+  BulkSavePayload,
   CreateTimeLogPayload,
   TimeLog,
   TimeLogResponse,
@@ -23,6 +24,10 @@ export const timeLogsApi = {
       payload
     );
     return data.data;
+  },
+
+  async bulkSave(payload: BulkSavePayload): Promise<void> {
+    await privateApiClient.put(apiEndpoints.timeLogs.bulk, payload);
   },
 
   async update(id: string, payload: UpdateTimeLogPayload): Promise<TimeLog> {

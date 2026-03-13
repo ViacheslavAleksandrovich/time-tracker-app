@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -53,7 +53,9 @@ export const weeklyTrackingSchema = z
     form =>
       form.days.some(day => {
         const parsed = parseFloat(day.hours);
-        return !isNaN(parsed) && parsed > 0;
+        const hasHours = !isNaN(parsed) && parsed > 0;
+        const hasDescription = day.description.trim() !== '';
+        return hasHours || hasDescription;
       }),
     {
       message: 'Fill in at least one day',
@@ -64,11 +66,24 @@ export const weeklyTrackingSchema = z
 export type WeeklyTrackingFormValues = z.infer<typeof weeklyTrackingSchema>;
 export type WeeklyDayFormValue = WeeklyTrackingFormValues['days'][number];
 
-function buildDefaultDays(weekStart: Date, logs: TimeLog[]): WeeklyDayFormValue[] {
+function buildDays(
+  weekStart: Date,
+  logs: TimeLog[],
+  draft?: WeeklyDayFormValue[]
+): WeeklyDayFormValue[] {
   const days = getWeekDays(weekStart);
-  return days.map(day => {
+  return days.map((day, index) => {
     const key = formatDateKey(day);
     const existing = logs.find(log => log.date.slice(0, 10) === key);
+    const draftDay = draft?.[index];
+
+    if (draftDay && draftDay.date === key) {
+      return {
+        ...draftDay,
+        existingLogId: existing?.id ?? draftDay.existingLogId,
+      };
+    }
+
     return {
       date: key,
       existingLogId: existing?.id ?? null,
@@ -79,10 +94,14 @@ function buildDefaultDays(weekStart: Date, logs: TimeLog[]): WeeklyDayFormValue[
 }
 
 export function useWeeklyTrackingForm(weekStart: Date, logs: TimeLog[]) {
+  const weekStartKey = formatDateKey(weekStart);
+  const draftsRef = useRef<Record<string, WeeklyDayFormValue[]>>({});
+  const prevWeekKeyRef = useRef<string>(weekStartKey);
+
   const form = useForm<WeeklyTrackingFormValues>({
     resolver: zodResolver(weeklyTrackingSchema),
     defaultValues: {
-      days: buildDefaultDays(weekStart, logs),
+      days: buildDays(weekStart, logs),
     },
   });
 
@@ -106,15 +125,34 @@ export function useWeeklyTrackingForm(weekStart: Date, logs: TimeLog[]) {
     return sum + (isNaN(parsed) ? 0 : parsed);
   }, 0);
 
-  const { reset } = form;
+  const { reset, getValues } = form;
 
-  const weekStartKey = formatDateKey(weekStart);
   const logsKey = logs.map(l => `${l.id}:${l.hours}:${l.description}`).join('|');
 
   useEffect(() => {
-    reset({ days: buildDefaultDays(weekStart, logs) });
+    const prevKey = prevWeekKeyRef.current;
+
+    if (prevKey !== weekStartKey) {
+      draftsRef.current[prevKey] = getValues().days;
+      prevWeekKeyRef.current = weekStartKey;
+    }
+
+    const draft = draftsRef.current[weekStartKey];
+    reset({ days: buildDays(weekStart, logs, draft) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [weekStartKey, logsKey, reset]);
 
-  return { form, fields, totalHours };
+  function clearDraft(key: string) {
+    delete draftsRef.current[key];
+  }
+
+  function getAllDrafts(): Record<string, WeeklyDayFormValue[]> {
+    const current = getValues().days;
+    return {
+      ...draftsRef.current,
+      [weekStartKey]: current,
+    };
+  }
+
+  return { form, fields, totalHours, weekStartKey, clearDraft, getAllDrafts };
 }
