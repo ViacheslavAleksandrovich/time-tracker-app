@@ -19,6 +19,7 @@ import type { Request } from 'express';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { BulkSaveTimeLogsDto } from './dto/bulk-save-time-logs.dto';
 import { CreateTimeLogDto } from './dto/create-time-log.dto';
 import { GetTimeLogsQueryDto } from './dto/get-time-logs-query.dto';
 import { UpdateTimeLogDto } from './dto/update-time-log.dto';
@@ -95,6 +96,18 @@ export class TimeLogsController {
     const timeLog = await this.timeLogsService.findOne(id, userId);
 
     return { success: true, data: timeLog };
+  }
+
+  @Put('bulk')
+  async bulkSave(@Req() req: Request, @Body() dto: BulkSaveTimeLogsDto) {
+    const userId = req.user!.id;
+    this.logger.log(
+      `[PUT /time-logs/bulk] User ${userId}: ${dto.create.length} create, ${dto.update.length} update, ${dto.delete.length} delete`
+    );
+
+    const result = await this.timeLogsService.bulkSave(userId, dto);
+
+    return { success: true, data: result };
   }
 
   @Put(':id')
