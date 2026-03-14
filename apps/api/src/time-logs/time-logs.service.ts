@@ -322,7 +322,7 @@ export class TimeLogsService {
 
       if (newTotal > MAX_HOURS_PER_DAY) {
         throw new BadRequestException(
-          `${DAILY_LIMIT_EXCEEDED} for ${date}. Total would be: ${newTotal}h`
+          `${DAILY_LIMIT_EXCEEDED} for ${date}. Already logged: ${baseHours}h, trying to add/update: ${updatedHours + createdHours}h, total would be: ${newTotal}h`
         );
       }
     }

@@ -97,6 +97,7 @@ export function useWeeklyTrackingForm(weekStart: Date, logs: TimeLog[]) {
   const weekStartKey = formatDateKey(weekStart);
   const draftsRef = useRef<Record<string, WeeklyDayFormValue[]>>({});
   const prevWeekKeyRef = useRef<string>(weekStartKey);
+  const savedKeysRef = useRef<Set<string>>(new Set());
 
   const form = useForm<WeeklyTrackingFormValues>({
     resolver: zodResolver(weeklyTrackingSchema),
@@ -133,8 +134,15 @@ export function useWeeklyTrackingForm(weekStart: Date, logs: TimeLog[]) {
     const prevKey = prevWeekKeyRef.current;
 
     if (prevKey !== weekStartKey) {
-      draftsRef.current[prevKey] = getValues().days;
+      if (!savedKeysRef.current.has(prevKey)) {
+        draftsRef.current[prevKey] = getValues().days;
+      }
       prevWeekKeyRef.current = weekStartKey;
+    }
+
+    if (savedKeysRef.current.has(weekStartKey)) {
+      savedKeysRef.current.delete(weekStartKey);
+      delete draftsRef.current[weekStartKey];
     }
 
     const draft = draftsRef.current[weekStartKey];
@@ -144,6 +152,7 @@ export function useWeeklyTrackingForm(weekStart: Date, logs: TimeLog[]) {
 
   function clearDraft(key: string) {
     delete draftsRef.current[key];
+    savedKeysRef.current.add(key);
   }
 
   function getAllDrafts(): Record<string, WeeklyDayFormValue[]> {
