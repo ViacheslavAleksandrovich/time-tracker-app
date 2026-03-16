@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { ArrowLeft, Monitor } from 'lucide-react';
@@ -6,14 +7,14 @@ import { Avatar, AvatarFallback, AvatarImage } from '@ui/avatar';
 import { Button } from '@ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ui/card';
 
+import { ProjectDetailsSkeleton } from '@/modules/projects/components/project-details-skeleton';
+import { useProjectDetails } from '@/modules/projects/hooks/useProjectDetails';
+import { WeeklyTimeTrackingModal } from '@/modules/time-tracker';
 import { ErrorState } from '@/shared/components/error-state';
 import { ProjectStatusBadge } from '@/shared/components/project-status-badge';
+import { TrackHoursButton } from '@/shared/components/track-hours-button';
 import { appRoutes } from '@/shared/constants/routes';
 import { formatDate, getInitials } from '@/shared/utils/format';
-
-import { ProjectDetailsSkeleton } from '../components/project-details-skeleton';
-import { TrackHoursButton } from '../components/track-hours-button';
-import { useProjectDetails } from '../hooks/useProjectDetails';
 
 const BACK_LABEL = 'Back to Projects';
 const DETAILS_TITLE = 'Project Details';
@@ -25,6 +26,7 @@ export function ProjectDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { data: project, isLoading, isError } = useProjectDetails(id!);
+  const [trackingModalOpen, setTrackingModalOpen] = useState(false);
 
   const handleBack = () => {
     navigate(appRoutes.projects.list);
@@ -123,7 +125,7 @@ export function ProjectDetailsPage() {
           <div className="flex flex-col gap-4 lg:col-span-2">
             <Card>
               <CardHeader>
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex min-w-0 items-center gap-3">
                     {project.avatarUrl ? (
                       <img
@@ -141,7 +143,10 @@ export function ProjectDetailsPage() {
                       <ProjectStatusBadge status={project.status} className="mt-1" />
                     </div>
                   </div>
-                  <TrackHoursButton status={project.status} />
+                  <TrackHoursButton
+                    status={project.status}
+                    onClick={() => setTrackingModalOpen(true)}
+                  />
                 </div>
               </CardHeader>
             </Card>
@@ -199,6 +204,12 @@ export function ProjectDetailsPage() {
           </div>
         </div>
       </div>
+      <WeeklyTimeTrackingModal
+        open={trackingModalOpen}
+        onOpenChange={setTrackingModalOpen}
+        projectId={project.id}
+        projectName={project.name}
+      />
     </div>
   );
 }

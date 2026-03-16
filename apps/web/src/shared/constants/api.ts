@@ -16,6 +16,7 @@ export const apiEndpoints = {
   timeLogs: {
     my: `/time-logs/my`,
     create: `/time-logs`,
+    bulk: `/time-logs/bulk`,
     update: (id: string) => `/time-logs/${id}`,
     remove: (id: string) => `/time-logs/${id}`,
   },

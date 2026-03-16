@@ -172,8 +172,8 @@ export function MyWeeklyTrackerPage() {
 
         <div className="flex flex-col gap-6 lg:flex-row">
           <div className="flex-1">
-            <div className="mb-4 flex items-center justify-between">
-              <div className="flex items-center gap-5">
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+              <div className="flex items-center justify-center gap-5 sm:justify-start">
                 <button
                   onClick={() => handleNavigateWeek('prev')}
                   aria-label="Previous week"
@@ -181,7 +181,7 @@ export function MyWeeklyTrackerPage() {
                 >
                   <ChevronLeft className="size-4 text-[#1F1F1F]" />
                 </button>
-                <span className="font-exo2 text-lg leading-none font-semibold text-[#111827]">
+                <span className="font-exo2 text-lg leading-none font-semibold whitespace-nowrap text-[#111827]">
                   {formatWeekHeader(currentWeekStart)}
                 </span>
                 <button
@@ -192,7 +192,7 @@ export function MyWeeklyTrackerPage() {
                   <ChevronRight className="size-4 text-[#1F1F1F]" />
                 </button>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center justify-center gap-3 sm:justify-end">
                 <span className="font-exo2 text-base font-semibold text-[#6F6F6F]">
                   Total for the week:
                 </span>
