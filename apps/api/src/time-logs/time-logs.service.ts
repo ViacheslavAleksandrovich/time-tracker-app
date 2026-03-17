@@ -7,7 +7,15 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '@time-tracking-app/database';
 import { Prisma } from '@time-tracking-app/database';
-import { format } from 'date-fns';
+import {
+  eachDayOfInterval,
+  eachWeekOfInterval,
+  endOfMonth,
+  endOfWeek,
+  format,
+  isWeekend,
+  startOfMonth,
+} from 'date-fns';
 
 import { PROJECT_NOT_FOUND } from '../projects/constants/project.constants';
 import {
@@ -18,6 +26,7 @@ import {
 } from './constants/time-logs.constants';
 import { BulkSaveTimeLogsDto } from './dto/bulk-save-time-logs.dto';
 import { CreateTimeLogDto } from './dto/create-time-log.dto';
+import { GetTeamReportQueryDto } from './dto/get-team-report-query.dto';
 import { GetTimeLogsQueryDto } from './dto/get-time-logs-query.dto';
 import { UpdateTimeLogDto } from './dto/update-time-log.dto';
 
@@ -269,10 +278,215 @@ export class TimeLogsService {
     };
   }
 
+  async getTeamReport(query: GetTeamReportQueryDto) {
+    const now = new Date();
+    const year = query.year ?? now.getFullYear();
+    const month = query.month ?? now.getMonth() + 1;
+
+    const monthStart = startOfMonth(new Date(year, month - 1, 1));
+    const monthEnd = endOfMonth(monthStart);
+
+    const weekStarts = eachWeekOfInterval(
+      { start: monthStart, end: monthEnd },
+      { weekStartsOn: 1 }
+    );
+
+    const weeks = weekStarts.map((weekStart, index) => {
+      const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
+      const clampedStart = weekStart < monthStart ? monthStart : weekStart;
+      const clampedEnd = weekEnd > monthEnd ? monthEnd : weekEnd;
+
+      const workingHours =
+        eachDayOfInterval({ start: clampedStart, end: clampedEnd }).filter(d => !isWeekend(d))
+          .length * 8;
+
+      return {
+        index: index + 1,
+        start: clampedStart,
+        end: clampedEnd,
+        workingHours,
+      };
+    });
+
+    const totalMonthWorkingHours = weeks.reduce((sum, w) => sum + w.workingHours, 0);
+
+    const timeLogs = await this.prisma.timeLog.findMany({
+      where: {
+        date: { gte: monthStart, lte: monthEnd },
+      },
+      select: {
+        userId: true,
+        projectId: true,
+        date: true,
+        hours: true,
+      },
+    });
+
+    const ptoLogs = await this.prisma.ptoLog.findMany({
+      where: {
+        date: { gte: monthStart, lte: monthEnd },
+      },
+      select: {
+        userId: true,
+        hours: true,
+      },
+    });
+
+    const users = await this.prisma.user.findMany({
+      where: {
+        isActive: true,
+        timeLogs: {
+          some: { date: { gte: monthStart, lte: monthEnd } },
+        },
+      },
+      select: {
+        id: true,
+        realName: true,
+        avatarUrl: true,
+        workFormat: true,
+        projects: {
+          select: {
+            projectId: true,
+            project: {
+              select: {
+                id: true,
+                name: true,
+                emoji: true,
+                avatarUrl: true,
+                projectManagerId: true,
+                projectManager: {
+                  select: {
+                    id: true,
+                    realName: true,
+                    avatarUrl: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const searchLower = query.search?.toLowerCase();
+
+    const ptoByUser = new Map<string, number>();
+    for (const log of ptoLogs) {
+      ptoByUser.set(log.userId, (ptoByUser.get(log.userId) ?? 0) + Number(log.hours));
+    }
+
+    type WeekHoursMap = Map<number, number>;
+    type ProjectHoursMap = Map<string, WeekHoursMap>;
+    const hoursMap = new Map<string, ProjectHoursMap>();
+
+    for (const log of timeLogs) {
+      const logDate = log.date;
+      const weekIndex = weeks.findIndex(w => logDate >= w.start && logDate <= w.end);
+      if (weekIndex === -1) continue;
+
+      if (!hoursMap.has(log.userId)) {
+        hoursMap.set(log.userId, new Map());
+      }
+      const userMap = hoursMap.get(log.userId)!;
+
+      if (!userMap.has(log.projectId)) {
+        userMap.set(log.projectId, new Map());
+      }
+      const projectMap = userMap.get(log.projectId)!;
+
+      const weekNumber = weekIndex + 1;
+      projectMap.set(weekNumber, (projectMap.get(weekNumber) ?? 0) + Number(log.hours));
+    }
+
+    const result = users
+      .map(user => {
+        const userProjectIds = new Set(
+          timeLogs.filter(l => l.userId === user.id).map(l => l.projectId)
+        );
+
+        const projects = [...userProjectIds]
+          .map(projectId => {
+            const projectInfo = user.projects.find(p => p.projectId === projectId)?.project;
+            if (!projectInfo) return null;
+
+            const weekHours: Record<number, number> = {};
+            let perProjectTotal = 0;
+
+            for (const week of weeks) {
+              const hours = hoursMap.get(user.id)?.get(projectId)?.get(week.index) ?? 0;
+              weekHours[week.index] = hours;
+              perProjectTotal += hours;
+            }
+
+            return {
+              projectId,
+              projectName: projectInfo.name,
+              projectEmoji: projectInfo.emoji,
+              projectAvatarUrl: projectInfo.avatarUrl,
+              weekHours,
+              perProjectTotal,
+              pm: projectInfo.projectManager
+                ? {
+                    id: projectInfo.projectManager.id,
+                    name: projectInfo.projectManager.realName,
+                    avatarUrl: projectInfo.projectManager.avatarUrl,
+                  }
+                : null,
+            };
+          })
+          .filter(Boolean);
+
+        if (projects.length === 0) return null;
+
+        const totalHours = projects.reduce((sum, p) => sum + (p?.perProjectTotal ?? 0), 0);
+        const ptoHours = ptoByUser.get(user.id) ?? 0;
+        const employedTimePercent =
+          totalMonthWorkingHours > 0 ? Math.round((totalHours / totalMonthWorkingHours) * 100) : 0;
+
+        if (searchLower) {
+          const nameMatch = user.realName?.toLowerCase().includes(searchLower);
+          const projectMatch = projects.some(p =>
+            p?.projectName.toLowerCase().includes(searchLower)
+          );
+          const pmMatch = projects.some(p => p?.pm?.name?.toLowerCase().includes(searchLower));
+          if (!nameMatch && !projectMatch && !pmMatch) return null;
+        }
+
+        return {
+          userId: user.id,
+          name: user.realName,
+          avatarUrl: user.avatarUrl,
+          workFormat: user.workFormat,
+          totalHours: Math.round(totalHours),
+          ptoHours,
+          employedTimePercent,
+          projects,
+        };
+      })
+      .filter(Boolean);
+
+    return {
+      year,
+      month,
+      weeks: weeks.map(w => ({
+        index: w.index,
+        start: format(w.start, 'yyyy-MM-dd'),
+        end: format(w.end, 'yyyy-MM-dd'),
+        workingHours: w.workingHours,
+      })),
+      employees: result,
+      totalMonthWorkingHours,
+    };
+  }
+
   private async assertProjectsExist(projectIds: string[]) {
     const unique = [...new Set(projectIds)];
-    for (const id of unique) {
-      await this.assertProjectExists(id);
+    const found = await this.prisma.project.findMany({
+      where: { id: { in: unique } },
+      select: { id: true },
+    });
+    if (found.length !== unique.length) {
+      throw new NotFoundException(PROJECT_NOT_FOUND);
     }
   }
 
