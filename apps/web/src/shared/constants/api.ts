@@ -19,6 +19,7 @@ export const apiEndpoints = {
     bulk: `/time-logs/bulk`,
     update: (id: string) => `/time-logs/${id}`,
     remove: (id: string) => `/time-logs/${id}`,
+    managerTeamReport: `/time-logs/manager/team-report`,
   },
   ai: {
     chat: `/ai/chat`,

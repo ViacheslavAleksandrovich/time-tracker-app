@@ -1,4 +1,11 @@
-import { Clock, FolderKanban, LayoutDashboard, MessageSquareText, Users } from 'lucide-react';
+import {
+  Clock,
+  FolderKanban,
+  LayoutDashboard,
+  MessageSquareText,
+  Timer,
+  Users,
+} from 'lucide-react';
 
 import { appRoutes } from '@/shared/constants/routes';
 import { UserRole } from '@/shared/types/user';
@@ -30,6 +37,12 @@ export const NAV_ITEMS: NavItem[] = [
     label: 'Manager Dashboard',
     icon: Users,
     href: appRoutes.manager.dashboard,
+    roles: [UserRole.MANAGER, UserRole.ADMIN],
+  },
+  {
+    label: 'Time Tracking',
+    icon: Timer,
+    href: appRoutes.manager.timeTracking,
     roles: [UserRole.MANAGER, UserRole.ADMIN],
   },
   {
