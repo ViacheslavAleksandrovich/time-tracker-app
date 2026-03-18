@@ -210,9 +210,21 @@ export function TeamReportTable({ employees, weeks }: TeamReportTableProps) {
       i = j;
     }
   } else {
-    sortedRows.forEach((_, idx) => {
-      rowMeta.set(idx, { isFirst: true, rowSpan: 1, isLastInGroup: true });
+    const seenUsers = new Set<string>();
+    sortedRows.forEach((row, idx) => {
+      const uid = row.original.userId;
+      const isFirst = !seenUsers.has(uid);
+      if (isFirst) seenUsers.add(uid);
+      if (idx > 0 && sortedRows[idx - 1].original.userId !== uid) {
+        const prev = rowMeta.get(idx - 1)!;
+        rowMeta.set(idx - 1, { ...prev, isLastInGroup: true });
+      }
+      rowMeta.set(idx, { isFirst, rowSpan: 1, isLastInGroup: false });
     });
+    if (sortedRows.length > 0) {
+      const last = sortedRows.length - 1;
+      rowMeta.set(last, { ...rowMeta.get(last)!, isLastInGroup: true });
+    }
   }
 
   return (
@@ -298,11 +310,11 @@ export function TeamReportTable({ employees, weeks }: TeamReportTableProps) {
                   isLastInGroup && !isLastRow && 'border-b-2 border-b-[#D4D4D4]'
                 )}
               >
-                {isFirst && (
-                  <TableCell
-                    rowSpan={rowSpan}
-                    className="sticky left-0 border-b border-l border-[#E0E1E2] bg-white px-5 py-3 align-middle"
-                  >
+                <TableCell
+                  rowSpan={rowSpan}
+                  className="sticky left-0 border-b border-l border-[#E0E1E2] bg-white px-5 py-3 align-middle"
+                >
+                  {isFirst && (
                     <div className="flex items-center gap-2">
                       <Avatar size="sm">
                         <AvatarImage
@@ -315,8 +327,8 @@ export function TeamReportTable({ employees, weeks }: TeamReportTableProps) {
                       </Avatar>
                       <span className="whitespace-nowrap">{r.employeeName ?? '—'}</span>
                     </div>
-                  </TableCell>
-                )}
+                  )}
+                </TableCell>
 
                 <TableCell className="sticky left-40 w-41 max-w-41 border-b border-l border-[#E0E1E2] bg-white px-5 py-3 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)]">
                   <div className="flex items-center gap-2">
@@ -361,32 +373,26 @@ export function TeamReportTable({ employees, weeks }: TeamReportTableProps) {
                   </div>
                 </TableCell>
 
-                {isFirst && (
-                  <TableCell
-                    rowSpan={rowSpan}
-                    className="border-b border-l border-[#E0E1E2] px-5 py-3 align-middle"
-                  >
-                    <span>{r.totalHours}</span>
-                  </TableCell>
-                )}
+                <TableCell
+                  rowSpan={rowSpan}
+                  className="border-b border-l border-[#E0E1E2] px-5 py-3 align-middle"
+                >
+                  {isFirst && <span>{r.totalHours}</span>}
+                </TableCell>
 
-                {isFirst && (
-                  <TableCell
-                    rowSpan={rowSpan}
-                    className="min-w-40 border-b border-l border-[#E0E1E2] px-5 py-3 align-middle"
-                  >
-                    <EmployedTimeBar percent={r.employedTimePercent} />
-                  </TableCell>
-                )}
+                <TableCell
+                  rowSpan={rowSpan}
+                  className="min-w-40 border-b border-l border-[#E0E1E2] px-5 py-3 align-middle"
+                >
+                  {isFirst && <EmployedTimeBar percent={r.employedTimePercent} />}
+                </TableCell>
 
-                {isFirst && (
-                  <TableCell
-                    rowSpan={rowSpan}
-                    className="border-b border-l border-[#E0E1E2] px-5 py-3 align-middle"
-                  >
-                    <span>{r.ptoHours}</span>
-                  </TableCell>
-                )}
+                <TableCell
+                  rowSpan={rowSpan}
+                  className="border-b border-l border-[#E0E1E2] px-5 py-3 align-middle"
+                >
+                  {isFirst && <span>{r.ptoHours}</span>}
+                </TableCell>
 
                 <TableCell className="border-b border-l border-[#E0E1E2] px-5 py-3">
                   <div className="flex items-center gap-2">
@@ -411,14 +417,12 @@ export function TeamReportTable({ employees, weeks }: TeamReportTableProps) {
                   </div>
                 </TableCell>
 
-                {isFirst && (
-                  <TableCell
-                    rowSpan={rowSpan}
-                    className="border-r border-b border-l border-[#E0E1E2] px-5 py-3 align-middle"
-                  >
-                    <span>{WORK_FORMAT_LABELS[r.workFormat] ?? r.workFormat}</span>
-                  </TableCell>
-                )}
+                <TableCell
+                  rowSpan={rowSpan}
+                  className="border-r border-b border-l border-[#E0E1E2] px-5 py-3 align-middle"
+                >
+                  {isFirst && <span>{WORK_FORMAT_LABELS[r.workFormat] ?? r.workFormat}</span>}
+                </TableCell>
               </TableRow>
             );
           })}

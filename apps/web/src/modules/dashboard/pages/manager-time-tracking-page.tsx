@@ -23,19 +23,18 @@ const PAGE_SUBTITLE =
 const EMPTY_MESSAGE = 'No time logs found for this period.';
 const ERROR_MESSAGE = 'Failed to load time tracking data. Please try again.';
 
-const now = new Date();
-const CURRENT_YEAR = now.getFullYear();
-const CURRENT_MONTH = now.getMonth() + 1;
-
 export function ManagerTimeTrackingPage() {
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<TeamReportFilters>(DEFAULT_TEAM_REPORT_FILTERS);
   const [, startTransition] = useTransition();
   const isMobile = useIsMobile();
 
+  const [year] = useState(() => new Date().getFullYear());
+  const [month] = useState(() => new Date().getMonth() + 1);
+
   const { data, isLoading, isError, refetch } = useManagerTeamReport({
-    year: CURRENT_YEAR,
-    month: CURRENT_MONTH,
+    year,
+    month,
     search: search.trim() || undefined,
   });
 

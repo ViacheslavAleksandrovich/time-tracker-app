@@ -332,6 +332,28 @@ export class TimeLogsService {
       },
     });
 
+    const uniqueProjectIds = [...new Set(timeLogs.map(l => l.projectId))];
+    const projectsRaw =
+      uniqueProjectIds.length > 0
+        ? await this.prisma.project.findMany({
+            where: { id: { in: uniqueProjectIds } },
+            select: {
+              id: true,
+              name: true,
+              emoji: true,
+              avatarUrl: true,
+              projectManager: {
+                select: {
+                  id: true,
+                  realName: true,
+                  avatarUrl: true,
+                },
+              },
+            },
+          })
+        : [];
+    const projectsMap = new Map(projectsRaw.map(p => [p.id, p]));
+
     const users = await this.prisma.user.findMany({
       where: {
         isActive: true,
@@ -344,27 +366,6 @@ export class TimeLogsService {
         realName: true,
         avatarUrl: true,
         workFormat: true,
-        projects: {
-          select: {
-            projectId: true,
-            project: {
-              select: {
-                id: true,
-                name: true,
-                emoji: true,
-                avatarUrl: true,
-                projectManagerId: true,
-                projectManager: {
-                  select: {
-                    id: true,
-                    realName: true,
-                    avatarUrl: true,
-                  },
-                },
-              },
-            },
-          },
-        },
       },
     });
 
@@ -378,6 +379,7 @@ export class TimeLogsService {
     type WeekHoursMap = Map<number, number>;
     type ProjectHoursMap = Map<string, WeekHoursMap>;
     const hoursMap = new Map<string, ProjectHoursMap>();
+    const logsByUser = new Map<string, Set<string>>();
 
     for (const log of timeLogs) {
       const logDate = log.date;
@@ -396,17 +398,20 @@ export class TimeLogsService {
 
       const weekNumber = weekIndex + 1;
       projectMap.set(weekNumber, (projectMap.get(weekNumber) ?? 0) + Number(log.hours));
+
+      if (!logsByUser.has(log.userId)) {
+        logsByUser.set(log.userId, new Set());
+      }
+      logsByUser.get(log.userId)!.add(log.projectId);
     }
 
     const result = users
       .map(user => {
-        const userProjectIds = new Set(
-          timeLogs.filter(l => l.userId === user.id).map(l => l.projectId)
-        );
+        const userProjectIds = logsByUser.get(user.id) ?? new Set<string>();
 
         const projects = [...userProjectIds]
           .map(projectId => {
-            const projectInfo = user.projects.find(p => p.projectId === projectId)?.project;
+            const projectInfo = projectsMap.get(projectId);
             if (!projectInfo) return null;
 
             const weekHours: Record<number, number> = {};
@@ -439,9 +444,12 @@ export class TimeLogsService {
         if (projects.length === 0) return null;
 
         const totalHours = projects.reduce((sum, p) => sum + (p?.perProjectTotal ?? 0), 0);
+        const roundedTotalHours = Math.round(totalHours);
         const ptoHours = ptoByUser.get(user.id) ?? 0;
         const employedTimePercent =
-          totalMonthWorkingHours > 0 ? Math.round((totalHours / totalMonthWorkingHours) * 100) : 0;
+          totalMonthWorkingHours > 0
+            ? Math.round((roundedTotalHours / totalMonthWorkingHours) * 100)
+            : 0;
 
         if (searchLower) {
           const nameMatch = user.realName?.toLowerCase().includes(searchLower);
@@ -457,7 +465,7 @@ export class TimeLogsService {
           name: user.realName,
           avatarUrl: user.avatarUrl,
           workFormat: user.workFormat,
-          totalHours: Math.round(totalHours),
+          totalHours: roundedTotalHours,
           ptoHours,
           employedTimePercent,
           projects,
