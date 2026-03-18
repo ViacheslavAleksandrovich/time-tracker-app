@@ -7,35 +7,29 @@ import { Popover, PopoverContent, PopoverTrigger } from '@ui/popover';
 
 import { cn } from '@lib/utils';
 
-import type { EmployeeRow } from '@/modules/dashboard/types/team-report.types';
+import type { EmployeeRow, WeekInfo } from '@/modules/dashboard/types/team-report.types';
 import {
   DEFAULT_TEAM_REPORT_FILTERS,
   type TeamReportFilters,
 } from '@/modules/dashboard/types/team-report.types';
 import { getInitials } from '@/shared/utils/format';
 
-export type FilterableColumn =
+const WEEK_DOT_COLOR = '#F97316';
+
+type StaticColumn =
   | 'employee'
   | 'projects'
-  | 'week1'
-  | 'week2'
-  | 'week3'
-  | 'week4'
-  | 'week5'
   | 'total'
   | 'employedTime'
   | 'ptoHours'
   | 'pm'
   | 'format';
+type WeekColumn = `week_${number}`;
+export type FilterableColumn = StaticColumn | WeekColumn;
 
-const COLUMN_LABELS: Record<FilterableColumn, string> = {
+const STATIC_COLUMN_LABELS: Record<StaticColumn, string> = {
   employee: 'Employee',
   projects: 'Projects',
-  week1: 'Week 1',
-  week2: 'Week 2',
-  week3: 'Week 3',
-  week4: 'Week 4',
-  week5: 'Week 5',
   total: 'Total',
   employedTime: 'Employed Time %',
   ptoHours: 'PTO Hours',
@@ -43,14 +37,8 @@ const COLUMN_LABELS: Record<FilterableColumn, string> = {
   format: 'Format',
 };
 
-const ALL_COLUMNS: FilterableColumn[] = [
-  'employee',
-  'projects',
-  'week1',
-  'week2',
-  'week3',
-  'week4',
-  'week5',
+const STATIC_COLUMNS_BEFORE_WEEKS: StaticColumn[] = ['employee', 'projects'];
+const STATIC_COLUMNS_AFTER_WEEKS: StaticColumn[] = [
   'total',
   'employedTime',
   'ptoHours',
@@ -58,18 +46,27 @@ const ALL_COLUMNS: FilterableColumn[] = [
   'format',
 ];
 
-const WEEK_COLS: FilterableColumn[] = ['week1', 'week2', 'week3', 'week4', 'week5'];
-
-const FILTERABLE_COLS = new Set<FilterableColumn>(['employee', 'projects', 'pm', 'format']);
+const FILTERABLE_COLS = new Set<StaticColumn>(['employee', 'projects', 'pm', 'format']);
 
 const WORK_FORMAT_OPTIONS = [
   { value: 'FULL_TIME', label: 'Full-time' },
   { value: 'PART_TIME', label: 'Part-time' },
 ];
 
-function getWeekDot(col: FilterableColumn): string | null {
-  if (WEEK_COLS.includes(col)) return col === 'week1' ? '#F97316' : '#4E916B';
-  return null;
+function buildColumnList(weeks: WeekInfo[]): FilterableColumn[] {
+  const weekCols: WeekColumn[] = weeks.map(w => `week_${w.index}` as WeekColumn);
+  return [...STATIC_COLUMNS_BEFORE_WEEKS, ...weekCols, ...STATIC_COLUMNS_AFTER_WEEKS];
+}
+
+function getColumnLabel(col: FilterableColumn, weeks: WeekInfo[]): string {
+  if (col in STATIC_COLUMN_LABELS) return STATIC_COLUMN_LABELS[col as StaticColumn];
+  const index = parseInt((col as WeekColumn).replace('week_', ''), 10);
+  const weekInfo = weeks.find(w => w.index === index);
+  return weekInfo ? `Week ${weekInfo.index}` : `Week ${index}`;
+}
+
+function isWeekColumn(col: FilterableColumn): col is WeekColumn {
+  return (col as string).startsWith('week_');
 }
 
 export {
@@ -113,6 +110,7 @@ const CHIP_CONFIGS: ChipConfig[] = [
 
 interface TeamReportFilterPanelProps {
   employees: EmployeeRow[];
+  weeks: WeekInfo[];
   filters: TeamReportFilters;
   onFiltersChange: (filters: TeamReportFilters) => void;
   searchValue: string;
@@ -121,6 +119,7 @@ interface TeamReportFilterPanelProps {
 
 export function TeamReportFilterPanel({
   employees,
+  weeks,
   filters,
   onFiltersChange,
   searchValue,
@@ -158,10 +157,29 @@ export function TeamReportFilterPanel({
     return Array.from(map.values());
   }, [employees]);
 
+  const selectedEmployeeSet = useMemo(
+    () => new Set(filters.selectedEmployeeIds),
+    [filters.selectedEmployeeIds]
+  );
+  const selectedProjectSet = useMemo(
+    () => new Set(filters.selectedProjectIds),
+    [filters.selectedProjectIds]
+  );
+  const selectedPmSet = useMemo(() => new Set(filters.selectedPmIds), [filters.selectedPmIds]);
+  const selectedFormatSet = useMemo(
+    () => new Set(filters.selectedFormats),
+    [filters.selectedFormats]
+  );
+
   function toggle(key: FilterKey, id: string) {
     const current = filters[key];
-    const next = current.includes(id) ? current.filter(v => v !== id) : [...current, id];
-    onFiltersChange({ ...filters, [key]: next });
+    const set = new Set(current);
+    if (set.has(id)) {
+      set.delete(id);
+    } else {
+      set.add(id);
+    }
+    onFiltersChange({ ...filters, [key]: Array.from(set) });
   }
 
   function clearChip(key: FilterKey) {
@@ -179,9 +197,20 @@ export function TeamReportFilterPanel({
 
   const searchLower = rightSearch.toLowerCase();
 
-  const filteredEmployees = employees.filter(emp => emp.name?.toLowerCase().includes(searchLower));
-  const filteredProjects = allProjects.filter(p => p.name.toLowerCase().includes(searchLower));
-  const filteredPms = allPms.filter(pm => pm.name?.toLowerCase().includes(searchLower));
+  const filteredEmployees = useMemo(
+    () => employees.filter(emp => emp.name?.toLowerCase().includes(searchLower)),
+    [employees, searchLower]
+  );
+  const filteredProjects = useMemo(
+    () => allProjects.filter(p => p.name.toLowerCase().includes(searchLower)),
+    [allProjects, searchLower]
+  );
+  const filteredPms = useMemo(
+    () => allPms.filter(pm => pm.name?.toLowerCase().includes(searchLower)),
+    [allPms, searchLower]
+  );
+
+  const allColumns = useMemo(() => buildColumnList(weeks), [weeks]);
 
   return (
     <div className="flex flex-col gap-2">
@@ -210,10 +239,10 @@ export function TeamReportFilterPanel({
           >
             <div className="flex max-h-[min(440px,80dvh)]">
               <div className="flex w-36 shrink-0 flex-col overflow-y-auto border-r border-[#E5E5E5] md:w-40">
-                {ALL_COLUMNS.map(col => {
-                  const dot = getWeekDot(col);
+                {allColumns.map(col => {
+                  const isWeek = isWeekColumn(col);
                   const isActive = activeColumn === col;
-                  const hasFilter = FILTERABLE_COLS.has(col);
+                  const hasFilter = !isWeek && FILTERABLE_COLS.has(col as StaticColumn);
 
                   return (
                     <button
@@ -224,15 +253,15 @@ export function TeamReportFilterPanel({
                         isActive && 'bg-[#F5F5F5] font-medium'
                       )}
                     >
-                      {dot ? (
+                      {isWeek ? (
                         <span
                           className="size-2 shrink-0 rounded-full"
-                          style={{ backgroundColor: dot }}
+                          style={{ backgroundColor: WEEK_DOT_COLOR }}
                         />
                       ) : (
                         <span className="size-2 shrink-0" />
                       )}
-                      <span className="flex-1">{COLUMN_LABELS[col]}</span>
+                      <span className="flex-1">{getColumnLabel(col, weeks)}</span>
                       {hasFilter && (
                         <svg
                           width="14"
@@ -264,7 +293,7 @@ export function TeamReportFilterPanel({
                         onClick={() => toggle('selectedEmployeeIds', emp.userId)}
                         className={cn(
                           'flex w-full items-center gap-2 px-3 py-2.5 text-left transition-colors hover:bg-[#F5F5F5] md:px-4 md:py-2',
-                          filters.selectedEmployeeIds.includes(emp.userId) && 'bg-[#F5F5F5]'
+                          selectedEmployeeSet.has(emp.userId) && 'bg-[#F5F5F5]'
                         )}
                       >
                         <Avatar size="sm">
@@ -274,7 +303,7 @@ export function TeamReportFilterPanel({
                           </AvatarFallback>
                         </Avatar>
                         <span className="flex-1 text-[14px] text-[#171717]">{emp.name ?? '—'}</span>
-                        {filters.selectedEmployeeIds.includes(emp.userId) && (
+                        {selectedEmployeeSet.has(emp.userId) && (
                           <Check className="size-3.5 text-[#171717]" />
                         )}
                       </button>
@@ -291,11 +320,11 @@ export function TeamReportFilterPanel({
                         onClick={() => toggle('selectedProjectIds', proj.id)}
                         className={cn(
                           'flex w-full items-center gap-2 px-3 py-2.5 text-left transition-colors hover:bg-[#F5F5F5] md:px-4 md:py-2',
-                          filters.selectedProjectIds.includes(proj.id) && 'bg-[#F5F5F5]'
+                          selectedProjectSet.has(proj.id) && 'bg-[#F5F5F5]'
                         )}
                       >
                         <span className="flex-1 text-[14px] text-[#171717]">{proj.name}</span>
-                        {filters.selectedProjectIds.includes(proj.id) && (
+                        {selectedProjectSet.has(proj.id) && (
                           <Check className="size-3.5 text-[#171717]" />
                         )}
                       </button>
@@ -312,7 +341,7 @@ export function TeamReportFilterPanel({
                         onClick={() => toggle('selectedPmIds', pm.id)}
                         className={cn(
                           'flex w-full items-center gap-2 px-3 py-2.5 text-left transition-colors hover:bg-[#F5F5F5] md:px-4 md:py-2',
-                          filters.selectedPmIds.includes(pm.id) && 'bg-[#F5F5F5]'
+                          selectedPmSet.has(pm.id) && 'bg-[#F5F5F5]'
                         )}
                       >
                         <Avatar size="sm">
@@ -322,9 +351,7 @@ export function TeamReportFilterPanel({
                           </AvatarFallback>
                         </Avatar>
                         <span className="flex-1 text-[14px] text-[#171717]">{pm.name ?? '—'}</span>
-                        {filters.selectedPmIds.includes(pm.id) && (
-                          <Check className="size-3.5 text-[#171717]" />
-                        )}
+                        {selectedPmSet.has(pm.id) && <Check className="size-3.5 text-[#171717]" />}
                       </button>
                     ))}
                     {filteredPms.length === 0 && <EmptyRight text="No PMs found" />}
@@ -339,11 +366,11 @@ export function TeamReportFilterPanel({
                         onClick={() => toggle('selectedFormats', opt.value)}
                         className={cn(
                           'flex w-full items-center gap-2 px-3 py-2.5 text-left transition-colors hover:bg-[#F5F5F5] md:px-4 md:py-2',
-                          filters.selectedFormats.includes(opt.value) && 'bg-[#F5F5F5]'
+                          selectedFormatSet.has(opt.value) && 'bg-[#F5F5F5]'
                         )}
                       >
                         <span className="flex-1 text-[14px] text-[#171717]">{opt.label}</span>
-                        {filters.selectedFormats.includes(opt.value) && (
+                        {selectedFormatSet.has(opt.value) && (
                           <Check className="size-3.5 text-[#171717]" />
                         )}
                       </button>
@@ -351,13 +378,15 @@ export function TeamReportFilterPanel({
                   </div>
                 )}
 
-                {!FILTERABLE_COLS.has(activeColumn) && (
+                {isWeekColumn(activeColumn) ||
+                (!isWeekColumn(activeColumn) &&
+                  !FILTERABLE_COLS.has(activeColumn as StaticColumn)) ? (
                   <div className="flex flex-1 items-center justify-center">
                     <p className="text-[13px] text-[#0A0A0A]/40">
-                      No filters available for {COLUMN_LABELS[activeColumn]}
+                      No filters available for {getColumnLabel(activeColumn, weeks)}
                     </p>
                   </div>
-                )}
+                ) : null}
               </div>
             </div>
           </PopoverContent>

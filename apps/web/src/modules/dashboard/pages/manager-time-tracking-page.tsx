@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState, useTransition } from 'react';
 
 import { Separator } from '@components/ui';
 
@@ -30,6 +30,7 @@ const CURRENT_MONTH = now.getMonth() + 1;
 export function ManagerTimeTrackingPage() {
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<TeamReportFilters>(DEFAULT_TEAM_REPORT_FILTERS);
+  const [, startTransition] = useTransition();
   const isMobile = useIsMobile();
 
   const { data, isLoading, isError, refetch } = useManagerTeamReport({
@@ -38,35 +39,50 @@ export function ManagerTimeTrackingPage() {
     search: search.trim() || undefined,
   });
 
-  const allEmployees = data?.employees ?? [];
+  const rawEmployees = data?.employees;
+  const allEmployees = useMemo(() => rawEmployees ?? [], [rawEmployees]);
   const weeks = data?.weeks ?? [];
 
-  const employees = allEmployees
-    .filter(e => {
-      if (filters.selectedEmployeeIds.length > 0 && !filters.selectedEmployeeIds.includes(e.userId))
-        return false;
-      if (filters.selectedFormats.length > 0 && !filters.selectedFormats.includes(e.workFormat))
-        return false;
-      return true;
-    })
-    .map(e => {
-      if (filters.selectedProjectIds.length === 0 && filters.selectedPmIds.length === 0) return e;
-      const filteredProjects = e.projects.filter(proj => {
-        if (
-          filters.selectedProjectIds.length > 0 &&
-          !filters.selectedProjectIds.includes(proj.projectId)
-        )
-          return false;
-        if (
-          filters.selectedPmIds.length > 0 &&
-          (!proj.pm || !filters.selectedPmIds.includes(proj.pm.id))
-        )
-          return false;
-        return true;
-      });
-      return { ...e, projects: filteredProjects };
-    })
-    .filter(e => e.projects.length > 0);
+  const selectedEmployeeSet = useMemo(
+    () => new Set(filters.selectedEmployeeIds),
+    [filters.selectedEmployeeIds]
+  );
+  const selectedProjectSet = useMemo(
+    () => new Set(filters.selectedProjectIds),
+    [filters.selectedProjectIds]
+  );
+  const selectedPmSet = useMemo(() => new Set(filters.selectedPmIds), [filters.selectedPmIds]);
+  const selectedFormatSet = useMemo(
+    () => new Set(filters.selectedFormats),
+    [filters.selectedFormats]
+  );
+
+  const employees = useMemo(
+    () =>
+      allEmployees
+        .filter(e => {
+          if (selectedEmployeeSet.size > 0 && !selectedEmployeeSet.has(e.userId)) return false;
+          if (selectedFormatSet.size > 0 && !selectedFormatSet.has(e.workFormat)) return false;
+          return true;
+        })
+        .map(e => {
+          if (selectedProjectSet.size === 0 && selectedPmSet.size === 0) return e;
+          const filteredProjects = e.projects.filter(proj => {
+            if (selectedProjectSet.size > 0 && !selectedProjectSet.has(proj.projectId))
+              return false;
+            if (selectedPmSet.size > 0 && (!proj.pm || !selectedPmSet.has(proj.pm.id)))
+              return false;
+            return true;
+          });
+          return { ...e, projects: filteredProjects };
+        })
+        .filter(e => e.projects.length > 0),
+    [allEmployees, selectedEmployeeSet, selectedProjectSet, selectedPmSet, selectedFormatSet]
+  );
+
+  function handleFiltersChange(next: TeamReportFilters) {
+    startTransition(() => setFilters(next));
+  }
 
   return (
     <div className="flex h-full flex-col gap-4 p-4 md:gap-4 md:p-6">
@@ -79,8 +95,9 @@ export function ManagerTimeTrackingPage() {
       <Separator />
       <TeamReportFilterPanel
         employees={allEmployees}
+        weeks={weeks}
         filters={filters}
-        onFiltersChange={setFilters}
+        onFiltersChange={handleFiltersChange}
         searchValue={search}
         onSearchChange={setSearch}
       />
