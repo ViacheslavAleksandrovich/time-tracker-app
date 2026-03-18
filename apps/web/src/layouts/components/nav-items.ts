@@ -29,7 +29,7 @@ export const NAV_ITEMS: NavItem[] = [
     href: appRoutes.projects.list,
   },
   {
-    label: 'Time Tracker',
+    label: 'My Weekly Tracker',
     icon: Clock,
     href: appRoutes.timeTracker,
   },
@@ -40,7 +40,7 @@ export const NAV_ITEMS: NavItem[] = [
     roles: [UserRole.MANAGER, UserRole.ADMIN],
   },
   {
-    label: 'Time Tracking',
+    label: 'Employee Time Tracking',
     icon: Timer,
     href: appRoutes.manager.timeTracking,
     roles: [UserRole.MANAGER, UserRole.ADMIN],
