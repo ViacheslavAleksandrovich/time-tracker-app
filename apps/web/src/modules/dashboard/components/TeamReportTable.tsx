@@ -145,9 +145,25 @@ function buildColumns(weeks: WeekInfo[]): ColumnDef<FlatRow>[] {
   ];
 }
 
-function SortIcon({ sorted }: { sorted: false | 'asc' | 'desc' }) {
-  if (sorted === 'asc') return <ArrowUp className="size-3 shrink-0 text-[#171717]" />;
-  if (sorted === 'desc') return <ArrowDown className="size-3 shrink-0 text-[#171717]" />;
+function SortIcon({ sorted, sortIndex }: { sorted: false | 'asc' | 'desc'; sortIndex: number }) {
+  if (sorted === 'asc')
+    return (
+      <span className="flex items-center gap-0.5">
+        <ArrowUp className="size-3 shrink-0 text-[#171717]" />
+        {sortIndex > 0 && (
+          <span className="text-[10px] leading-none font-bold text-[#171717]">{sortIndex + 1}</span>
+        )}
+      </span>
+    );
+  if (sorted === 'desc')
+    return (
+      <span className="flex items-center gap-0.5">
+        <ArrowDown className="size-3 shrink-0 text-[#171717]" />
+        {sortIndex > 0 && (
+          <span className="text-[10px] leading-none font-bold text-[#171717]">{sortIndex + 1}</span>
+        )}
+      </span>
+    );
   return <ArrowUpDown className="size-3 shrink-0 text-[#0A0A0A]/30" />;
 }
 
@@ -169,12 +185,14 @@ export function TeamReportTable({ employees, weeks }: TeamReportTableProps) {
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
+    enableMultiSort: true,
+    isMultiSortEvent: () => true,
   });
 
   const sortedRows = table.getRowModel().rows;
 
   const isSortedByEmployeeLevel =
-    sorting.length === 0 || EMPLOYEE_LEVEL_SORT_IDS.has(sorting[0]?.id ?? '');
+    sorting.length === 0 || sorting.every(s => EMPLOYEE_LEVEL_SORT_IDS.has(s.id));
 
   type RowMeta = { isFirst: boolean; rowSpan: number; isLastInGroup: boolean };
   const rowMeta = new Map<number, RowMeta>();
@@ -251,7 +269,12 @@ export function TeamReportTable({ employees, weeks }: TeamReportTableProps) {
                     ) : (
                       <span>{flexRender(header.column.columnDef.header, header.getContext())}</span>
                     )}
-                    {canSort && <SortIcon sorted={sorted} />}
+                    {canSort && (
+                      <SortIcon
+                        sorted={sorted}
+                        sortIndex={sorting.findIndex(s => s.id === colId)}
+                      />
+                    )}
                   </button>
                 </TableHead>
               );
