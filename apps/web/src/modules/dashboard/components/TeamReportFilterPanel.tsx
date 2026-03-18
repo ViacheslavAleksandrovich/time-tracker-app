@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { Check, Filter, Search, X } from 'lucide-react';
 
@@ -12,6 +12,7 @@ import {
   DEFAULT_TEAM_REPORT_FILTERS,
   type TeamReportFilters,
 } from '@/modules/dashboard/types/team-report.types';
+import { useDebounce } from '@/shared/hooks/useDebounce';
 import { getInitials } from '@/shared/utils/format';
 
 const WEEK_DOT_COLOR = '#F97316';
@@ -113,7 +114,6 @@ interface TeamReportFilterPanelProps {
   weeks: WeekInfo[];
   filters: TeamReportFilters;
   onFiltersChange: (filters: TeamReportFilters) => void;
-  searchValue: string;
   onSearchChange: (value: string) => void;
 }
 
@@ -122,12 +122,18 @@ export function TeamReportFilterPanel({
   weeks,
   filters,
   onFiltersChange,
-  searchValue,
   onSearchChange,
 }: TeamReportFilterPanelProps) {
   const [open, setOpen] = useState(false);
   const [activeColumn, setActiveColumn] = useState<FilterableColumn>('employee');
   const [rightSearch, setRightSearch] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+
+  const debouncedSearch = useDebounce(searchInput);
+
+  useEffect(() => {
+    onSearchChange(debouncedSearch);
+  }, [debouncedSearch, onSearchChange]);
 
   const activeFilterCount =
     filters.selectedEmployeeIds.length +
@@ -395,8 +401,8 @@ export function TeamReportFilterPanel({
         <div className="flex h-10 min-w-52 items-center gap-1.5 rounded-md border border-[#E0E1E2] bg-white px-4 sm:w-126.25">
           <input
             type="text"
-            value={searchValue}
-            onChange={e => onSearchChange(e.target.value)}
+            value={searchInput}
+            onChange={e => setSearchInput(e.target.value)}
             placeholder="Search by employee, project or PM…"
             className="font-onest min-w-0 flex-1 bg-transparent text-[14px] leading-6 font-normal text-[#6F6F6F] placeholder:text-[#6F6F6F] focus:outline-none"
           />

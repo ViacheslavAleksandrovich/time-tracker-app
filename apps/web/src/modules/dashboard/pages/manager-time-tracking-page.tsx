@@ -98,7 +98,6 @@ export function ManagerTimeTrackingPage() {
         weeks={weeks}
         filters={filters}
         onFiltersChange={handleFiltersChange}
-        searchValue={search}
         onSearchChange={setSearch}
       />
 

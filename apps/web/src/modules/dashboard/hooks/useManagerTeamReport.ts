@@ -5,6 +5,7 @@ import { privateApiClient } from '@/shared/api';
 import { apiEndpoints } from '@/shared/constants';
 
 const TEAM_REPORT_STALE_TIME = 1000 * 60 * 5;
+const TEAM_REPORT_GC_TIME = 1000 * 60 * 30;
 
 async function fetchTeamReport(params: TeamReportParams): Promise<TeamReportData> {
   const { data } = await privateApiClient.get<{ success: boolean; data: TeamReportData }>(
@@ -19,5 +20,6 @@ export function useManagerTeamReport(params: TeamReportParams) {
     queryKey: ['manager', 'team-report', params],
     queryFn: () => fetchTeamReport(params),
     staleTime: TEAM_REPORT_STALE_TIME,
+    gcTime: TEAM_REPORT_GC_TIME,
   });
 }
