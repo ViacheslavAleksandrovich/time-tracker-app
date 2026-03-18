@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+import { Separator } from '@components/ui';
+
 import { cn } from '@lib/utils';
 
 import { TeamReportCards } from '@/modules/dashboard/components/TeamReportCards';
@@ -67,16 +69,14 @@ export function ManagerTimeTrackingPage() {
     .filter(e => e.projects.length > 0);
 
   return (
-    <div className="flex h-full flex-col gap-4 p-4 md:gap-6 md:p-6">
+    <div className="flex h-full flex-col gap-4 p-4 md:gap-4 md:p-6">
       <div className="flex flex-col gap-1">
-        <h1 className="font-exo2 text-[18px] leading-[22px] font-bold text-[#1F1F1F]">
-          {PAGE_TITLE}
-        </h1>
-        <p className="font-onest text-[14px] leading-[18px] font-normal text-[#6F6F6F]">
+        <h1 className="font-exo2 text-[18px] leading-5.5 font-bold text-[#1F1F1F]">{PAGE_TITLE}</h1>
+        <p className="font-onest text-[14px] leading-4.5 font-normal text-[#6F6F6F]">
           {PAGE_SUBTITLE}
         </p>
       </div>
-
+      <Separator />
       <TeamReportFilterPanel
         employees={allEmployees}
         filters={filters}
