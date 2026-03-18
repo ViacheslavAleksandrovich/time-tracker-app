@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 
-import { Check, Filter, FolderOpen, Search, UserRound, X } from 'lucide-react';
+import { Check, Filter, Search, X } from 'lucide-react';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@ui/avatar';
 import { Popover, PopoverContent, PopoverTrigger } from '@ui/popover';
@@ -89,22 +89,22 @@ const CHIP_CONFIGS: ChipConfig[] = [
   {
     key: 'selectedEmployeeIds',
     label: 'Employee',
-    icon: <UserRound className="size-3.5 shrink-0" />,
+    icon: <img src="/employee-icon.svg" alt="" aria-hidden="true" className="size-3.5 shrink-0" />,
   },
   {
     key: 'selectedProjectIds',
     label: 'Projects',
-    icon: <FolderOpen className="size-3.5 shrink-0" />,
+    icon: <img src="/projects-icon.svg" alt="" aria-hidden="true" className="size-3.5 shrink-0" />,
   },
   {
     key: 'selectedPmIds',
     label: 'PM',
-    icon: <UserRound className="size-3.5 shrink-0" />,
+    icon: <img src="/pm-icon.svg" alt="" aria-hidden="true" className="size-3.5 shrink-0" />,
   },
   {
     key: 'selectedFormats',
     label: 'Format',
-    icon: <Filter className="size-3.5 shrink-0" />,
+    icon: <img src="/format-icon.svg" alt="" aria-hidden="true" className="size-3.5 shrink-0" />,
   },
 ];
 
@@ -219,16 +219,16 @@ export function TeamReportFilterPanel({
           <PopoverTrigger asChild>
             <button
               className={cn(
-                'flex h-10 shrink-0 items-center gap-2 rounded-md border border-[#E0E1E2] bg-white px-4 transition-colors hover:bg-[#F5F5F5]',
-                open && 'bg-[#F5F5F5]'
+                'flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#E2E2E2] bg-white transition-colors hover:bg-[#F9FAFB]',
+                activeFilterCount > 0 && 'bg-[#F9FAFB]'
               )}
             >
-              <Filter className="size-4 text-[#1F1F1F]" />
-              {activeFilterCount > 0 && (
-                <span className="flex size-4 items-center justify-center rounded-full bg-[#171717] text-[10px] font-medium text-white">
-                  {activeFilterCount}
-                </span>
-              )}
+              <Filter
+                className={cn(
+                  'size-4 shrink-0 transition-colors',
+                  activeFilterCount > 0 ? 'text-[#6F6F6F]' : 'text-black'
+                )}
+              />
             </button>
           </PopoverTrigger>
 
@@ -398,35 +398,35 @@ export function TeamReportFilterPanel({
             value={searchValue}
             onChange={e => onSearchChange(e.target.value)}
             placeholder="Search by employee, project or PM…"
-            className="font-onest min-w-0 flex-1 bg-transparent text-[16px] leading-6 font-normal text-[#1F1F1F] placeholder:text-[#6F6F6F] focus:outline-none"
+            className="font-onest min-w-0 flex-1 bg-transparent text-[14px] leading-6 font-normal text-[#6F6F6F] placeholder:text-[#6F6F6F] focus:outline-none"
           />
           <Search className="size-5 shrink-0 text-[#1F1F1F]" />
         </div>
       </div>
 
       {activeChips.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           {activeChips.map(chip => (
             <span
               key={chip.key}
-              className="flex items-center gap-1 rounded-lg border border-[#E5E5E5] bg-white px-2.5 py-1 text-[12px] text-[#171717] shadow-sm md:gap-1.5 md:px-3 md:py-1.5 md:text-[13px]"
+              className="font-onest flex items-center gap-2 rounded-lg border border-[#E0E1E2] bg-[#F7F7F7] px-3 py-[7px] text-[14px] font-medium text-[#1F1F1F]"
             >
               {chip.icon}
               <span>
-                {chip.label} <span className="font-medium">+{filters[chip.key].length}</span>
+                {chip.label} <span>+{filters[chip.key].length}</span>
               </span>
               <button
                 onClick={() => clearChip(chip.key)}
-                className="ml-0.5 rounded-sm text-[#0A0A0A]/40 transition-colors hover:text-[#171717]"
+                className="rounded-sm text-[#6F6F6F] transition-colors hover:text-[#1F1F1F]"
                 aria-label={`Clear ${chip.label} filter`}
               >
-                <X className="size-3" />
+                <X className="size-3.5" />
               </button>
             </span>
           ))}
           <button
             onClick={clearAllFilters}
-            className="text-[12px] text-[#0A0A0A]/50 transition-colors hover:text-[#171717] md:text-[13px]"
+            className="font-onest ml-2 text-[14px] font-medium text-[#6F6F6F] transition-colors hover:text-[#1F1F1F]"
           >
             Clear all
           </button>
