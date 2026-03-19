@@ -31,9 +31,15 @@ export const EMPLOYEE_LEVEL_SORT_IDS = new Set([
   'format',
 ]);
 
-export function flattenRows(employees: EmployeeRow[], weeks: WeekInfo[]): FlatRow[] {
+export function flattenRows(
+  employees: EmployeeRow[],
+  weeks: WeekInfo[],
+  totalMonthWorkingHours: number
+): FlatRow[] {
   const rows: FlatRow[] = [];
   for (const emp of employees) {
+    const employedTimePercent =
+      totalMonthWorkingHours > 0 ? Math.round((emp.totalHours / totalMonthWorkingHours) * 100) : 0;
     for (let pi = 0; pi < emp.projects.length; pi++) {
       const proj = emp.projects[pi];
       const weekFields: Record<string, number> = {};
@@ -47,7 +53,7 @@ export function flattenRows(employees: EmployeeRow[], weeks: WeekInfo[]): FlatRo
         workFormat: emp.workFormat,
         totalHours: emp.totalHours,
         ptoHours: emp.ptoHours,
-        employedTimePercent: emp.employedTimePercent,
+        employedTimePercent,
         billableHours: emp.billableHours,
         nonBillableHours: emp.nonBillableHours,
         projectCount: emp.projects.length,

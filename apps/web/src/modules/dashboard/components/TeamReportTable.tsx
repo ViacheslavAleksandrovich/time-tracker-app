@@ -49,7 +49,10 @@ export function TeamReportTable({
   };
 
   const columns = useMemo(() => buildColumns(weeks), [weeks]);
-  const data = useMemo(() => flattenRows(employees, weeks), [employees, weeks]);
+  const data = useMemo(
+    () => flattenRows(employees, weeks, totalMonthWorkingHours),
+    [employees, weeks, totalMonthWorkingHours]
+  );
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({

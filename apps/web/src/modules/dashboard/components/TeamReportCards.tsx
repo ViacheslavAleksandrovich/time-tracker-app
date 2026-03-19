@@ -59,16 +59,24 @@ function EmployeeCard({ employee, weeks, totalMonthWorkingHours }: EmployeeCardP
       <div className="grid grid-cols-4 divide-x divide-[#E5E5E5] border-t border-[#E5E5E5]">
         <div className="flex flex-col items-center gap-0.5 px-2 py-3">
           <span className="text-[11px] text-[#0A0A0A]/50">Total</span>
-          <span className="text-[14px] font-semibold text-[#171717]">{employee.totalHours}h</span>
+          <span className="text-[14px] font-semibold text-[#171717]">
+            {formatHoursWithUnit(employee.totalHours)}
+          </span>
         </div>
         <div className="flex flex-col items-center gap-0.5 px-2 py-3">
           <span className="text-[11px] text-[#0A0A0A]/50">PTO</span>
-          <span className="text-[14px] font-semibold text-[#171717]">{employee.ptoHours}h</span>
+          <span className="text-[14px] font-semibold text-[#171717]">
+            {formatHoursWithUnit(employee.ptoHours)}
+          </span>
         </div>
         <div className="flex flex-col items-center gap-1 px-2 py-3">
           <span className="text-[11px] text-[#0A0A0A]/50">Employed</span>
           <EmployedTimeProgressBar
-            percent={employee.employedTimePercent}
+            percent={
+              totalMonthWorkingHours > 0
+                ? Math.round((employee.totalHours / totalMonthWorkingHours) * 100)
+                : 0
+            }
             billableHours={employee.billableHours}
             nonBillableHours={employee.nonBillableHours}
             totalMonthWorkingHours={totalMonthWorkingHours}

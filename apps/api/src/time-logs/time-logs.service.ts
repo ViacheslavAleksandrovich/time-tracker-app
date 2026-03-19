@@ -445,20 +445,18 @@ export class TimeLogsService {
 
         if (projects.length === 0) return null;
 
-        const ptoHours = ptoByUser.get(user.id) ?? 0;
+        const ptoHours = Math.round((ptoByUser.get(user.id) ?? 0) * 100) / 100;
         const billableHours =
           Math.round(
             projects.reduce((sum, p) => sum + (p?.isBillable ? (p?.perProjectTotal ?? 0) : 0), 0) *
-              10
-          ) / 10;
+              100
+          ) / 100;
         const nonBillableHours =
           Math.round(
             projects.reduce((sum, p) => sum + (!p?.isBillable ? (p?.perProjectTotal ?? 0) : 0), 0) *
-              10
-          ) / 10;
-        const totalHours = Math.round((billableHours + nonBillableHours) * 10) / 10;
-        const employedTimePercent =
-          totalMonthWorkingHours > 0 ? Math.round((totalHours / totalMonthWorkingHours) * 100) : 0;
+              100
+          ) / 100;
+        const totalHours = Math.round((billableHours + nonBillableHours) * 100) / 100;
 
         if (searchLower) {
           const nameMatch = user.realName?.toLowerCase().includes(searchLower);
@@ -476,7 +474,6 @@ export class TimeLogsService {
           workFormat: user.workFormat,
           totalHours,
           ptoHours,
-          employedTimePercent,
           billableHours,
           nonBillableHours,
           projects,

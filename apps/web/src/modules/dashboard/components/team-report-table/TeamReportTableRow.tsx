@@ -102,7 +102,7 @@ export const TeamReportTableRow = memo(function TeamReportTableRow({
           rowSpan={rowSpan}
           className="border-b border-l border-[#E0E1E2] px-5 py-3 align-middle"
         >
-          <span>{r.totalHours}</span>
+          <span>{formatHours(r.totalHours)}</span>
         </TableCell>
       )}
 
@@ -125,7 +125,7 @@ export const TeamReportTableRow = memo(function TeamReportTableRow({
           rowSpan={rowSpan}
           className="border-b border-l border-[#E0E1E2] px-5 py-3 align-middle"
         >
-          <span>{r.ptoHours}</span>
+          <span>{formatHours(r.ptoHours)}</span>
         </TableCell>
       )}
 

@@ -29,7 +29,6 @@ export interface EmployeeRow {
   workFormat: 'FULL_TIME' | 'PART_TIME';
   totalHours: number;
   ptoHours: number;
-  employedTimePercent: number;
   billableHours: number;
   nonBillableHours: number;
   projects: ProjectRow[];

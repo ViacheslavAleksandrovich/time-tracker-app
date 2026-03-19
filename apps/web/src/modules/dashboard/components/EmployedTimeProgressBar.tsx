@@ -73,7 +73,7 @@ function buildSegments(
 
 function formatHoursFixed(hours: number): string {
   if (hours === 0) return '0h';
-  return `${hours % 1 === 0 ? hours.toFixed(0) : hours.toFixed(1)}h`;
+  return `${hours.toFixed(2)}h`;
 }
 
 interface TooltipRowProps {
@@ -160,15 +160,18 @@ export function EmployedTimeProgressBar({
 
   const segments = buildSegments(percent, billableHours, nonBillableHours, totalMonthWorkingHours);
 
+  const totalTrackedHours = Math.round((billableHours + nonBillableHours) * 100) / 100;
   const billablePercent =
     totalMonthWorkingHours > 0 ? Math.round((billableHours / totalMonthWorkingHours) * 100) : 0;
   const nonBillablePercent =
     totalMonthWorkingHours > 0 ? Math.round((nonBillableHours / totalMonthWorkingHours) * 100) : 0;
-  const totalTrackedHours = billableHours + nonBillableHours;
-  const untrackedHours = Math.max(0, totalMonthWorkingHours - totalTrackedHours);
+  const untrackedHours =
+    Math.round(Math.max(0, totalMonthWorkingHours - totalTrackedHours) * 100) / 100;
   const untrackedPercent =
     totalMonthWorkingHours > 0 ? Math.round((untrackedHours / totalMonthWorkingHours) * 100) : 100;
-  const overtimeHours = isOver ? Math.max(0, totalTrackedHours - totalMonthWorkingHours) : 0;
+  const overtimeHours = isOver
+    ? Math.round(Math.max(0, totalTrackedHours - totalMonthWorkingHours) * 100) / 100
+    : 0;
   const overtimePercent = isOver ? Math.round((overtimeHours / totalMonthWorkingHours) * 100) : 0;
   const totalDisplayHours = totalTrackedHours;
 
