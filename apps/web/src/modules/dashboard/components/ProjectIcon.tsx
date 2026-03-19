@@ -11,6 +11,8 @@ export function ProjectIcon({ avatarUrl, emoji, color }: ProjectIconProps) {
         src={avatarUrl}
         alt=""
         aria-hidden="true"
+        loading="lazy"
+        fetchPriority="low"
         className="size-4 shrink-0 rounded-lg object-cover"
       />
     );

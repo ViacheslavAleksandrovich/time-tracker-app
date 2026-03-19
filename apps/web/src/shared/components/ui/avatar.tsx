@@ -28,6 +28,8 @@ function AvatarImage({ className, ...props }: React.ComponentProps<typeof Avatar
   return (
     <AvatarPrimitive.Image
       data-slot="avatar-image"
+      loading="lazy"
+      fetchPriority="low"
       className={cn('aspect-square size-full rounded-full object-cover', className)}
       {...props}
     />

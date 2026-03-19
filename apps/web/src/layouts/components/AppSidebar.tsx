@@ -29,14 +29,18 @@ export interface AppSidebarProps {
   user: ReturnType<typeof selectUser>;
   visibleNavItems: NavItem[];
   onLogout: () => void;
+  onNavigate: (href: string) => void;
 }
 
-export function AppSidebar({ user, visibleNavItems, onLogout }: AppSidebarProps) {
+export function AppSidebar({ user, visibleNavItems, onLogout, onNavigate }: AppSidebarProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const { setOpenMobile } = useSidebar();
 
   function handleNavigate(href: string) {
+    if (href !== location.pathname) {
+      onNavigate(href);
+    }
     navigate(href);
     setOpenMobile(false);
   }

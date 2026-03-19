@@ -1,4 +1,5 @@
-import { Outlet } from 'react-router-dom';
+import { useState } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
 
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@ui/sidebar';
 
@@ -11,18 +12,36 @@ import { hasRole } from '@/shared/utils/role-check';
 export const AppLayout = () => {
   const user = useAuthStore(selectUser);
   const { logout } = useAuth();
+  const location = useLocation();
+  const [navigatingTo, setNavigatingTo] = useState<string | null>(null);
+
+  const isNavigating = navigatingTo !== null && navigatingTo !== location.pathname;
 
   const visibleNavItems = NAV_ITEMS.filter(item => !item.roles || hasRole(user, item.roles));
 
+  function handleNavigate(href: string) {
+    if (href !== location.pathname) {
+      setNavigatingTo(href);
+    }
+  }
+
   return (
     <SidebarProvider className="h-svh overflow-hidden">
-      <AppSidebar user={user} visibleNavItems={visibleNavItems} onLogout={logout} />
+      <AppSidebar
+        user={user}
+        visibleNavItems={visibleNavItems}
+        onLogout={logout}
+        onNavigate={handleNavigate}
+      />
 
       <SidebarInset className="overflow-hidden">
         <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
           <SidebarTrigger className="-ml-1" />
         </header>
         <main className="relative flex flex-1 flex-col overflow-y-auto">
+          {isNavigating && (
+            <div className="bg-background/60 absolute inset-0 z-10 flex items-start justify-center pt-24 backdrop-blur-[1px]" />
+          )}
           <Outlet />
         </main>
       </SidebarInset>
