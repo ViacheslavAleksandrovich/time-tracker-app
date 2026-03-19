@@ -1,5 +1,7 @@
 import { useMemo, useState, useTransition } from 'react';
 
+import { type SortingState } from '@tanstack/react-table';
+
 import { Separator } from '@components/ui';
 
 import { cn } from '@lib/utils';
@@ -26,6 +28,7 @@ const ERROR_MESSAGE = 'Failed to load time tracking data. Please try again.';
 export function ManagerTimeTrackingPage() {
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<TeamReportFilters>(DEFAULT_TEAM_REPORT_FILTERS);
+  const [sorting, setSorting] = useState<SortingState>([]);
   const [isFilterPending, startFilterTransition] = useTransition();
   const isMobile = useIsMobile();
 
@@ -84,6 +87,10 @@ export function ManagerTimeTrackingPage() {
     startFilterTransition(() => setFilters(next));
   }
 
+  function handleResetSorting() {
+    setSorting([]);
+  }
+
   return (
     <div className="flex h-full flex-col gap-4 p-4 md:gap-4 md:p-6">
       <div className="flex flex-col gap-1">
@@ -99,6 +106,8 @@ export function ManagerTimeTrackingPage() {
         filters={filters}
         onFiltersChange={handleFiltersChange}
         onSearchChange={setSearch}
+        hasSorting={sorting.length > 0}
+        onResetSorting={handleResetSorting}
       />
 
       <div
@@ -129,6 +138,8 @@ export function ManagerTimeTrackingPage() {
               weeks={weeks}
               totalMonthWorkingHours={totalMonthWorkingHours}
               isPending={isFilterPending}
+              sorting={sorting}
+              onSortingChange={setSorting}
             />
           ))}
       </div>

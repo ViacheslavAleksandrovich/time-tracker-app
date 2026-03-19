@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { Check, Filter, Search, X } from 'lucide-react';
+import { ArrowUpDown, Check, Filter, Search, X } from 'lucide-react';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@ui/avatar';
 import { Popover, PopoverContent, PopoverTrigger } from '@ui/popover';
@@ -115,6 +115,8 @@ interface TeamReportFilterPanelProps {
   filters: TeamReportFilters;
   onFiltersChange: (filters: TeamReportFilters) => void;
   onSearchChange: (value: string) => void;
+  hasSorting?: boolean;
+  onResetSorting?: () => void;
 }
 
 export function TeamReportFilterPanel({
@@ -123,6 +125,8 @@ export function TeamReportFilterPanel({
   filters,
   onFiltersChange,
   onSearchChange,
+  hasSorting = false,
+  onResetSorting,
 }: TeamReportFilterPanelProps) {
   const [open, setOpen] = useState(false);
   const [activeColumn, setActiveColumn] = useState<FilterableColumn>('employee');
@@ -397,6 +401,17 @@ export function TeamReportFilterPanel({
             </div>
           </PopoverContent>
         </Popover>
+
+        {hasSorting && (
+          <button
+            onClick={onResetSorting}
+            className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#E2E2E2] bg-white transition-colors hover:bg-[#F9FAFB]"
+            title="Reset sorting"
+          >
+            <ArrowUpDown className="size-3.5 shrink-0 text-[#1F1F1F]" />
+            <X className="absolute top-0.5 right-0.5 size-3 shrink-0 rounded-full bg-white text-[#6F6F6F]" />
+          </button>
+        )}
 
         <div className="flex h-10 min-w-52 items-center gap-1.5 rounded-md border border-[#E0E1E2] bg-white px-4 sm:w-126.25">
           <input

@@ -1,4 +1,4 @@
-import { useMemo, useState, useTransition } from 'react';
+import { useMemo, useTransition } from 'react';
 
 import {
   type SortingState,
@@ -27,6 +27,8 @@ interface TeamReportTableProps {
   weeks: WeekInfo[];
   totalMonthWorkingHours: number;
   isPending?: boolean;
+  sorting: SortingState;
+  onSortingChange: (updater: SortingState | ((prev: SortingState) => SortingState)) => void;
 }
 
 export function TeamReportTable({
@@ -34,20 +36,22 @@ export function TeamReportTable({
   weeks,
   totalMonthWorkingHours,
   isPending: isFilterPending = false,
+  sorting,
+  onSortingChange,
 }: TeamReportTableProps) {
   const [isSortPending, startTransition] = useTransition();
   const isPending = isFilterPending || isSortPending;
-  const [sorting, setSorting] = useState<SortingState>([]);
 
-  const handleSortingChange: typeof setSorting = updater => {
+  const handleSortingChange: typeof onSortingChange = updater => {
     startTransition(() => {
-      setSorting(updater);
+      onSortingChange(updater);
     });
   };
 
   const columns = useMemo(() => buildColumns(weeks), [weeks]);
   const data = useMemo(() => flattenRows(employees, weeks), [employees, weeks]);
 
+  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data,
     columns,
