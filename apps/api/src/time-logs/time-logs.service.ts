@@ -445,21 +445,20 @@ export class TimeLogsService {
 
         if (projects.length === 0) return null;
 
-        const totalHours = projects.reduce((sum, p) => sum + (p?.perProjectTotal ?? 0), 0);
-        const roundedTotalHours = Math.round(totalHours);
         const ptoHours = ptoByUser.get(user.id) ?? 0;
-        const billableHours = projects.reduce(
-          (sum, p) => sum + (p?.isBillable ? (p?.perProjectTotal ?? 0) : 0),
-          0
-        );
-        const nonBillableHours = projects.reduce(
-          (sum, p) => sum + (!p?.isBillable ? (p?.perProjectTotal ?? 0) : 0),
-          0
-        );
+        const billableHours =
+          Math.round(
+            projects.reduce((sum, p) => sum + (p?.isBillable ? (p?.perProjectTotal ?? 0) : 0), 0) *
+              10
+          ) / 10;
+        const nonBillableHours =
+          Math.round(
+            projects.reduce((sum, p) => sum + (!p?.isBillable ? (p?.perProjectTotal ?? 0) : 0), 0) *
+              10
+          ) / 10;
+        const totalHours = Math.round((billableHours + nonBillableHours) * 10) / 10;
         const employedTimePercent =
-          totalMonthWorkingHours > 0
-            ? Math.round((roundedTotalHours / totalMonthWorkingHours) * 100)
-            : 0;
+          totalMonthWorkingHours > 0 ? Math.round((totalHours / totalMonthWorkingHours) * 100) : 0;
 
         if (searchLower) {
           const nameMatch = user.realName?.toLowerCase().includes(searchLower);
@@ -475,11 +474,11 @@ export class TimeLogsService {
           name: user.realName,
           avatarUrl: user.avatarUrl,
           workFormat: user.workFormat,
-          totalHours: roundedTotalHours,
+          totalHours,
           ptoHours,
           employedTimePercent,
-          billableHours: Math.round(billableHours * 10) / 10,
-          nonBillableHours: Math.round(nonBillableHours * 10) / 10,
+          billableHours,
+          nonBillableHours,
           projects,
         };
       })
