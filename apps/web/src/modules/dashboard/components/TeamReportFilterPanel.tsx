@@ -137,7 +137,8 @@ export function TeamReportFilterPanel({
 
   useEffect(() => {
     onSearchChange(debouncedSearch);
-  }, [debouncedSearch, onSearchChange]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch]);
 
   const activeFilterCount =
     filters.selectedEmployeeIds.length +

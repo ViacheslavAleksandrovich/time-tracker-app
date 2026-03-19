@@ -1,4 +1,4 @@
-import { useMemo, useState, useTransition } from 'react';
+import { useCallback, useMemo, useState, useTransition } from 'react';
 
 import { type SortingState } from '@tanstack/react-table';
 
@@ -30,6 +30,7 @@ export function ManagerTimeTrackingPage() {
   const [filters, setFilters] = useState<TeamReportFilters>(DEFAULT_TEAM_REPORT_FILTERS);
   const [sorting, setSorting] = useState<SortingState>([]);
   const [isFilterPending, startFilterTransition] = useTransition();
+  const [isSearchPending, startSearchTransition] = useTransition();
   const isMobile = useIsMobile();
 
   const [year] = useState(() => new Date().getFullYear());
@@ -91,6 +92,13 @@ export function ManagerTimeTrackingPage() {
     setSorting([]);
   }
 
+  const handleSearchChange = useCallback(
+    (value: string) => {
+      startSearchTransition(() => setSearch(value));
+    },
+    [startSearchTransition]
+  );
+
   return (
     <div className="flex h-full flex-col gap-4 p-4 md:gap-4 md:p-6">
       <div className="flex flex-col gap-1">
@@ -105,7 +113,7 @@ export function ManagerTimeTrackingPage() {
         weeks={weeks}
         filters={filters}
         onFiltersChange={handleFiltersChange}
-        onSearchChange={setSearch}
+        onSearchChange={handleSearchChange}
         hasSorting={sorting.length > 0}
         onResetSorting={handleResetSorting}
       />
@@ -130,14 +138,14 @@ export function ManagerTimeTrackingPage() {
               employees={employees}
               weeks={weeks}
               totalMonthWorkingHours={totalMonthWorkingHours}
-              isPending={isFilterPending}
+              isPending={isFilterPending || isSearchPending}
             />
           ) : (
             <TeamReportTable
               employees={employees}
               weeks={weeks}
               totalMonthWorkingHours={totalMonthWorkingHours}
-              isPending={isFilterPending}
+              isPending={isFilterPending || isSearchPending}
               sorting={sorting}
               onSortingChange={setSorting}
             />
