@@ -16,6 +16,7 @@ export interface ProjectRow {
   projectName: string;
   projectEmoji: string | null;
   projectAvatarUrl: string | null;
+  isBillable: boolean;
   weekHours: Record<number, number>;
   perProjectTotal: number;
   pm: PmInfo | null;
@@ -29,6 +30,8 @@ export interface EmployeeRow {
   totalHours: number;
   ptoHours: number;
   employedTimePercent: number;
+  billableHours: number;
+  nonBillableHours: number;
   projects: ProjectRow[];
 }
 

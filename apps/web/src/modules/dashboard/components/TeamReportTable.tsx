@@ -16,7 +16,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@ui/tooltip';
 
 import { cn } from '@lib/utils';
 
-import { EmployedTimeBar } from '@/modules/dashboard/components/EmployedTimeBar';
+import { EmployedTimeProgressBar } from '@/modules/dashboard/components/EmployedTimeProgressBar';
 import { ProjectIcon } from '@/modules/dashboard/components/ProjectIcon';
 import {
   WORK_FORMAT_LABELS,
@@ -34,6 +34,8 @@ interface FlatRow {
   totalHours: number;
   ptoHours: number;
   employedTimePercent: number;
+  billableHours: number;
+  nonBillableHours: number;
   projectCount: number;
   projectId: string;
   projectName: string;
@@ -99,6 +101,8 @@ function flattenRows(employees: EmployeeRow[], weeks: WeekInfo[]): FlatRow[] {
         totalHours: emp.totalHours,
         ptoHours: emp.ptoHours,
         employedTimePercent: emp.employedTimePercent,
+        billableHours: emp.billableHours,
+        nonBillableHours: emp.nonBillableHours,
         projectCount: emp.projects.length,
         projectId: proj.projectId,
         projectName: proj.projectName,
@@ -170,9 +174,14 @@ function SortIcon({ sorted, sortIndex }: { sorted: false | 'asc' | 'desc'; sortI
 interface TeamReportTableProps {
   employees: EmployeeRow[];
   weeks: WeekInfo[];
+  totalMonthWorkingHours: number;
 }
 
-export function TeamReportTable({ employees, weeks }: TeamReportTableProps) {
+export function TeamReportTable({
+  employees,
+  weeks,
+  totalMonthWorkingHours,
+}: TeamReportTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
 
   const columns = useMemo(() => buildColumns(weeks), [weeks]);
@@ -387,7 +396,12 @@ export function TeamReportTable({ employees, weeks }: TeamReportTableProps) {
                     rowSpan={rowSpan}
                     className="min-w-40 border-b border-l border-[#E0E1E2] px-5 py-3 align-middle"
                   >
-                    <EmployedTimeBar percent={r.employedTimePercent} />
+                    <EmployedTimeProgressBar
+                      percent={r.employedTimePercent}
+                      billableHours={r.billableHours}
+                      nonBillableHours={r.nonBillableHours}
+                      totalMonthWorkingHours={totalMonthWorkingHours}
+                    />
                   </TableCell>
                 )}
 

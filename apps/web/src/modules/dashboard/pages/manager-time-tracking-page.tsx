@@ -41,6 +41,7 @@ export function ManagerTimeTrackingPage() {
   const rawEmployees = data?.employees;
   const allEmployees = useMemo(() => rawEmployees ?? [], [rawEmployees]);
   const weeks = data?.weeks ?? [];
+  const totalMonthWorkingHours = data?.totalMonthWorkingHours ?? 0;
 
   const selectedEmployeeSet = useMemo(
     () => new Set(filters.selectedEmployeeIds),
@@ -116,9 +117,17 @@ export function ManagerTimeTrackingPage() {
           !isError &&
           employees.length > 0 &&
           (isMobile ? (
-            <TeamReportCards employees={employees} weeks={weeks} />
+            <TeamReportCards
+              employees={employees}
+              weeks={weeks}
+              totalMonthWorkingHours={totalMonthWorkingHours}
+            />
           ) : (
-            <TeamReportTable employees={employees} weeks={weeks} />
+            <TeamReportTable
+              employees={employees}
+              weeks={weeks}
+              totalMonthWorkingHours={totalMonthWorkingHours}
+            />
           ))}
       </div>
     </div>

@@ -4,7 +4,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@ui/avatar';
 
-import { EmployedTimeBar } from '@/modules/dashboard/components/EmployedTimeBar';
+import { EmployedTimeProgressBar } from '@/modules/dashboard/components/EmployedTimeProgressBar';
 import { ProjectIcon } from '@/modules/dashboard/components/ProjectIcon';
 import {
   WORK_FORMAT_LABELS,
@@ -14,12 +14,20 @@ import type { EmployeeRow, WeekInfo } from '@/modules/dashboard/types/team-repor
 import { getProjectColor } from '@/modules/dashboard/utils/project-colors';
 import { getInitials } from '@/shared/utils/format';
 
-interface TeamReportCardsProps {
-  employees: EmployeeRow[];
+interface BaseReportProps {
   weeks: WeekInfo[];
+  totalMonthWorkingHours: number;
 }
 
-function EmployeeCard({ employee, weeks }: { employee: EmployeeRow; weeks: WeekInfo[] }) {
+interface TeamReportCardsProps extends BaseReportProps {
+  employees: EmployeeRow[];
+}
+
+interface EmployeeCardProps extends BaseReportProps {
+  employee: EmployeeRow;
+}
+
+function EmployeeCard({ employee, weeks, totalMonthWorkingHours }: EmployeeCardProps) {
   const [expanded, setExpanded] = useState(false);
 
   return (
@@ -56,7 +64,12 @@ function EmployeeCard({ employee, weeks }: { employee: EmployeeRow; weeks: WeekI
         </div>
         <div className="flex flex-col items-center gap-1 px-2 py-3">
           <span className="text-[11px] text-[#0A0A0A]/50">Employed</span>
-          <EmployedTimeBar percent={employee.employedTimePercent} />
+          <EmployedTimeProgressBar
+            percent={employee.employedTimePercent}
+            billableHours={employee.billableHours}
+            nonBillableHours={employee.nonBillableHours}
+            totalMonthWorkingHours={totalMonthWorkingHours}
+          />
         </div>
         <div className="flex flex-col items-center gap-0.5 px-2 py-3">
           <span className="text-[11px] text-[#0A0A0A]/50">Format</span>
@@ -129,11 +142,20 @@ function EmployeeCard({ employee, weeks }: { employee: EmployeeRow; weeks: WeekI
   );
 }
 
-export function TeamReportCards({ employees, weeks }: TeamReportCardsProps) {
+export function TeamReportCards({
+  employees,
+  weeks,
+  totalMonthWorkingHours,
+}: TeamReportCardsProps) {
   return (
     <div className="flex flex-col gap-3 p-4">
       {employees.map(employee => (
-        <EmployeeCard key={employee.userId} employee={employee} weeks={weeks} />
+        <EmployeeCard
+          key={employee.userId}
+          employee={employee}
+          weeks={weeks}
+          totalMonthWorkingHours={totalMonthWorkingHours}
+        />
       ))}
     </div>
   );
