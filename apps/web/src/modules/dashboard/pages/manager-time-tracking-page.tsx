@@ -26,7 +26,7 @@ const ERROR_MESSAGE = 'Failed to load time tracking data. Please try again.';
 export function ManagerTimeTrackingPage() {
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<TeamReportFilters>(DEFAULT_TEAM_REPORT_FILTERS);
-  const [, startTransition] = useTransition();
+  const [isFilterPending, startFilterTransition] = useTransition();
   const isMobile = useIsMobile();
 
   const [year] = useState(() => new Date().getFullYear());
@@ -40,7 +40,7 @@ export function ManagerTimeTrackingPage() {
 
   const rawEmployees = data?.employees;
   const allEmployees = useMemo(() => rawEmployees ?? [], [rawEmployees]);
-  const weeks = data?.weeks ?? [];
+  const weeks = useMemo(() => data?.weeks ?? [], [data?.weeks]);
   const totalMonthWorkingHours = data?.totalMonthWorkingHours ?? 0;
 
   const selectedEmployeeSet = useMemo(
@@ -81,7 +81,7 @@ export function ManagerTimeTrackingPage() {
   );
 
   function handleFiltersChange(next: TeamReportFilters) {
-    startTransition(() => setFilters(next));
+    startFilterTransition(() => setFilters(next));
   }
 
   return (
@@ -121,12 +121,14 @@ export function ManagerTimeTrackingPage() {
               employees={employees}
               weeks={weeks}
               totalMonthWorkingHours={totalMonthWorkingHours}
+              isPending={isFilterPending}
             />
           ) : (
             <TeamReportTable
               employees={employees}
               weeks={weeks}
               totalMonthWorkingHours={totalMonthWorkingHours}
+              isPending={isFilterPending}
             />
           ))}
       </div>

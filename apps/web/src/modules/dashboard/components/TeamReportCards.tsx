@@ -4,6 +4,8 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@ui/avatar';
 
+import { cn } from '@lib/utils';
+
 import { EmployedTimeProgressBar } from '@/modules/dashboard/components/EmployedTimeProgressBar';
 import { ProjectIcon } from '@/modules/dashboard/components/ProjectIcon';
 import {
@@ -17,6 +19,7 @@ import { getInitials } from '@/shared/utils/format';
 interface BaseReportProps {
   weeks: WeekInfo[];
   totalMonthWorkingHours: number;
+  isPending?: boolean;
 }
 
 interface TeamReportCardsProps extends BaseReportProps {
@@ -146,9 +149,15 @@ export function TeamReportCards({
   employees,
   weeks,
   totalMonthWorkingHours,
+  isPending = false,
 }: TeamReportCardsProps) {
   return (
-    <div className="flex flex-col gap-3 p-4">
+    <div
+      className={cn(
+        'flex flex-col gap-3 p-4 transition-opacity duration-150',
+        isPending && 'opacity-50'
+      )}
+    >
       {employees.map(employee => (
         <EmployeeCard
           key={employee.userId}

@@ -1,7 +1,5 @@
 import { useRef, useState } from 'react';
 
-import { Popover, PopoverContent, PopoverTrigger } from '@ui/popover';
-
 import { cn } from '@lib/utils';
 
 const BILLABLE_COLOR = '#4B8A67';
@@ -243,19 +241,27 @@ export function EmployedTimeProgressBar({
   );
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          className="flex w-full cursor-pointer items-center gap-2"
-          type="button"
-          onTouchStart={() => {
-            isTouchRef.current = true;
-          }}
-          onClick={() => {
-            if (isTouchRef.current) {
-              setOpen(prev => !prev);
-            }
-          }}
+    <div
+      className="relative flex w-full cursor-pointer items-center gap-2"
+      onTouchStart={() => {
+        isTouchRef.current = true;
+      }}
+      onClick={() => {
+        if (isTouchRef.current) setOpen(prev => !prev);
+      }}
+      onMouseEnter={() => {
+        if (!isTouchRef.current) setOpen(true);
+      }}
+      onMouseLeave={() => {
+        if (!isTouchRef.current) setOpen(false);
+      }}
+    >
+      {barContent}
+
+      {open && (
+        <div
+          className="absolute bottom-full left-1/2 z-50 mb-2 -translate-x-1/2 rounded-xl border border-[#EEEEEE] bg-white shadow-md"
+          style={{ width: 260 }}
           onMouseEnter={() => {
             if (!isTouchRef.current) setOpen(true);
           }}
@@ -263,24 +269,9 @@ export function EmployedTimeProgressBar({
             if (!isTouchRef.current) setOpen(false);
           }}
         >
-          {barContent}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent
-        className="rounded-xl border border-[#EEEEEE] bg-white p-0 shadow-md"
-        style={{ width: 260 }}
-        onMouseEnter={() => {
-          if (!isTouchRef.current) setOpen(true);
-        }}
-        onMouseLeave={() => {
-          if (!isTouchRef.current) setOpen(false);
-        }}
-        side="top"
-        align="center"
-        sideOffset={8}
-      >
-        {tooltipContent}
-      </PopoverContent>
-    </Popover>
+          {tooltipContent}
+        </div>
+      )}
+    </div>
   );
 }
