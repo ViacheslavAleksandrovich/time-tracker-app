@@ -6,7 +6,7 @@ import { TableCell, TableRow } from '@ui/table';
 import { cn } from '@lib/utils';
 
 import { EmployedTimeProgressBar } from '@/modules/dashboard/components/EmployedTimeProgressBar';
-import { ProjectIcon } from '@/modules/dashboard/components/ProjectIcon';
+import { ProjectCellContent } from '@/modules/dashboard/components/team-report-table/ProjectCellContent';
 import { type FlatRow } from '@/modules/dashboard/components/team-report-table/flat-row.types';
 import {
   WORK_FORMAT_LABELS,
@@ -63,30 +63,38 @@ export const TeamReportTableRow = memo(function TeamReportTableRow({
       )}
 
       <TableCell className="sticky left-40 w-41 max-w-41 border-b border-l border-[#E0E1E2] bg-white px-5 py-3 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)]">
-        <div className="flex items-center gap-2" title={r.projectName}>
-          <ProjectIcon avatarUrl={r.projectAvatarUrl} emoji={r.projectEmoji} color={projectColor} />
+        <ProjectCellContent
+          projectName={r.projectName}
+          projectAvatarUrl={r.projectAvatarUrl}
+          projectEmoji={r.projectEmoji}
+          projectColor={projectColor}
+        >
           <span className="truncate">{r.projectName}</span>
-        </div>
+        </ProjectCellContent>
       </TableCell>
 
       {weeks.map(week => (
         <TableCell key={week.index} className="border-b border-l border-[#E0E1E2] px-5 py-3">
-          <div className="flex items-center gap-2">
-            <ProjectIcon
-              avatarUrl={r.projectAvatarUrl}
-              emoji={r.projectEmoji}
-              color={projectColor}
-            />
+          <ProjectCellContent
+            projectName={r.projectName}
+            projectAvatarUrl={r.projectAvatarUrl}
+            projectEmoji={r.projectEmoji}
+            projectColor={projectColor}
+          >
             {formatHours((r[`week_${week.index}`] as number) ?? 0)}
-          </div>
+          </ProjectCellContent>
         </TableCell>
       ))}
 
       <TableCell className="border-b border-l border-[#E0E1E2] px-5 py-3">
-        <div className="flex items-center gap-2">
-          <ProjectIcon avatarUrl={r.projectAvatarUrl} emoji={r.projectEmoji} color={projectColor} />
+        <ProjectCellContent
+          projectName={r.projectName}
+          projectAvatarUrl={r.projectAvatarUrl}
+          projectEmoji={r.projectEmoji}
+          projectColor={projectColor}
+        >
           {formatHours(r.perProjectTotal)}
-        </div>
+        </ProjectCellContent>
       </TableCell>
 
       {isFirst && (
@@ -122,8 +130,12 @@ export const TeamReportTableRow = memo(function TeamReportTableRow({
       )}
 
       <TableCell className="border-b border-l border-[#E0E1E2] px-5 py-3">
-        <div className="flex items-center gap-2">
-          <ProjectIcon avatarUrl={r.projectAvatarUrl} emoji={r.projectEmoji} color={projectColor} />
+        <ProjectCellContent
+          projectName={r.projectName}
+          projectAvatarUrl={r.projectAvatarUrl}
+          projectEmoji={r.projectEmoji}
+          projectColor={projectColor}
+        >
           {r.pm ? (
             <>
               <Avatar size="sm">
@@ -135,7 +147,7 @@ export const TeamReportTableRow = memo(function TeamReportTableRow({
           ) : (
             <span className="text-[#0A0A0A]/40">—</span>
           )}
-        </div>
+        </ProjectCellContent>
       </TableCell>
 
       {isFirst && (
