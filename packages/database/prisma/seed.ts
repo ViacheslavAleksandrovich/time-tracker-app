@@ -339,6 +339,7 @@ async function main() {
           emoji: projectEmojis[i],
           description: faker.lorem.paragraph(),
           status,
+          isBillable: Math.random() > 0.25,
           domain: projectDomains[i],
           startDate,
           endDate,

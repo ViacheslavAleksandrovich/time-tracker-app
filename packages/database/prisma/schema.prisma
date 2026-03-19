@@ -72,6 +72,7 @@ model Project {
   emoji            String?
   description      String?
   status           ProjectStatus
+  isBillable       Boolean       @default(true) @map("is_billable")
   domain           String?
   startDate        DateTime?     @map("start_date")
   endDate          DateTime?     @map("end_date")

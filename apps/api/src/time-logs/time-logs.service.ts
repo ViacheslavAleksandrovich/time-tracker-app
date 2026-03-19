@@ -342,6 +342,7 @@ export class TimeLogsService {
               name: true,
               emoji: true,
               avatarUrl: true,
+              isBillable: true,
               projectManager: {
                 select: {
                   id: true,
@@ -428,6 +429,7 @@ export class TimeLogsService {
               projectName: projectInfo.name,
               projectEmoji: projectInfo.emoji,
               projectAvatarUrl: projectInfo.avatarUrl,
+              isBillable: projectInfo.isBillable,
               weekHours,
               perProjectTotal,
               pm: projectInfo.projectManager
@@ -446,6 +448,14 @@ export class TimeLogsService {
         const totalHours = projects.reduce((sum, p) => sum + (p?.perProjectTotal ?? 0), 0);
         const roundedTotalHours = Math.round(totalHours);
         const ptoHours = ptoByUser.get(user.id) ?? 0;
+        const billableHours = projects.reduce(
+          (sum, p) => sum + (p?.isBillable ? (p?.perProjectTotal ?? 0) : 0),
+          0
+        );
+        const nonBillableHours = projects.reduce(
+          (sum, p) => sum + (!p?.isBillable ? (p?.perProjectTotal ?? 0) : 0),
+          0
+        );
         const employedTimePercent =
           totalMonthWorkingHours > 0
             ? Math.round((roundedTotalHours / totalMonthWorkingHours) * 100)
@@ -468,6 +478,8 @@ export class TimeLogsService {
           totalHours: roundedTotalHours,
           ptoHours,
           employedTimePercent,
+          billableHours: Math.round(billableHours * 10) / 10,
+          nonBillableHours: Math.round(nonBillableHours * 10) / 10,
           projects,
         };
       })
