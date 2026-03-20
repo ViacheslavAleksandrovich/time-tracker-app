@@ -9,6 +9,7 @@ import {
   UserStatus,
   UserWorkFormat,
 } from '@prisma/client';
+import { eachDayOfInterval, endOfMonth, isWeekend, startOfMonth, subMonths } from 'date-fns';
 
 const prisma = new PrismaClient();
 
@@ -67,6 +68,8 @@ async function main() {
 
   // Clean existing data
   await prisma.$transaction([
+    prisma.ptoLog.deleteMany(),
+    prisma.timeLog.deleteMany(),
     prisma.userProject.deleteMany(),
     prisma.userTechnology.deleteMany(),
     prisma.project.deleteMany(),
@@ -336,6 +339,7 @@ async function main() {
           emoji: projectEmojis[i],
           description: faker.lorem.paragraph(),
           status,
+          isBillable: Math.random() > 0.25,
           domain: projectDomains[i],
           startDate,
           endDate,
@@ -488,6 +492,98 @@ async function main() {
   console.log(`   - Users on bench: ${allUsers.length - assignedUserIds.size}`);
   console.log(`   - User-Technology relations: ${userTechnologiesToCreate.length}`);
   console.log(`   - Project-Technology relations: ${totalProjectTech}`);
+
+  const SEED_MONTHS = [subMonths(new Date(), 1), new Date()];
+  const MAX_DAILY_HOURS = 8;
+  const PTO_RATE = 0.15;
+
+  const allTimeLogsToCreate: {
+    userId: string;
+    projectId: string;
+    date: Date;
+    hours: number;
+    description: string;
+  }[] = [];
+
+  const allAssignments = await prisma.userProject.findMany({
+    select: { userId: true, projectId: true },
+  });
+
+  const userProjectMap = new Map<string, string[]>();
+  for (const a of allAssignments) {
+    if (!userProjectMap.has(a.userId)) userProjectMap.set(a.userId, []);
+    userProjectMap.get(a.userId)!.push(a.projectId);
+  }
+
+  for (const seedMonth of SEED_MONTHS) {
+    const monthStart = startOfMonth(seedMonth);
+    const monthEnd = endOfMonth(seedMonth);
+    const workingDays = eachDayOfInterval({ start: monthStart, end: monthEnd }).filter(
+      d => !isWeekend(d)
+    );
+
+    for (const [userId, projectIds] of userProjectMap.entries()) {
+      for (const day of workingDays) {
+        if (Math.random() > 0.8) continue;
+
+        const activeProjects = projectIds.filter(() => Math.random() > 0.4);
+        if (activeProjects.length === 0) continue;
+
+        const hoursPerProject = parseFloat((MAX_DAILY_HOURS / activeProjects.length).toFixed(2));
+
+        for (const projectId of activeProjects) {
+          const hours = parseFloat(
+            Math.max(0.5, hoursPerProject + (Math.random() * 2 - 1)).toFixed(2)
+          );
+
+          allTimeLogsToCreate.push({
+            userId,
+            projectId,
+            date: day,
+            hours,
+            description: faker.lorem.sentence(),
+          });
+        }
+      }
+    }
+  }
+
+  const BATCH_SIZE = 500;
+  for (let i = 0; i < allTimeLogsToCreate.length; i += BATCH_SIZE) {
+    const batch = allTimeLogsToCreate.slice(i, i + BATCH_SIZE);
+    await prisma.timeLog.createMany({ data: batch });
+  }
+
+  console.log(
+    `✅ Created ${allTimeLogsToCreate.length} time logs across ${SEED_MONTHS.length} months`
+  );
+
+  const ptoLogsToCreate: { userId: string; date: Date; hours: number }[] = [];
+
+  for (const seedMonth of SEED_MONTHS) {
+    const monthStart = startOfMonth(seedMonth);
+    const monthEnd = endOfMonth(seedMonth);
+    const workingDays = eachDayOfInterval({ start: monthStart, end: monthEnd }).filter(
+      d => !isWeekend(d)
+    );
+
+    const usersWithPto = allUsers.filter(() => Math.random() < PTO_RATE);
+
+    for (const user of usersWithPto) {
+      const ptoDaysCount = getRandomInt(1, 3);
+      const shuffledDays = fisherYatesShuffle(workingDays).slice(0, ptoDaysCount);
+
+      for (const day of shuffledDays) {
+        ptoLogsToCreate.push({ userId: user.id, date: day, hours: 8 });
+      }
+    }
+  }
+
+  if (ptoLogsToCreate.length > 0) {
+    await prisma.ptoLog.createMany({ data: ptoLogsToCreate });
+  }
+
+  console.log(`✅ Created ${ptoLogsToCreate.length} PTO log entries`);
 }
 
 main()

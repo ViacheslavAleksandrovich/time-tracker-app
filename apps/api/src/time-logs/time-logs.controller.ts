@@ -21,6 +21,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { BulkSaveTimeLogsDto } from './dto/bulk-save-time-logs.dto';
 import { CreateTimeLogDto } from './dto/create-time-log.dto';
+import { GetTeamReportQueryDto } from './dto/get-team-report-query.dto';
 import { GetTimeLogsQueryDto } from './dto/get-time-logs-query.dto';
 import { UpdateTimeLogDto } from './dto/update-time-log.dto';
 import { TimeLogsService } from './time-logs.service';
@@ -73,6 +74,17 @@ export class TimeLogsController {
     this.logger.log(`[GET /time-logs/manager/report] for user ${userId}`);
 
     const report = await this.timeLogsService.getManagerReport(userId, from, to);
+
+    return { success: true, data: report };
+  }
+
+  @Get('manager/team-report')
+  @Roles(UserRole.MANAGER, UserRole.ADMIN)
+  @UseGuards(RolesGuard)
+  async getTeamReport(@Query() query: GetTeamReportQueryDto) {
+    this.logger.log(`[GET /time-logs/manager/team-report] year=${query.year} month=${query.month}`);
+
+    const report = await this.timeLogsService.getTeamReport(query);
 
     return { success: true, data: report };
   }

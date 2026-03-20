@@ -53,6 +53,7 @@ model User {
   managedProjects Project[]        @relation("ProjectManager")
   technologies    UserTechnology[]
   timeLogs        TimeLog[]
+  ptoLogs         PtoLog[]
 
   @@map("user")
 }
@@ -71,6 +72,7 @@ model Project {
   emoji            String?
   description      String?
   status           ProjectStatus
+  isBillable       Boolean       @default(true) @map("is_billable")
   domain           String?
   startDate        DateTime?     @map("start_date")
   endDate          DateTime?     @map("end_date")
@@ -172,4 +174,19 @@ model TimeLog {
 
   @@index([userId, date])
   @@map("time_log")
+}
+
+model PtoLog {
+  id     String   @id @default(uuid())
+  userId String   @map("user_id")
+  date   DateTime @db.Date
+  hours  Decimal  @db.Decimal(4, 2)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+  @@map("pto_log")
 }
