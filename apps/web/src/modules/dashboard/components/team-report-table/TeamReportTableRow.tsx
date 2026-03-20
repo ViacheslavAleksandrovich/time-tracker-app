@@ -13,6 +13,7 @@ import {
   formatHours,
 } from '@/modules/dashboard/constants/team-report.constants';
 import type { WeekInfo } from '@/modules/dashboard/types/team-report.types';
+import { computeEmployedTime } from '@/modules/dashboard/utils/employed-time';
 import { getProjectColor } from '@/modules/dashboard/utils/project-colors';
 import { getInitials } from '@/shared/utils/format';
 
@@ -102,7 +103,16 @@ export const TeamReportTableRow = memo(function TeamReportTableRow({
           rowSpan={rowSpan}
           className="border-b border-l border-[#E0E1E2] px-5 py-3 align-middle"
         >
-          <span>{formatHours(r.totalHours)}</span>
+          <span>
+            {formatHours(
+              computeEmployedTime(
+                r.totalHours,
+                r.billableHours,
+                r.nonBillableHours,
+                totalMonthWorkingHours
+              ).totalDisplayHours
+            )}
+          </span>
         </TableCell>
       )}
 

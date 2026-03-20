@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 
 import { cn } from '@lib/utils';
 
+import { computeEmployedTime } from '@/modules/dashboard/utils/employed-time';
+
 const BILLABLE_COLOR = '#4B8A67';
 const NON_BILLABLE_COLOR = '#1F1F1F';
 const UNTRACKED_COLOR = '#D2D2D2';
@@ -161,7 +163,6 @@ export function EmployedTimeProgressBar({
   const isTouchRef = useRef(false);
 
   const percent = totalMonthWorkingHours > 0 ? (totalHours / totalMonthWorkingHours) * 100 : 0;
-  const isOver = percent > 100;
 
   const TOOLTIP_WIDTH = 260;
 
@@ -180,28 +181,24 @@ export function EmployedTimeProgressBar({
 
   const segments = buildSegments(percent, billableHours, nonBillableHours, totalMonthWorkingHours);
 
-  const totalTrackedHours = billableHours + nonBillableHours;
-  const billablePercentRounded = Math.round(
-    totalMonthWorkingHours > 0 ? (billableHours / totalMonthWorkingHours) * 100 : 0
+  const untrackedHoursRaw = Math.max(
+    0,
+    totalMonthWorkingHours - (billableHours + nonBillableHours)
   );
-  const nonBillablePercentRounded = Math.round(
-    totalMonthWorkingHours > 0 ? (nonBillableHours / totalMonthWorkingHours) * 100 : 0
-  );
-  const untrackedHoursRaw = Math.max(0, totalMonthWorkingHours - totalTrackedHours);
-  const untrackedPercentRounded = Math.round(
-    totalMonthWorkingHours > 0 ? (untrackedHoursRaw / totalMonthWorkingHours) * 100 : 100
-  );
-  const overtimeHoursRaw = isOver ? Math.max(0, totalTrackedHours - totalMonthWorkingHours) : 0;
-  const overtimePercentRounded = isOver
-    ? Math.round((overtimeHoursRaw / totalMonthWorkingHours) * 100)
-    : 0;
-  const percentRounded = Math.round(percent);
 
-  const billableDisplayHours = (billablePercentRounded / 100) * totalMonthWorkingHours;
-  const nonBillableDisplayHours = (nonBillablePercentRounded / 100) * totalMonthWorkingHours;
-  const untrackedDisplayHours = (untrackedPercentRounded / 100) * totalMonthWorkingHours;
-  const overtimeDisplayHours = (overtimePercentRounded / 100) * totalMonthWorkingHours;
-  const totalDisplayHours = (percentRounded / 100) * totalMonthWorkingHours;
+  const {
+    totalPercentRounded,
+    totalDisplayHours,
+    billablePercentRounded,
+    billableDisplayHours,
+    nonBillablePercentRounded,
+    nonBillableDisplayHours,
+    untrackedPercentRounded,
+    untrackedDisplayHours,
+    overtimePercentRounded,
+    overtimeDisplayHours,
+    isOver,
+  } = computeEmployedTime(totalHours, billableHours, nonBillableHours, totalMonthWorkingHours);
 
   const tooltipContent = (
     <div
@@ -242,7 +239,7 @@ export function EmployedTimeProgressBar({
         <div className="w-full border-t border-dashed border-[#D2D2D2]" />
         <TooltipRow
           label={TOTAL_LABEL}
-          percent={percentRounded}
+          percent={totalPercentRounded}
           hours={totalDisplayHours}
           isBold={true}
         />
@@ -258,7 +255,7 @@ export function EmployedTimeProgressBar({
           isOver ? 'text-[#D95B5B]' : 'text-[#1F1F1F]'
         )}
       >
-        {percentRounded}%
+        {totalPercentRounded}%
       </span>
       <div
         className="relative flex h-2 flex-1 items-stretch gap-0.5"
