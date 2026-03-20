@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { cn } from '@lib/utils';
 
@@ -155,8 +156,25 @@ export function EmployedTimeProgressBar({
   totalMonthWorkingHours,
 }: EmployedTimeProgressBarProps) {
   const [open, setOpen] = useState(false);
+  const [tooltipStyle, setTooltipStyle] = useState<React.CSSProperties>({});
+  const anchorRef = useRef<HTMLDivElement>(null);
   const isTouchRef = useRef(false);
   const isOver = percent > 100;
+
+  const TOOLTIP_WIDTH = 260;
+
+  function computeTooltipPosition() {
+    if (!anchorRef.current) return;
+    const rect = anchorRef.current.getBoundingClientRect();
+    const scrollY = window.scrollY;
+    const scrollX = window.scrollX;
+    let left = rect.left + scrollX + rect.width / 2 - TOOLTIP_WIDTH / 2;
+    const minLeft = 8;
+    const maxLeft = window.innerWidth - TOOLTIP_WIDTH - 8;
+    left = Math.max(minLeft, Math.min(left, maxLeft));
+    const top = rect.top + scrollY - 8;
+    setTooltipStyle({ position: 'absolute', top, left, width: TOOLTIP_WIDTH, zIndex: 9999 });
+  }
 
   const segments = buildSegments(percent, billableHours, nonBillableHours, totalMonthWorkingHours);
 
@@ -176,7 +194,10 @@ export function EmployedTimeProgressBar({
   const totalDisplayHours = totalTrackedHours;
 
   const tooltipContent = (
-    <div className="flex flex-col items-center gap-[8px] p-[12px_16px]" style={{ width: 260 }}>
+    <div
+      className="flex flex-col items-center gap-[8px] p-[12px_16px]"
+      style={{ width: TOOLTIP_WIDTH }}
+    >
       <div className="flex w-full flex-col items-start gap-[12px]">
         <div className="flex w-full flex-col items-start gap-[8px]">
           <TooltipRow
@@ -245,6 +266,7 @@ export function EmployedTimeProgressBar({
 
   return (
     <div
+      ref={anchorRef}
       className="relative flex w-full cursor-pointer items-center gap-2"
       onTouchStart={() => {
         isTouchRef.current = true;
@@ -253,7 +275,10 @@ export function EmployedTimeProgressBar({
         if (isTouchRef.current) setOpen(prev => !prev);
       }}
       onMouseEnter={() => {
-        if (!isTouchRef.current) setOpen(true);
+        if (!isTouchRef.current) {
+          computeTooltipPosition();
+          setOpen(true);
+        }
       }}
       onMouseLeave={() => {
         if (!isTouchRef.current) setOpen(false);
@@ -261,20 +286,22 @@ export function EmployedTimeProgressBar({
     >
       {barContent}
 
-      {open && (
-        <div
-          className="absolute bottom-full left-1/2 z-50 mb-2 -translate-x-1/2 rounded-xl border border-[#EEEEEE] bg-white shadow-md"
-          style={{ width: 260 }}
-          onMouseEnter={() => {
-            if (!isTouchRef.current) setOpen(true);
-          }}
-          onMouseLeave={() => {
-            if (!isTouchRef.current) setOpen(false);
-          }}
-        >
-          {tooltipContent}
-        </div>
-      )}
+      {open &&
+        createPortal(
+          <div
+            className="-translate-y-full rounded-xl border border-[#EEEEEE] bg-white shadow-md"
+            style={tooltipStyle}
+            onMouseEnter={() => {
+              if (!isTouchRef.current) setOpen(true);
+            }}
+            onMouseLeave={() => {
+              if (!isTouchRef.current) setOpen(false);
+            }}
+          >
+            {tooltipContent}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
