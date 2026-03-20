@@ -39,7 +39,7 @@ export function flattenRows(
   const rows: FlatRow[] = [];
   for (const emp of employees) {
     const employedTimePercent =
-      totalMonthWorkingHours > 0 ? Math.round((emp.totalHours / totalMonthWorkingHours) * 100) : 0;
+      totalMonthWorkingHours > 0 ? (emp.totalHours / totalMonthWorkingHours) * 100 : 0;
     for (let pi = 0; pi < emp.projects.length; pi++) {
       const proj = emp.projects[pi];
       const weekFields: Record<string, number> = {};

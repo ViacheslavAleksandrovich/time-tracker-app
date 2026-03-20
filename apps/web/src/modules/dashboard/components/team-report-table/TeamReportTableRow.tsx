@@ -112,7 +112,7 @@ export const TeamReportTableRow = memo(function TeamReportTableRow({
           className="min-w-40 border-b border-l border-[#E0E1E2] px-5 py-3 align-middle"
         >
           <EmployedTimeProgressBar
-            percent={r.employedTimePercent}
+            totalHours={r.totalHours}
             billableHours={r.billableHours}
             nonBillableHours={r.nonBillableHours}
             totalMonthWorkingHours={totalMonthWorkingHours}

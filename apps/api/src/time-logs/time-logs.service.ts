@@ -445,18 +445,16 @@ export class TimeLogsService {
 
         if (projects.length === 0) return null;
 
-        const ptoHours = Math.round((ptoByUser.get(user.id) ?? 0) * 100) / 100;
-        const billableHours =
-          Math.round(
-            projects.reduce((sum, p) => sum + (p?.isBillable ? (p?.perProjectTotal ?? 0) : 0), 0) *
-              100
-          ) / 100;
-        const nonBillableHours =
-          Math.round(
-            projects.reduce((sum, p) => sum + (!p?.isBillable ? (p?.perProjectTotal ?? 0) : 0), 0) *
-              100
-          ) / 100;
-        const totalHours = Math.round((billableHours + nonBillableHours) * 100) / 100;
+        const ptoHours = ptoByUser.get(user.id) ?? 0;
+        const billableHours = projects.reduce(
+          (sum, p) => sum + (p?.isBillable ? (p?.perProjectTotal ?? 0) : 0),
+          0
+        );
+        const nonBillableHours = projects.reduce(
+          (sum, p) => sum + (!p?.isBillable ? (p?.perProjectTotal ?? 0) : 0),
+          0
+        );
+        const totalHours = billableHours + nonBillableHours;
 
         if (searchLower) {
           const nameMatch = user.realName?.toLowerCase().includes(searchLower);

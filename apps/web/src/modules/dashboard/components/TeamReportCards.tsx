@@ -72,11 +72,7 @@ function EmployeeCard({ employee, weeks, totalMonthWorkingHours }: EmployeeCardP
         <div className="flex flex-col items-center gap-1 px-2 py-3">
           <span className="text-[11px] text-[#0A0A0A]/50">Employed</span>
           <EmployedTimeProgressBar
-            percent={
-              totalMonthWorkingHours > 0
-                ? Math.round((employee.totalHours / totalMonthWorkingHours) * 100)
-                : 0
-            }
+            totalHours={employee.totalHours}
             billableHours={employee.billableHours}
             nonBillableHours={employee.nonBillableHours}
             totalMonthWorkingHours={totalMonthWorkingHours}
