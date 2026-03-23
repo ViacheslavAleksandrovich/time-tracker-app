@@ -15,6 +15,7 @@ import { useManagerTeamReport } from '@/modules/dashboard/hooks/useManagerTeamRe
 import {
   DEFAULT_TEAM_REPORT_FILTERS,
   type TeamReportFilters,
+  isRangeFilterActive,
 } from '@/modules/dashboard/types/team-report.types';
 import { EmptyState } from '@/shared/components/empty-state';
 import { ErrorState } from '@/shared/components/error-state';
@@ -26,6 +27,12 @@ const PAGE_SUBTITLE =
 const EMPTY_MESSAGE = 'No time logs found for this period.';
 const EMPTY_FILTERS_MESSAGE = 'No data for the selected filters.';
 const ERROR_MESSAGE = 'Failed to load time tracking data. Please try again.';
+
+function inRange(value: number, min: number | null, max: number | null): boolean {
+  if (min !== null && value < min) return false;
+  if (max !== null && value > max) return false;
+  return true;
+}
 
 export function ManagerTimeTrackingPage() {
   const [search, setSearch] = useState('');
@@ -69,28 +76,72 @@ export function ManagerTimeTrackingPage() {
     [filters.selectedFormats]
   );
 
-  const employees = useMemo(
-    () =>
-      allEmployees
-        .filter(e => {
-          if (selectedEmployeeSet.size > 0 && !selectedEmployeeSet.has(e.userId)) return false;
-          if (selectedFormatSet.size > 0 && !selectedFormatSet.has(e.workFormat)) return false;
-          return true;
-        })
-        .map(e => {
-          if (selectedProjectSet.size === 0 && selectedPmSet.size === 0) return e;
-          const filteredProjects = e.projects.filter(proj => {
+  const employees = useMemo(() => {
+    const totalMonthHours = totalMonthWorkingHours;
+
+    const hasWeekRanges = Object.keys(filters.weekRanges).length > 0;
+    const hasProjectOrPmFilter = selectedProjectSet.size > 0 || selectedPmSet.size > 0;
+
+    return allEmployees
+      .filter(e => {
+        if (selectedEmployeeSet.size > 0 && !selectedEmployeeSet.has(e.userId)) return false;
+        if (selectedFormatSet.size > 0 && !selectedFormatSet.has(e.workFormat)) return false;
+
+        if (isRangeFilterActive(filters.totalRange)) {
+          if (!inRange(e.totalHours, filters.totalRange.min, filters.totalRange.max)) return false;
+        }
+        if (isRangeFilterActive(filters.employedTimeRange)) {
+          const pct = totalMonthHours > 0 ? Math.round((e.totalHours / totalMonthHours) * 100) : 0;
+          if (!inRange(pct, filters.employedTimeRange.min, filters.employedTimeRange.max))
+            return false;
+        }
+        if (isRangeFilterActive(filters.ptoHoursRange)) {
+          if (!inRange(e.ptoHours, filters.ptoHoursRange.min, filters.ptoHoursRange.max))
+            return false;
+        }
+
+        return true;
+      })
+      .map(e => {
+        let projects = e.projects;
+
+        if (hasProjectOrPmFilter) {
+          projects = projects.filter(proj => {
             if (selectedProjectSet.size > 0 && !selectedProjectSet.has(proj.projectId))
               return false;
             if (selectedPmSet.size > 0 && (!proj.pm || !selectedPmSet.has(proj.pm.id)))
               return false;
             return true;
           });
-          return { ...e, projects: filteredProjects };
-        })
-        .filter(e => e.projects.length > 0),
-    [allEmployees, selectedEmployeeSet, selectedProjectSet, selectedPmSet, selectedFormatSet]
-  );
+        }
+
+        if (hasWeekRanges) {
+          projects = projects.filter(proj => {
+            for (const [weekIndexStr, weekRange] of Object.entries(filters.weekRanges)) {
+              if (!isRangeFilterActive(weekRange)) continue;
+              const weekIndex = parseInt(weekIndexStr, 10);
+              const projectWeekHours = proj.weekHours[weekIndex] ?? 0;
+              if (!inRange(projectWeekHours, weekRange.min, weekRange.max)) return false;
+            }
+            return true;
+          });
+        }
+
+        return { ...e, projects };
+      })
+      .filter(e => e.projects.length > 0);
+  }, [
+    allEmployees,
+    selectedEmployeeSet,
+    selectedProjectSet,
+    selectedPmSet,
+    selectedFormatSet,
+    filters.totalRange,
+    filters.employedTimeRange,
+    filters.ptoHoursRange,
+    filters.weekRanges,
+    totalMonthWorkingHours,
+  ]);
 
   function handleFiltersChange(next: TeamReportFilters) {
     startFilterTransition(() => setFilters(next));
@@ -112,6 +163,10 @@ export function ManagerTimeTrackingPage() {
     filters.selectedProjectIds.length > 0 ||
     filters.selectedPmIds.length > 0 ||
     filters.selectedFormats.length > 0 ||
+    isRangeFilterActive(filters.totalRange) ||
+    isRangeFilterActive(filters.employedTimeRange) ||
+    isRangeFilterActive(filters.ptoHoursRange) ||
+    Object.values(filters.weekRanges).some(isRangeFilterActive) ||
     search.trim().length > 0;
 
   return (

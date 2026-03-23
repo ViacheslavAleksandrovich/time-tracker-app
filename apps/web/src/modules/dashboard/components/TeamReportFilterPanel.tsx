@@ -8,10 +8,16 @@ import { Popover, PopoverContent, PopoverTrigger } from '@ui/popover';
 import { cn } from '@lib/utils';
 
 import { COLUMN_ICON } from '@/modules/dashboard/components/team-report-table/header-icons';
-import type { EmployeeRow, WeekInfo } from '@/modules/dashboard/types/team-report.types';
+import type {
+  EmployeeRow,
+  RangeFilter,
+  WeekInfo,
+} from '@/modules/dashboard/types/team-report.types';
 import {
+  DEFAULT_RANGE_FILTER,
   DEFAULT_TEAM_REPORT_FILTERS,
   type TeamReportFilters,
+  isRangeFilterActive,
 } from '@/modules/dashboard/types/team-report.types';
 import { getProjectColor } from '@/modules/dashboard/utils/project-colors';
 import { useDebounce } from '@/shared/hooks/useDebounce';
@@ -49,7 +55,8 @@ const STATIC_COLUMNS_AFTER_WEEKS: StaticColumn[] = [
   'format',
 ];
 
-const FILTERABLE_COLS = new Set<StaticColumn>(['employee', 'projects', 'pm', 'format']);
+const LIST_FILTERABLE_COLS = new Set<StaticColumn>(['employee', 'projects', 'pm']);
+const RANGE_FILTERABLE_COLS = new Set<StaticColumn>(['total', 'employedTime', 'ptoHours']);
 
 const STATIC_COLUMN_ICONS: Record<StaticColumn, React.ReactNode> = {
   employee: COLUMN_ICON.employee,
@@ -82,6 +89,45 @@ function isWeekColumn(col: FilterableColumn): col is WeekColumn {
   return (col as string).startsWith('week_');
 }
 
+function isRangeColumn(col: FilterableColumn): boolean {
+  return isWeekColumn(col) || RANGE_FILTERABLE_COLS.has(col as StaticColumn);
+}
+
+function getWeekIndexFromCol(col: WeekColumn): number {
+  return parseInt(col.replace('week_', ''), 10);
+}
+
+function getRangeForColumn(filters: TeamReportFilters, col: FilterableColumn): RangeFilter {
+  if (isWeekColumn(col)) {
+    return filters.weekRanges[getWeekIndexFromCol(col)] ?? DEFAULT_RANGE_FILTER;
+  }
+  if (col === 'total') return filters.totalRange;
+  if (col === 'employedTime') return filters.employedTimeRange;
+  if (col === 'ptoHours') return filters.ptoHoursRange;
+  return DEFAULT_RANGE_FILTER;
+}
+
+function setRangeForColumn(
+  filters: TeamReportFilters,
+  col: FilterableColumn,
+  range: RangeFilter
+): TeamReportFilters {
+  if (isWeekColumn(col)) {
+    const weekIndex = getWeekIndexFromCol(col);
+    const next = { ...filters.weekRanges };
+    if (!isRangeFilterActive(range)) {
+      delete next[weekIndex];
+    } else {
+      next[weekIndex] = range;
+    }
+    return { ...filters, weekRanges: next };
+  }
+  if (col === 'total') return { ...filters, totalRange: range };
+  if (col === 'employedTime') return { ...filters, employedTimeRange: range };
+  if (col === 'ptoHours') return { ...filters, ptoHoursRange: range };
+  return filters;
+}
+
 export {
   DEFAULT_TEAM_REPORT_FILTERS,
   type TeamReportFilters,
@@ -95,18 +141,18 @@ interface FilterProject {
   color: string;
 }
 
-type FilterKey = keyof Pick<
+type ListFilterKey = keyof Pick<
   TeamReportFilters,
   'selectedEmployeeIds' | 'selectedProjectIds' | 'selectedPmIds' | 'selectedFormats'
 >;
 
 interface ChipConfig {
-  key: FilterKey;
+  key: ListFilterKey;
   label: string;
   icon: React.ReactNode;
 }
 
-const CHIP_CONFIGS: ChipConfig[] = [
+const LIST_CHIP_CONFIGS: ChipConfig[] = [
   { key: 'selectedEmployeeIds', label: 'Employee', icon: COLUMN_ICON.employee },
   { key: 'selectedProjectIds', label: 'Projects', icon: COLUMN_ICON.projects },
   { key: 'selectedPmIds', label: 'PM', icon: COLUMN_ICON.pm },
@@ -143,13 +189,54 @@ export function TeamReportFilterPanel({
     onSearchChange(debouncedSearch);
   }, [debouncedSearch, onSearchChange]);
 
-  const activeFilterCount =
+  const listFilterCount =
     filters.selectedEmployeeIds.length +
     filters.selectedProjectIds.length +
     filters.selectedPmIds.length +
     filters.selectedFormats.length;
 
-  const activeChips = CHIP_CONFIGS.filter(c => filters[c.key].length > 0);
+  const activeWeekRangeCount = Object.values(filters.weekRanges).filter(isRangeFilterActive).length;
+  const activeRangeCount =
+    activeWeekRangeCount +
+    (isRangeFilterActive(filters.totalRange) ? 1 : 0) +
+    (isRangeFilterActive(filters.employedTimeRange) ? 1 : 0) +
+    (isRangeFilterActive(filters.ptoHoursRange) ? 1 : 0);
+
+  const activeFilterCount = listFilterCount + activeRangeCount;
+
+  const activeListChips = LIST_CHIP_CONFIGS.filter(c => filters[c.key].length > 0);
+
+  const activeRangeChips = useMemo(() => {
+    const chips: { colKey: string; label: string; icon: React.ReactNode }[] = [];
+    if (isRangeFilterActive(filters.totalRange)) {
+      chips.push({ colKey: 'total', label: 'Total', icon: COLUMN_ICON.total });
+    }
+    if (isRangeFilterActive(filters.employedTimeRange)) {
+      chips.push({
+        colKey: 'employedTime',
+        label: 'Employed Time %',
+        icon: COLUMN_ICON.employedTime,
+      });
+    }
+    if (isRangeFilterActive(filters.ptoHoursRange)) {
+      chips.push({ colKey: 'ptoHours', label: 'PTO Hours', icon: COLUMN_ICON.ptoHours });
+    }
+    for (const [weekIndexStr, range] of Object.entries(filters.weekRanges)) {
+      if (!isRangeFilterActive(range)) continue;
+      const weekIndex = parseInt(weekIndexStr, 10);
+      const weekInfo = weeks.find(w => w.index === weekIndex);
+      chips.push({
+        colKey: `week_${weekIndex}`,
+        label: weekInfo ? `Week ${weekInfo.index}` : `Week ${weekIndex}`,
+        icon: (
+          <span className="flex size-4 shrink-0 items-center justify-center">
+            <span className="size-1.5 rounded-full bg-[#F97316]" />
+          </span>
+        ),
+      });
+    }
+    return chips;
+  }, [filters, weeks]);
 
   const allProjects = useMemo(() => {
     const map = new Map<string, FilterProject>();
@@ -194,7 +281,7 @@ export function TeamReportFilterPanel({
     [filters.selectedFormats]
   );
 
-  function toggle(key: FilterKey, id: string) {
+  function toggleList(key: ListFilterKey, id: string) {
     const current = filters[key];
     const set = new Set(current);
     if (set.has(id)) {
@@ -205,8 +292,13 @@ export function TeamReportFilterPanel({
     onFiltersChange({ ...filters, [key]: Array.from(set) });
   }
 
-  function clearChip(key: FilterKey) {
+  function clearListChip(key: ListFilterKey) {
     onFiltersChange({ ...filters, [key]: [] });
+  }
+
+  function clearRangeChip(colKey: string) {
+    const col = colKey as FilterableColumn;
+    onFiltersChange(setRangeForColumn(filters, col, DEFAULT_RANGE_FILTER));
   }
 
   function clearAllFilters() {
@@ -216,6 +308,12 @@ export function TeamReportFilterPanel({
   function handleColumnClick(col: FilterableColumn) {
     setActiveColumn(col);
     setRightSearch('');
+  }
+
+  function handleRangeChange(boundary: 'min' | 'max', value: number | null) {
+    const current = getRangeForColumn(filters, activeColumn);
+    const next: RangeFilter = { ...current, [boundary]: value };
+    onFiltersChange(setRangeForColumn(filters, activeColumn, next));
   }
 
   const searchLower = rightSearch.toLowerCase();
@@ -234,6 +332,33 @@ export function TeamReportFilterPanel({
   );
 
   const allColumns = useMemo(() => buildColumnList(weeks), [weeks]);
+
+  const activeRange = getRangeForColumn(filters, activeColumn);
+
+  const rangeOptions = useMemo(() => {
+    const valuesSet = new Set<number>();
+
+    for (const emp of employees) {
+      if (activeColumn === 'total') {
+        valuesSet.add(Math.round(emp.totalHours));
+      } else if (activeColumn === 'ptoHours') {
+        valuesSet.add(Math.round(emp.ptoHours));
+      } else if (activeColumn === 'employedTime') {
+        const totalMonthHours = weeks.reduce((s, w) => s + w.workingHours, 0);
+        const pct = totalMonthHours > 0 ? Math.round((emp.totalHours / totalMonthHours) * 100) : 0;
+        valuesSet.add(pct);
+      } else if (isWeekColumn(activeColumn)) {
+        const weekIndex = getWeekIndexFromCol(activeColumn);
+        for (const proj of emp.projects) {
+          valuesSet.add(Math.round(proj.weekHours[weekIndex] ?? 0));
+        }
+      }
+    }
+
+    return Array.from(valuesSet).sort((a, b) => a - b);
+  }, [employees, activeColumn, weeks]);
+
+  const hasAnyChip = activeListChips.length > 0 || activeRangeChips.length > 0;
 
   return (
     <div className="flex flex-col gap-2">
@@ -266,7 +391,10 @@ export function TeamReportFilterPanel({
                 {allColumns.map(col => {
                   const isWeek = isWeekColumn(col);
                   const isActive = activeColumn === col;
-                  const hasFilter = !isWeek && FILTERABLE_COLS.has(col as StaticColumn);
+                  const hasListFilter = !isWeek && LIST_FILTERABLE_COLS.has(col as StaticColumn);
+                  const hasRangeFilter = isRangeColumn(col);
+                  const rangeActive =
+                    isRangeColumn(col) && isRangeFilterActive(getRangeForColumn(filters, col));
 
                   return (
                     <button
@@ -279,13 +407,21 @@ export function TeamReportFilterPanel({
                     >
                       {isWeek ? (
                         <span className="flex size-4 shrink-0 items-center justify-center">
-                          <span className="size-1.5 rounded-full bg-[#F97316]" />
+                          <span
+                            className={cn(
+                              'size-1.5 rounded-full',
+                              rangeActive ? 'bg-[#1F1F1F]' : 'bg-[#F97316]'
+                            )}
+                          />
                         </span>
                       ) : (
                         STATIC_COLUMN_ICONS[col as StaticColumn]
                       )}
                       <span className="flex-1 truncate">{getColumnLabel(col, weeks)}</span>
-                      {hasFilter && isActive && (
+                      {rangeActive && (
+                        <span className="size-1.5 shrink-0 rounded-full bg-[#1F1F1F]" />
+                      )}
+                      {(hasListFilter || hasRangeFilter || col === 'format') && isActive && (
                         <svg
                           width="16"
                           height="16"
@@ -314,7 +450,7 @@ export function TeamReportFilterPanel({
                     {filteredEmployees.map(emp => (
                       <button
                         key={emp.userId}
-                        onClick={() => toggle('selectedEmployeeIds', emp.userId)}
+                        onClick={() => toggleList('selectedEmployeeIds', emp.userId)}
                         className={cn(
                           'font-onest flex h-[34px] w-full items-center gap-2 rounded-[6px] px-3 py-2 text-left text-[14px] leading-[18px] font-medium text-[#686868] transition-colors hover:bg-[#F7F7F7]',
                           selectedEmployeeSet.has(emp.userId) && 'bg-[#F7F7F7]'
@@ -341,7 +477,7 @@ export function TeamReportFilterPanel({
                     {filteredProjects.map(proj => (
                       <button
                         key={proj.id}
-                        onClick={() => toggle('selectedProjectIds', proj.id)}
+                        onClick={() => toggleList('selectedProjectIds', proj.id)}
                         className={cn(
                           'font-onest flex h-[34px] w-full items-center gap-2 rounded-[6px] px-3 py-2 text-left text-[14px] leading-[18px] font-medium text-[#686868] transition-colors hover:bg-[#F7F7F7]',
                           selectedProjectSet.has(proj.id) && 'bg-[#F7F7F7]'
@@ -367,7 +503,7 @@ export function TeamReportFilterPanel({
                     {filteredPms.map(pm => (
                       <button
                         key={pm.id}
-                        onClick={() => toggle('selectedPmIds', pm.id)}
+                        onClick={() => toggleList('selectedPmIds', pm.id)}
                         className={cn(
                           'font-onest flex h-[34px] w-full items-center gap-2 rounded-[6px] px-3 py-2 text-left text-[14px] leading-[18px] font-medium text-[#686868] transition-colors hover:bg-[#F7F7F7]',
                           selectedPmSet.has(pm.id) && 'bg-[#F7F7F7]'
@@ -394,7 +530,7 @@ export function TeamReportFilterPanel({
                     {WORK_FORMAT_OPTIONS.map(opt => (
                       <button
                         key={opt.value}
-                        onClick={() => toggle('selectedFormats', opt.value)}
+                        onClick={() => toggleList('selectedFormats', opt.value)}
                         className={cn(
                           'font-onest flex h-[34px] w-full items-center gap-2 rounded-[6px] px-3 py-2 text-left text-[14px] leading-[18px] font-medium text-[#686868] transition-colors hover:bg-[#F7F7F7]',
                           selectedFormatSet.has(opt.value) && 'bg-[#F7F7F7]'
@@ -409,8 +545,20 @@ export function TeamReportFilterPanel({
                   </div>
                 )}
 
-                {(isWeekColumn(activeColumn) ||
-                  !FILTERABLE_COLS.has(activeColumn as StaticColumn)) && (
+                {isRangeColumn(activeColumn) && (
+                  <RangeFilterPanel
+                    key={activeColumn}
+                    range={activeRange}
+                    options={rangeOptions}
+                    onChange={handleRangeChange}
+                  />
+                )}
+
+                {activeColumn === 'pm' ||
+                activeColumn === 'employee' ||
+                activeColumn === 'projects' ||
+                activeColumn === 'format' ||
+                isRangeColumn(activeColumn) ? null : (
                   <div className="flex flex-1 items-center justify-center">
                     <p className="text-[13px] text-[#0A0A0A]/40">
                       No filters available for {getColumnLabel(activeColumn, weeks)}
@@ -445,9 +593,9 @@ export function TeamReportFilterPanel({
         </div>
       </div>
 
-      {activeChips.length > 0 && (
+      {hasAnyChip && (
         <div className="flex flex-wrap items-center gap-2">
-          {activeChips.map(chip => (
+          {activeListChips.map(chip => (
             <span
               key={chip.key}
               className="font-onest flex items-center gap-2 rounded-lg border border-[#E0E1E2] bg-[#F7F7F7] px-3 py-[7px] text-[14px] font-medium text-[#1F1F1F]"
@@ -457,7 +605,23 @@ export function TeamReportFilterPanel({
                 {chip.label} <span>+{filters[chip.key].length}</span>
               </span>
               <button
-                onClick={() => clearChip(chip.key)}
+                onClick={() => clearListChip(chip.key)}
+                className="rounded-sm text-[#6F6F6F] transition-colors hover:text-[#1F1F1F]"
+                aria-label={`Clear ${chip.label} filter`}
+              >
+                <X className="size-3.5" />
+              </button>
+            </span>
+          ))}
+          {activeRangeChips.map(chip => (
+            <span
+              key={chip.colKey}
+              className="font-onest flex items-center gap-2 rounded-lg border border-[#E0E1E2] bg-[#F7F7F7] px-3 py-[7px] text-[14px] font-medium text-[#1F1F1F]"
+            >
+              {chip.icon}
+              <span>{chip.label}</span>
+              <button
+                onClick={() => clearRangeChip(chip.colKey)}
                 className="rounded-sm text-[#6F6F6F] transition-colors hover:text-[#1F1F1F]"
                 aria-label={`Clear ${chip.label} filter`}
               >
@@ -473,6 +637,81 @@ export function TeamReportFilterPanel({
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+interface RangeFilterPanelProps {
+  range: RangeFilter;
+  options: number[];
+  onChange: (boundary: 'min' | 'max', value: number | null) => void;
+}
+
+function RangeFilterPanel({ range, options, onChange }: RangeFilterPanelProps) {
+  const [activeBoundary, setActiveBoundary] = useState<'min' | 'max'>('min');
+
+  function handleBoundaryClick(boundary: 'min' | 'max') {
+    setActiveBoundary(boundary);
+  }
+
+  function handleValueSelect(value: number) {
+    const current = activeBoundary === 'min' ? range.min : range.max;
+    onChange(activeBoundary, current === value ? null : value);
+  }
+
+  const minLabel = range.min !== null ? String(range.min) : 'Min';
+  const maxLabel = range.max !== null ? String(range.max) : 'Max';
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex gap-2 px-1 pt-1">
+        <button
+          onClick={() => handleBoundaryClick('min')}
+          className={cn(
+            'font-onest flex h-[34px] flex-1 items-center justify-center rounded-[6px] border text-[13px] leading-[18px] font-medium transition-colors',
+            activeBoundary === 'min'
+              ? 'border-[#1F1F1F] bg-[#F7F7F7] text-[#1F1F1F]'
+              : range.min !== null
+                ? 'border-[#1F1F1F] bg-white text-[#1F1F1F]'
+                : 'border-[#E0E1E2] bg-white text-[#686868] hover:bg-[#F7F7F7]'
+          )}
+        >
+          {minLabel}
+        </button>
+        <button
+          onClick={() => handleBoundaryClick('max')}
+          className={cn(
+            'font-onest flex h-[34px] flex-1 items-center justify-center rounded-[6px] border text-[13px] leading-[18px] font-medium transition-colors',
+            activeBoundary === 'max'
+              ? 'border-[#1F1F1F] bg-[#F7F7F7] text-[#1F1F1F]'
+              : range.max !== null
+                ? 'border-[#1F1F1F] bg-white text-[#1F1F1F]'
+                : 'border-[#E0E1E2] bg-white text-[#686868] hover:bg-[#F7F7F7]'
+          )}
+        >
+          {maxLabel}
+        </button>
+      </div>
+
+      <div className="flex flex-col gap-0.5 overflow-y-auto">
+        {options.map(opt => {
+          const currentVal = activeBoundary === 'min' ? range.min : range.max;
+          const isSelected = currentVal === opt;
+          return (
+            <button
+              key={opt}
+              onClick={() => handleValueSelect(opt)}
+              className={cn(
+                'font-onest flex h-[32px] w-full items-center gap-2 rounded-[6px] px-3 text-left text-[14px] leading-[18px] font-medium text-[#686868] transition-colors hover:bg-[#F7F7F7]',
+                isSelected && 'bg-[#F7F7F7] text-[#1F1F1F]'
+              )}
+            >
+              <span className="flex-1">{opt}</span>
+              {isSelected && <Check className="size-3.5 shrink-0 text-[#1F1F1F]" />}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
