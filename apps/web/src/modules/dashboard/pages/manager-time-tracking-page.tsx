@@ -78,8 +78,6 @@ export function ManagerTimeTrackingPage() {
   );
 
   const employees = useMemo(() => {
-    const totalMonthHours = totalMonthWorkingHours;
-
     const hasWeekRanges = Object.keys(filters.weekRanges).length > 0;
     const hasProjectOrPmFilter = selectedProjectSet.size > 0 || selectedPmSet.size > 0;
 
@@ -87,20 +85,6 @@ export function ManagerTimeTrackingPage() {
       .filter(e => {
         if (selectedEmployeeSet.size > 0 && !selectedEmployeeSet.has(e.userId)) return false;
         if (selectedFormatSet.size > 0 && !selectedFormatSet.has(e.workFormat)) return false;
-
-        if (isRangeFilterActive(filters.totalRange)) {
-          if (!inRange(e.totalHours, filters.totalRange.min, filters.totalRange.max)) return false;
-        }
-        if (isRangeFilterActive(filters.employedTimeRange)) {
-          const pct = totalMonthHours > 0 ? Math.round((e.totalHours / totalMonthHours) * 100) : 0;
-          if (!inRange(pct, filters.employedTimeRange.min, filters.employedTimeRange.max))
-            return false;
-        }
-        if (isRangeFilterActive(filters.ptoHoursRange)) {
-          if (!inRange(e.ptoHours, filters.ptoHoursRange.min, filters.ptoHoursRange.max))
-            return false;
-        }
-
         return true;
       })
       .map(e => {
@@ -130,7 +114,30 @@ export function ManagerTimeTrackingPage() {
 
         return { ...e, projects };
       })
-      .filter(e => e.projects.length > 0);
+      .filter(e => {
+        if (e.projects.length === 0) return false;
+
+        const displayedTotal = e.projects.reduce((sum, p) => sum + p.perProjectTotal, 0);
+
+        if (isRangeFilterActive(filters.totalRange)) {
+          if (!inRange(displayedTotal, filters.totalRange.min, filters.totalRange.max))
+            return false;
+        }
+        if (isRangeFilterActive(filters.employedTimeRange)) {
+          const pct =
+            totalMonthWorkingHours > 0
+              ? Math.round((displayedTotal / totalMonthWorkingHours) * 100)
+              : 0;
+          if (!inRange(pct, filters.employedTimeRange.min, filters.employedTimeRange.max))
+            return false;
+        }
+        if (isRangeFilterActive(filters.ptoHoursRange)) {
+          if (!inRange(e.ptoHours, filters.ptoHoursRange.min, filters.ptoHoursRange.max))
+            return false;
+        }
+
+        return true;
+      });
   }, [
     allEmployees,
     selectedEmployeeSet,

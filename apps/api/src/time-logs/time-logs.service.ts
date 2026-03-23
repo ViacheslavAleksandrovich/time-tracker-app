@@ -447,6 +447,16 @@ export class TimeLogsService {
 
         const ptoHours = ptoByUser.get(user.id) ?? 0;
 
+        const billableHours = projects.reduce(
+          (sum, p) => sum + (p?.isBillable ? (p?.perProjectTotal ?? 0) : 0),
+          0
+        );
+        const nonBillableHours = projects.reduce(
+          (sum, p) => sum + (!p?.isBillable ? (p?.perProjectTotal ?? 0) : 0),
+          0
+        );
+        const totalHours = billableHours + nonBillableHours;
+
         let filteredProjects = projects;
 
         if (searchLower) {
@@ -463,25 +473,15 @@ export class TimeLogsService {
           }
         }
 
-        const filteredBillableHours = filteredProjects.reduce(
-          (sum, p) => sum + (p?.isBillable ? (p?.perProjectTotal ?? 0) : 0),
-          0
-        );
-        const filteredNonBillableHours = filteredProjects.reduce(
-          (sum, p) => sum + (!p?.isBillable ? (p?.perProjectTotal ?? 0) : 0),
-          0
-        );
-        const filteredTotalHours = filteredBillableHours + filteredNonBillableHours;
-
         return {
           userId: user.id,
           name: user.realName,
           avatarUrl: user.avatarUrl,
           workFormat: user.workFormat,
-          totalHours: filteredTotalHours,
+          totalHours,
           ptoHours,
-          billableHours: filteredBillableHours,
-          nonBillableHours: filteredNonBillableHours,
+          billableHours,
+          nonBillableHours,
           projects: filteredProjects,
         };
       })

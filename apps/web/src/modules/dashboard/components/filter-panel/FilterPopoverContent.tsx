@@ -95,19 +95,20 @@ export function FilterPopoverContent({
 
   const rangeOptions = useMemo(() => {
     const valuesSet = new Set<number>();
+    const totalMonthHours = weeks.reduce((s, w) => s + w.workingHours, 0);
     for (const emp of employees) {
       if (activeColumn === 'total') {
         valuesSet.add(Math.round(emp.totalHours));
       } else if (activeColumn === 'ptoHours') {
         valuesSet.add(Math.round(emp.ptoHours));
       } else if (activeColumn === 'employedTime') {
-        const totalMonthHours = weeks.reduce((s, w) => s + w.workingHours, 0);
         const pct = totalMonthHours > 0 ? Math.round((emp.totalHours / totalMonthHours) * 100) : 0;
         valuesSet.add(pct);
       } else if (isWeekColumn(activeColumn)) {
         const weekIndex = getWeekIndexFromCol(activeColumn);
         for (const proj of emp.projects) {
-          valuesSet.add(Math.round(proj.weekHours[weekIndex] ?? 0));
+          const hours = Math.round(proj.weekHours[weekIndex] ?? 0);
+          if (hours > 0) valuesSet.add(hours);
         }
       }
     }
