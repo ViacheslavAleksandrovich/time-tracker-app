@@ -202,40 +202,55 @@ export function ManagerTimeTrackingPage() {
           isMobile ? 'overflow-y-auto' : 'overflow-hidden'
         )}
       >
-        {(isLoading || ((isSearchPending || isFetching) && employees.length === 0)) && (
+        {(isLoading ||
+          ((isSearchPending || isFilterPending || isFetching) && employees.length === 0)) && (
           <TeamReportTableSkeleton />
         )}
 
+        {isFetching && !isLoading && employees.length > 0 && (
+          <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-white/60 backdrop-blur-[1px]">
+            <div className="size-8 animate-spin rounded-full border-2 border-[#E0E1E2] border-t-[#4E916B]" />
+          </div>
+        )}
+
         {isError && !isLoading && !isFetching && !data && (
-          <ErrorState message={ERROR_MESSAGE} onRetry={() => refetch()} />
+          <ErrorState
+            message={ERROR_MESSAGE}
+            onRetry={() => refetch()}
+            className="animate-in fade-in-0 duration-200"
+          />
         )}
 
         {!isLoading &&
           !isSearchPending &&
+          !isFilterPending &&
           !isFetching &&
           (!isError || data) &&
-          employees.length === 0 && <EmptyState message={getEmptyMessage()} />}
+          employees.length === 0 && (
+            <EmptyState message={getEmptyMessage()} className="animate-in fade-in-0 duration-200" />
+          )}
 
-        {!isLoading &&
-          (!isError || data) &&
-          employees.length > 0 &&
-          (isMobile ? (
-            <TeamReportCards
-              employees={employees}
-              weeks={weeks}
-              totalMonthWorkingHours={totalMonthWorkingHours}
-              isPending={isFilterPending || isSearchPending}
-            />
-          ) : (
-            <TeamReportTable
-              employees={employees}
-              weeks={weeks}
-              totalMonthWorkingHours={totalMonthWorkingHours}
-              isPending={isFilterPending || isSearchPending}
-              sorting={sorting}
-              onSortingChange={setSorting}
-            />
-          ))}
+        {!isLoading && (!isError || data) && employees.length > 0 && (
+          <div className="animate-in fade-in-0 flex min-h-0 flex-1 flex-col duration-200">
+            {isMobile ? (
+              <TeamReportCards
+                employees={employees}
+                weeks={weeks}
+                totalMonthWorkingHours={totalMonthWorkingHours}
+                isPending={isFilterPending || isSearchPending}
+              />
+            ) : (
+              <TeamReportTable
+                employees={employees}
+                weeks={weeks}
+                totalMonthWorkingHours={totalMonthWorkingHours}
+                isPending={isFilterPending || isSearchPending}
+                sorting={sorting}
+                onSortingChange={setSorting}
+              />
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

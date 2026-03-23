@@ -17,7 +17,20 @@ export function RangeFilterPanel({ range, options, onChange }: RangeFilterPanelP
 
   function handleValueSelect(value: number) {
     const current = activeBoundary === 'min' ? range.min : range.max;
-    onChange(activeBoundary, current === value ? null : value);
+
+    if (current === value) {
+      onChange(activeBoundary, null);
+      return;
+    }
+
+    if (activeBoundary === 'min' && range.max !== null && value > range.max) {
+      onChange('max', null);
+    }
+    if (activeBoundary === 'max' && range.min !== null && value < range.min) {
+      onChange('min', null);
+    }
+
+    onChange(activeBoundary, value);
   }
 
   const minLabel = range.min !== null ? String(range.min) : 'Min';
@@ -58,13 +71,18 @@ export function RangeFilterPanel({ range, options, onChange }: RangeFilterPanelP
         {options.map(opt => {
           const currentVal = activeBoundary === 'min' ? range.min : range.max;
           const isSelected = currentVal === opt;
+          const isDisabled =
+            (activeBoundary === 'min' && range.max !== null && opt > range.max) ||
+            (activeBoundary === 'max' && range.min !== null && opt < range.min);
           return (
             <button
               key={opt}
               onClick={() => handleValueSelect(opt)}
+              disabled={isDisabled}
               className={cn(
                 'font-onest flex h-[32px] w-full items-center gap-2 rounded-[6px] px-3 text-left text-[14px] leading-[18px] font-medium text-[#686868] transition-colors hover:bg-[#F7F7F7]',
-                isSelected && 'bg-[#F7F7F7] text-[#1F1F1F]'
+                isSelected && 'bg-[#F7F7F7] text-[#1F1F1F]',
+                isDisabled && 'cursor-not-allowed opacity-35 hover:bg-transparent'
               )}
             >
               <span className="flex-1">{opt}</span>
