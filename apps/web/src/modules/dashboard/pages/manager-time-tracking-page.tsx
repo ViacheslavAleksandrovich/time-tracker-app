@@ -46,7 +46,7 @@ export function ManagerTimeTrackingPage() {
   const [year] = useState(() => new Date().getFullYear());
   const [month] = useState(() => new Date().getMonth() + 1);
 
-  const { data, isLoading, isError, refetch } = useManagerTeamReport({
+  const { data, isLoading, isFetching, isError, refetch } = useManagerTeamReport({
     year,
     month,
     search: search.trim() || undefined,
@@ -198,19 +198,23 @@ export function ManagerTimeTrackingPage() {
 
       <div
         className={cn(
-          'flex min-h-0 flex-1 flex-col rounded-lg border border-[#E0E1E2] bg-white shadow-sm',
+          'relative flex min-h-0 flex-1 flex-col rounded-lg border border-[#E0E1E2] bg-white shadow-sm',
           isMobile ? 'overflow-y-auto' : 'overflow-hidden'
         )}
       >
-        {isLoading && <TeamReportTableSkeleton />}
+        {(isLoading || ((isSearchPending || isFetching) && employees.length === 0)) && (
+          <TeamReportTableSkeleton />
+        )}
 
-        {isError && !isLoading && !data && (
+        {isError && !isLoading && !isFetching && !data && (
           <ErrorState message={ERROR_MESSAGE} onRetry={() => refetch()} />
         )}
 
-        {!isLoading && (!isError || data) && employees.length === 0 && (
-          <EmptyState message={getEmptyMessage()} />
-        )}
+        {!isLoading &&
+          !isSearchPending &&
+          !isFetching &&
+          (!isError || data) &&
+          employees.length === 0 && <EmptyState message={getEmptyMessage()} />}
 
         {!isLoading &&
           (!isError || data) &&

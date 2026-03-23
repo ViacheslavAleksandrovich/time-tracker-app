@@ -48,4 +48,4 @@ export const LIST_CHIP_CONFIGS: ChipConfig[] = [
   { key: 'selectedFormats' as ListFilterKey, label: 'Format', icon: COLUMN_ICON.format },
 ];
 
-export const SEARCH_PLACEHOLDER = 'Пошук за співробітником, проєктом або PM...';
+export const SEARCH_PLACEHOLDER = 'Search by employee, project or PM...';
