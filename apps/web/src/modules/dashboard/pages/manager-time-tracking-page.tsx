@@ -25,6 +25,7 @@ const PAGE_TITLE = 'Employee time tracking';
 const PAGE_SUBTITLE =
   'Here you can view the hours worked by employees and quickly filter the data by the necessary criteria.';
 const EMPTY_MESSAGE = 'No time logs found for this period.';
+const EMPTY_SEARCH_MESSAGE = 'No data found for your query.';
 const EMPTY_FILTERS_MESSAGE = 'No data for the selected filters.';
 const ERROR_MESSAGE = 'Failed to load time tracking data. Please try again.';
 
@@ -158,7 +159,7 @@ export function ManagerTimeTrackingPage() {
     [startSearchTransition]
   );
 
-  const isFiltersActive =
+  const isPanelFiltersActive =
     filters.selectedEmployeeIds.length > 0 ||
     filters.selectedProjectIds.length > 0 ||
     filters.selectedPmIds.length > 0 ||
@@ -166,8 +167,15 @@ export function ManagerTimeTrackingPage() {
     isRangeFilterActive(filters.totalRange) ||
     isRangeFilterActive(filters.employedTimeRange) ||
     isRangeFilterActive(filters.ptoHoursRange) ||
-    Object.values(filters.weekRanges).some(isRangeFilterActive) ||
-    search.trim().length > 0;
+    Object.values(filters.weekRanges).some(isRangeFilterActive);
+
+  const isSearchActive = search.trim().length > 0;
+
+  function getEmptyMessage(): string {
+    if (isPanelFiltersActive) return EMPTY_FILTERS_MESSAGE;
+    if (isSearchActive) return EMPTY_SEARCH_MESSAGE;
+    return EMPTY_MESSAGE;
+  }
 
   return (
     <div className="flex h-full flex-col gap-4 p-4 md:gap-4 md:p-6">
@@ -201,7 +209,7 @@ export function ManagerTimeTrackingPage() {
         )}
 
         {!isLoading && (!isError || data) && employees.length === 0 && (
-          <EmptyState message={isFiltersActive ? EMPTY_FILTERS_MESSAGE : EMPTY_MESSAGE} />
+          <EmptyState message={getEmptyMessage()} />
         )}
 
         {!isLoading &&

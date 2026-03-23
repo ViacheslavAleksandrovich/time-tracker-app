@@ -590,6 +590,15 @@ export function TeamReportFilterPanel({
             placeholder="Search by employee, project or PM…"
             className="font-onest min-w-0 flex-1 bg-transparent text-[14px] leading-6 font-normal text-[#686868] placeholder:text-[#686868] focus:outline-none"
           />
+          {searchInput && (
+            <button
+              onClick={() => setSearchInput('')}
+              className="shrink-0 text-[#686868] transition-colors hover:text-[#1F1F1F]"
+              aria-label="Clear search"
+            >
+              <X className="size-4" />
+            </button>
+          )}
         </div>
       </div>
 
