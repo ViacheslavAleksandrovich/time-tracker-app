@@ -1,6 +1,7 @@
-import { useCallback, useMemo, useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 
 import { type SortingState } from '@tanstack/react-table';
+import { toast } from 'sonner';
 
 import { Separator } from '@components/ui';
 
@@ -23,6 +24,7 @@ const PAGE_TITLE = 'Employee time tracking';
 const PAGE_SUBTITLE =
   'Here you can view the hours worked by employees and quickly filter the data by the necessary criteria.';
 const EMPTY_MESSAGE = 'No time logs found for this period.';
+const EMPTY_FILTERS_MESSAGE = 'No data for the selected filters.';
 const ERROR_MESSAGE = 'Failed to load time tracking data. Please try again.';
 
 export function ManagerTimeTrackingPage() {
@@ -41,6 +43,12 @@ export function ManagerTimeTrackingPage() {
     month,
     search: search.trim() || undefined,
   });
+
+  useEffect(() => {
+    if (isError) {
+      toast.error(ERROR_MESSAGE);
+    }
+  }, [isError]);
 
   const rawEmployees = data?.employees;
   const allEmployees = useMemo(() => rawEmployees ?? [], [rawEmployees]);
@@ -99,6 +107,13 @@ export function ManagerTimeTrackingPage() {
     [startSearchTransition]
   );
 
+  const isFiltersActive =
+    filters.selectedEmployeeIds.length > 0 ||
+    filters.selectedProjectIds.length > 0 ||
+    filters.selectedPmIds.length > 0 ||
+    filters.selectedFormats.length > 0 ||
+    search.trim().length > 0;
+
   return (
     <div className="flex h-full flex-col gap-4 p-4 md:gap-4 md:p-6">
       <div className="flex flex-col gap-1">
@@ -126,12 +141,16 @@ export function ManagerTimeTrackingPage() {
       >
         {isLoading && <TeamReportTableSkeleton />}
 
-        {isError && !isLoading && <ErrorState message={ERROR_MESSAGE} onRetry={() => refetch()} />}
+        {isError && !isLoading && !data && (
+          <ErrorState message={ERROR_MESSAGE} onRetry={() => refetch()} />
+        )}
 
-        {!isLoading && !isError && employees.length === 0 && <EmptyState message={EMPTY_MESSAGE} />}
+        {!isLoading && (!isError || data) && employees.length === 0 && (
+          <EmptyState message={isFiltersActive ? EMPTY_FILTERS_MESSAGE : EMPTY_MESSAGE} />
+        )}
 
         {!isLoading &&
-          !isError &&
+          (!isError || data) &&
           employees.length > 0 &&
           (isMobile ? (
             <TeamReportCards
