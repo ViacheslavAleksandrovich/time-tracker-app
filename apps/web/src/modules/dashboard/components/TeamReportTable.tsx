@@ -19,7 +19,7 @@ import {
   buildColumns,
   flattenRows,
 } from '@/modules/dashboard/components/team-report-table/flat-row.types';
-import { HEADER_ICONS } from '@/modules/dashboard/components/team-report-table/header-icons';
+import { HEADER_ICONS } from '@/modules/dashboard/constants/team-report.constants';
 import type { EmployeeRow, WeekInfo } from '@/modules/dashboard/types/team-report.types';
 
 interface TeamReportTableProps {

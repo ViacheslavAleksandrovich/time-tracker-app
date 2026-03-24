@@ -48,11 +48,26 @@ export interface TeamReportParams {
   search?: string;
 }
 
+export interface RangeFilter {
+  min: number | null;
+  max: number | null;
+}
+
+export const DEFAULT_RANGE_FILTER: RangeFilter = { min: null, max: null };
+
+export function isRangeFilterActive(range: RangeFilter): boolean {
+  return range.min !== null || range.max !== null;
+}
+
 export interface TeamReportFilters {
   selectedEmployeeIds: string[];
   selectedProjectIds: string[];
   selectedPmIds: string[];
   selectedFormats: string[];
+  weekRanges: Record<number, RangeFilter>;
+  totalRange: RangeFilter;
+  employedTimeRange: RangeFilter;
+  ptoHoursRange: RangeFilter;
 }
 
 export const DEFAULT_TEAM_REPORT_FILTERS: TeamReportFilters = {
@@ -60,4 +75,8 @@ export const DEFAULT_TEAM_REPORT_FILTERS: TeamReportFilters = {
   selectedProjectIds: [],
   selectedPmIds: [],
   selectedFormats: [],
+  weekRanges: {},
+  totalRange: DEFAULT_RANGE_FILTER,
+  employedTimeRange: DEFAULT_RANGE_FILTER,
+  ptoHoursRange: DEFAULT_RANGE_FILTER,
 };
