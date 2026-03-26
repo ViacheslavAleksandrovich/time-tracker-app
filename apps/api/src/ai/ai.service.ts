@@ -1,26 +1,27 @@
 import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '@time-tracking-app/database';
 import OpenAI from 'openai';
 
+import { AiToolsService } from './ai-tools.service';
 import {
-  CONTEXT_CACHE_TTL_MS,
+  AI_TOOLS,
+  MAX_TOOL_CALL_ITERATIONS,
   OPENAI_MODEL,
   OPENAI_RATE_LIMIT_STATUS,
-  SYSTEM_PROMPT_HEADER,
+  STATIC_SYSTEM_PROMPT,
+  TOOL_NAME_MAP,
+  isToolName,
 } from './constants/ai.constants';
 import type { ChatMessageDto } from './dto/chat-message.dto';
+import { TOOL_NAME_TYPE } from './types/ai.types';
 
 @Injectable()
 export class AiService {
   private readonly logger = new Logger(AiService.name);
   private readonly openai: OpenAI;
 
-  private cachedSystemPrompt: string | null = null;
-  private cacheExpiresAt = 0;
-
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly aiToolsService: AiToolsService,
     private readonly config: ConfigService
   ) {
     const apiKey = this.config.get<string>('OPENAI_API_KEY');
@@ -31,7 +32,8 @@ export class AiService {
   }
 
   async chat(messages: ChatMessageDto[]): Promise<string> {
-    const systemPrompt = await this.getSystemPrompt();
+    const currentDate = new Date().toISOString().split('T')[0];
+    const systemPrompt = STATIC_SYSTEM_PROMPT.replace('__CURRENT_DATE__', currentDate);
 
     const openaiMessages: OpenAI.Chat.ChatCompletionMessageParam[] = [
       { role: 'system', content: systemPrompt },
@@ -42,18 +44,7 @@ export class AiService {
     ];
 
     try {
-      const completion = await this.openai.chat.completions.create({
-        model: OPENAI_MODEL,
-        messages: openaiMessages,
-      });
-
-      const reply = completion.choices[0]?.message?.content ?? '';
-
-      this.logger.log(
-        `AI response generated for message: "${messages[messages.length - 1].content.slice(0, 60)}..."`
-      );
-
-      return reply;
+      return await this.runToolLoop(openaiMessages);
     } catch (err: unknown) {
       const status = (err as { status?: number }).status;
 
@@ -73,81 +64,116 @@ export class AiService {
     }
   }
 
-  private async getSystemPrompt(): Promise<string> {
-    const currentDate = new Date().toISOString().split('T')[0];
+  private async runToolLoop(messages: OpenAI.Chat.ChatCompletionMessageParam[]): Promise<string> {
+    for (let iteration = 0; iteration < MAX_TOOL_CALL_ITERATIONS; iteration++) {
+      const completion = await this.openai.chat.completions.create({
+        model: OPENAI_MODEL,
+        messages,
+        tools: AI_TOOLS,
+        tool_choice: 'auto',
+      });
 
-    if (this.cachedSystemPrompt && Date.now() < this.cacheExpiresAt) {
-      return this.cachedSystemPrompt.replace('__CURRENT_DATE__', currentDate);
+      const choice = completion.choices[0];
+      const assistantMessage = choice.message;
+
+      if (choice.finish_reason === 'tool_calls' && assistantMessage.tool_calls?.length) {
+        messages = [...messages, assistantMessage];
+
+        const toolResultMessages: OpenAI.Chat.ChatCompletionMessageParam[] = [];
+
+        for (const toolCall of assistantMessage.tool_calls) {
+          if (toolCall.type !== 'function') continue;
+
+          const fnName = toolCall.function.name;
+          const fnArgs = toolCall.function.arguments;
+
+          if (!isToolName(fnName)) {
+            this.logger.warn(`Received unknown tool name from model: "${fnName}"`);
+            toolResultMessages.push({
+              role: 'tool',
+              tool_call_id: toolCall.id,
+              content: JSON.stringify({ error: `Unknown tool: ${fnName}` }),
+            });
+            continue;
+          }
+
+          const toolResult = await this.executeToolCall(fnName, fnArgs);
+
+          toolResultMessages.push({
+            role: 'tool',
+            tool_call_id: toolCall.id,
+            content: JSON.stringify(toolResult),
+          });
+
+          this.logger.log(`Tool "${fnName}" executed, args: ${fnArgs.slice(0, 120)}`);
+        }
+
+        if (toolResultMessages.length === 0) {
+          return assistantMessage.content ?? '';
+        }
+
+        messages = [...messages, ...toolResultMessages];
+        continue;
+      }
+
+      const reply = assistantMessage.content ?? '';
+      this.logger.log(`AI response generated after ${iteration + 1} iteration(s)`);
+      return reply;
     }
 
-    const context = await this.buildSystemContext();
-    this.cachedSystemPrompt = SYSTEM_PROMPT_HEADER + `Current date: __CURRENT_DATE__\n\n` + context;
-    this.cacheExpiresAt = Date.now() + CONTEXT_CACHE_TTL_MS;
-
-    this.logger.log('System prompt context refreshed from DB');
-
-    return this.cachedSystemPrompt.replace('__CURRENT_DATE__', currentDate);
+    return 'I was unable to complete the request within the allowed number of steps. Please try again.';
   }
 
-  private async buildSystemContext(): Promise<string> {
-    const users = await this.prisma.user.findMany({
-      where: { isActive: true },
-      select: {
-        realName: true,
-        role: true,
-        status: true,
-        workFormat: true,
-        technologies: {
-          select: {
-            rating: true,
-            technology: {
-              select: { name: true, type: true },
-            },
-          },
-        },
-        projects: {
-          select: {
-            status: true,
-            position: true,
-            project: {
-              select: {
-                name: true,
-                status: true,
-                domain: true,
-              },
-            },
-          },
-        },
-      },
-    });
+  private async executeToolCall(toolName: TOOL_NAME_TYPE, argsJson: string): Promise<unknown> {
+    let args: Record<string, unknown>;
 
-    const lines: string[] = ['=== EMPLOYEE DATABASE ===\n'];
-
-    for (const user of users) {
-      const activeProjects = user.projects.filter(
-        up => up.status === 'ACTIVE' && up.project.status === 'IN_PROGRESS'
-      );
-
-      const skills = user.technologies
-        .map(ut => `${ut.technology.name} (${ut.technology.type}, rating: ${ut.rating}/10)`)
-        .join(', ');
-
-      const projectList =
-        activeProjects.length > 0
-          ? activeProjects.map(up => `${up.project.name} [${up.position}]`).join(', ')
-          : 'No active projects (AVAILABLE)';
-
-      lines.push(`Employee: ${user.realName ?? 'Unknown'}`);
-      lines.push(`  Role: ${user.role}`);
-      lines.push(`  Status: ${user.status}`);
-      lines.push(`  Work Format: ${user.workFormat}`);
-      lines.push(`  Skills: ${skills || 'None listed'}`);
-      lines.push(`  Active Projects: ${projectList}`);
-      lines.push('');
+    try {
+      args = JSON.parse(argsJson) as Record<string, unknown>;
+    } catch {
+      return { error: 'Invalid tool arguments — could not parse JSON.' };
     }
 
-    lines.push('=== END OF DATABASE ===');
+    try {
+      switch (toolName) {
+        case TOOL_NAME_MAP.search_employees_by_skill:
+          return await this.aiToolsService.searchEmployeesBySkill({
+            skill: args.skill as string | undefined,
+            technologyType: args.technologyType as string | undefined,
+            workFormat: args.workFormat as string | undefined,
+          });
 
-    return lines.join('\n');
+        case TOOL_NAME_MAP.get_employee_workload:
+          return await this.aiToolsService.getEmployeeWorkload({
+            year: args.year as number | undefined,
+            month: args.month as number | undefined,
+            nameFilter: args.nameFilter as string | undefined,
+            workFormat: args.workFormat as string | undefined,
+            domain: args.domain as string | undefined,
+          });
+
+        case TOOL_NAME_MAP.get_project_team:
+          return await this.aiToolsService.getProjectTeam({
+            projectName: args.projectName as string,
+            year: args.year as number | undefined,
+            month: args.month as number | undefined,
+          });
+
+        case TOOL_NAME_MAP.search_projects:
+          return await this.aiToolsService.searchProjects({
+            pmName: args.pmName as string | undefined,
+            domain: args.domain as string | undefined,
+            status: args.status as string | undefined,
+          });
+
+        default:
+          return { error: `Unknown tool: ${toolName}` };
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unknown error';
+      this.logger.error(`Tool "${toolName}" execution failed: ${message}`, err);
+      return {
+        error: `Failed to retrieve data from the database. The service may be temporarily unavailable. (${message})`,
+      };
+    }
   }
 }

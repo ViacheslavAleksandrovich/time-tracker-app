@@ -1,0 +1,374 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '@time-tracking-app/database';
+import {
+  eachDayOfInterval,
+  eachWeekOfInterval,
+  endOfMonth,
+  endOfWeek,
+  isWeekend,
+  startOfMonth,
+} from 'date-fns';
+
+import {
+  EmployeeSkillResult,
+  EmployeeWorkloadResult,
+  ProjectSearchResult,
+  ProjectTeamResponse,
+} from './types/ai.types';
+
+@Injectable()
+export class AiToolsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async searchEmployeesBySkill(params: {
+    skill?: string;
+    technologyType?: string;
+    workFormat?: string;
+  }): Promise<EmployeeSkillResult[]> {
+    const { skill, technologyType, workFormat } = params;
+
+    const users = await this.prisma.user.findMany({
+      where: {
+        isActive: true,
+        ...(workFormat && { workFormat: workFormat as never }),
+        ...(skill || technologyType
+          ? {
+              technologies: {
+                some: {
+                  technology: {
+                    ...(skill && { name: { contains: skill, mode: 'insensitive' } }),
+                    ...(technologyType && { type: technologyType as never }),
+                  },
+                },
+              },
+            }
+          : {}),
+      },
+      select: {
+        id: true,
+        realName: true,
+        workFormat: true,
+        status: true,
+        technologies: {
+          select: {
+            rating: true,
+            technology: { select: { name: true, type: true } },
+          },
+          orderBy: { rating: 'desc' },
+        },
+        projects: {
+          where: {
+            status: 'ACTIVE',
+            project: { status: 'IN_PROGRESS' },
+          },
+          select: {
+            project: {
+              select: {
+                name: true,
+                domain: true,
+                projectManager: { select: { realName: true } },
+              },
+            },
+          },
+        },
+      },
+      orderBy: { realName: 'asc' },
+    });
+
+    return users.map(u => ({
+      id: u.id,
+      name: u.realName ?? 'Unknown',
+      workFormat: u.workFormat,
+      status: u.status,
+      skills:
+        u.technologies.length > 0
+          ? u.technologies.map(ut => ({
+              name: ut.technology.name,
+              type: ut.technology.type,
+              rating: ut.rating,
+            }))
+          : [],
+      activeProjects: u.projects.map(up => ({
+        name: up.project.name,
+        domain: up.project.domain,
+        pm: up.project.projectManager?.realName ?? null,
+      })),
+    }));
+  }
+
+  async getEmployeeWorkload(params: {
+    year?: number;
+    month?: number;
+    nameFilter?: string;
+    workFormat?: string;
+    domain?: string;
+  }): Promise<EmployeeWorkloadResult[]> {
+    const now = new Date();
+    const year = params.year ?? now.getFullYear();
+    const month = params.month ?? now.getMonth() + 1;
+
+    const monthStart = startOfMonth(new Date(year, month - 1, 1));
+    const monthEnd = endOfMonth(monthStart);
+
+    const weekStarts = eachWeekOfInterval(
+      { start: monthStart, end: monthEnd },
+      { weekStartsOn: 1 }
+    );
+    const totalMonthWorkingHours = weekStarts.reduce((sum, weekStart) => {
+      const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
+      const clampedStart = weekStart < monthStart ? monthStart : weekStart;
+      const clampedEnd = weekEnd > monthEnd ? monthEnd : weekEnd;
+      const workingDays = eachDayOfInterval({ start: clampedStart, end: clampedEnd }).filter(
+        d => !isWeekend(d)
+      ).length;
+      return sum + workingDays * 8;
+    }, 0);
+
+    const timeLogs = await this.prisma.timeLog.findMany({
+      where: { date: { gte: monthStart, lte: monthEnd } },
+      select: { userId: true, projectId: true, hours: true },
+    });
+
+    const ptoLogs = await this.prisma.ptoLog.findMany({
+      where: { date: { gte: monthStart, lte: monthEnd } },
+      select: { userId: true, hours: true },
+    });
+
+    const uniqueProjectIds = [...new Set(timeLogs.map(l => l.projectId))];
+    const projectsRaw =
+      uniqueProjectIds.length > 0
+        ? await this.prisma.project.findMany({
+            where: { id: { in: uniqueProjectIds } },
+            select: {
+              id: true,
+              name: true,
+              domain: true,
+              isBillable: true,
+              projectManager: { select: { realName: true } },
+            },
+          })
+        : [];
+    const projectsMap = new Map(projectsRaw.map(p => [p.id, p]));
+
+    const hoursMap = new Map<string, Map<string, number>>();
+    for (const log of timeLogs) {
+      if (!hoursMap.has(log.userId)) hoursMap.set(log.userId, new Map());
+      const userMap = hoursMap.get(log.userId)!;
+      userMap.set(log.projectId, (userMap.get(log.projectId) ?? 0) + Number(log.hours));
+    }
+
+    const ptoByUser = new Map<string, number>();
+    for (const log of ptoLogs) {
+      ptoByUser.set(log.userId, (ptoByUser.get(log.userId) ?? 0) + Number(log.hours));
+    }
+
+    const userIdsWithLogs = new Set([...hoursMap.keys(), ...ptoByUser.keys()]);
+
+    if (userIdsWithLogs.size === 0) {
+      return [];
+    }
+
+    const users = await this.prisma.user.findMany({
+      where: {
+        id: { in: [...userIdsWithLogs] },
+        isActive: true,
+        ...(params.workFormat && { workFormat: params.workFormat as never }),
+        ...(params.nameFilter && {
+          realName: { contains: params.nameFilter, mode: 'insensitive' },
+        }),
+      },
+      select: { id: true, realName: true, workFormat: true },
+      orderBy: { realName: 'asc' },
+    });
+
+    const results: EmployeeWorkloadResult[] = [];
+
+    for (const user of users) {
+      const userProjectMap = hoursMap.get(user.id) ?? new Map<string, number>();
+
+      const projects: EmployeeWorkloadResult['projects'] = [];
+      for (const [projectId, hours] of userProjectMap) {
+        const proj = projectsMap.get(projectId);
+        if (!proj) continue;
+        if (params.domain && !proj.domain?.toLowerCase().includes(params.domain.toLowerCase())) {
+          continue;
+        }
+        projects.push({
+          name: proj.name,
+          domain: proj.domain,
+          pm: proj.projectManager?.realName ?? null,
+          hoursThisMonth: hours,
+        });
+      }
+
+      if (params.domain && projects.length === 0) continue;
+
+      const billableHours = [...userProjectMap.entries()].reduce((sum, [pid, h]) => {
+        const proj = projectsMap.get(pid);
+        if (!proj?.isBillable) return sum;
+        if (params.domain && !proj.domain?.toLowerCase().includes(params.domain.toLowerCase())) {
+          return sum;
+        }
+        return sum + h;
+      }, 0);
+
+      const nonBillableHours = [...userProjectMap.entries()].reduce((sum, [pid, h]) => {
+        const proj = projectsMap.get(pid);
+        if (proj?.isBillable) return sum;
+        if (params.domain && !proj?.domain?.toLowerCase().includes(params.domain.toLowerCase())) {
+          return sum;
+        }
+        return sum + h;
+      }, 0);
+
+      const totalHours = billableHours + nonBillableHours;
+      const ptoHours = ptoByUser.get(user.id) ?? 0;
+      const employedTimePercent =
+        totalMonthWorkingHours > 0 ? Math.round((totalHours / totalMonthWorkingHours) * 100) : 0;
+      const billablePercent =
+        totalMonthWorkingHours > 0 ? Math.round((billableHours / totalMonthWorkingHours) * 100) : 0;
+      const nonBillablePercent =
+        totalMonthWorkingHours > 0
+          ? Math.round((nonBillableHours / totalMonthWorkingHours) * 100)
+          : 0;
+      const overtimeHours = Math.max(0, totalHours - totalMonthWorkingHours);
+      const overtimePercent =
+        totalMonthWorkingHours > 0 ? Math.round((overtimeHours / totalMonthWorkingHours) * 100) : 0;
+
+      results.push({
+        id: user.id,
+        name: user.realName ?? 'Unknown',
+        workFormat: user.workFormat,
+        totalHours,
+        totalMonthWorkingHours,
+        employedTimePercent,
+        billableHours,
+        billablePercent,
+        nonBillableHours,
+        nonBillablePercent,
+        ptoHours,
+        overtimeHours,
+        overtimePercent,
+        projects,
+      });
+    }
+
+    return results.sort((a, b) => a.employedTimePercent - b.employedTimePercent);
+  }
+
+  async getProjectTeam(params: {
+    projectName: string;
+    year?: number;
+    month?: number;
+  }): Promise<ProjectTeamResponse> {
+    const now = new Date();
+    const year = params.year ?? now.getFullYear();
+    const month = params.month ?? now.getMonth() + 1;
+
+    const monthStart = startOfMonth(new Date(year, month - 1, 1));
+    const monthEnd = endOfMonth(monthStart);
+
+    const project = await this.prisma.project.findFirst({
+      where: { name: { contains: params.projectName, mode: 'insensitive' } },
+      select: {
+        id: true,
+        name: true,
+        status: true,
+        domain: true,
+        startDate: true,
+        isBillable: true,
+        projectManager: { select: { realName: true } },
+        users: {
+          select: {
+            position: true,
+            user: {
+              select: { id: true, realName: true, workFormat: true },
+            },
+          },
+        },
+      },
+    });
+
+    if (!project) return { notFound: true, projectName: params.projectName };
+
+    const timeLogs = await this.prisma.timeLog.findMany({
+      where: {
+        projectId: project.id,
+        date: { gte: monthStart, lte: monthEnd },
+      },
+      select: { userId: true, hours: true },
+    });
+
+    const hoursByUser = new Map<string, number>();
+    for (const log of timeLogs) {
+      hoursByUser.set(log.userId, (hoursByUser.get(log.userId) ?? 0) + Number(log.hours));
+    }
+
+    return {
+      project: {
+        id: project.id,
+        name: project.name,
+        status: project.status,
+        domain: project.domain,
+        startDate: project.startDate ? project.startDate.toISOString().split('T')[0] : null,
+        pm: project.projectManager?.realName ?? null,
+        isBillable: project.isBillable,
+      },
+      members: project.users.map(up => ({
+        name: up.user.realName ?? 'Unknown',
+        position: up.position,
+        workFormat: up.user.workFormat,
+        perProjectTotalHours: hoursByUser.get(up.user.id) ?? 0,
+      })),
+    };
+  }
+
+  async searchProjects(params: {
+    pmName?: string;
+    domain?: string;
+    status?: string;
+  }): Promise<ProjectSearchResult[]> {
+    const now = new Date();
+    const monthStart = startOfMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+    const monthEnd = endOfMonth(monthStart);
+
+    const projects = await this.prisma.project.findMany({
+      where: {
+        ...(params.status && { status: params.status as never }),
+        ...(params.domain && { domain: { contains: params.domain, mode: 'insensitive' } }),
+        ...(params.pmName && {
+          projectManager: {
+            realName: { contains: params.pmName, mode: 'insensitive' },
+          },
+        }),
+      },
+      select: {
+        id: true,
+        name: true,
+        status: true,
+        domain: true,
+        startDate: true,
+        isBillable: true,
+        projectManager: { select: { realName: true } },
+        users: { select: { userId: true } },
+        timeLogs: {
+          where: { date: { gte: monthStart, lte: monthEnd } },
+          select: { hours: true },
+        },
+      },
+      orderBy: { name: 'asc' },
+    });
+
+    return projects.map(p => ({
+      id: p.id,
+      name: p.name,
+      status: p.status,
+      domain: p.domain,
+      startDate: p.startDate ? p.startDate.toISOString().split('T')[0] : null,
+      pm: p.projectManager?.realName ?? null,
+      isBillable: p.isBillable,
+      memberCount: p.users.length,
+      totalLoggedHoursThisMonth: p.timeLogs.reduce((sum, l) => sum + Number(l.hours), 0),
+    }));
+  }
+}
