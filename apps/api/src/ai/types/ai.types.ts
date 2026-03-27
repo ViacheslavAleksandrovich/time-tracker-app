@@ -1,5 +1,11 @@
 import { TOOL_NAME_MAP } from '../constants/ai.constants';
 
+export interface PagedResult<T> {
+  results: T[];
+  totalCount: number;
+  limited: boolean;
+}
+
 export interface EmployeeSearchResult {
   name: string;
   workFormat: string;
@@ -38,6 +44,7 @@ export interface ProjectTeamResult {
     pm: string | null;
     isBillable: boolean;
   };
+  totalMemberCount: number;
   members: {
     name: string;
     position: string;

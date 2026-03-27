@@ -5,6 +5,7 @@ import { TOOL_NAME_TYPE } from '../types/ai.types';
 export const OPENAI_MODEL = 'gpt-4.1';
 export const OPENAI_RATE_LIMIT_STATUS = 429;
 export const MAX_TOOL_CALL_ITERATIONS = 5;
+export const MAX_TOOL_RESULTS = 50;
 
 export const TOOL_NAME_MAP = {
   search_employees: 'search_employees',
@@ -38,6 +39,7 @@ Current date: __CURRENT_DATE__
 - If data cannot be retrieved due to a system error, inform the user clearly and suggest they try again.
 - If an employee has an empty skills array, display them with "No skills listed" in the skills column.
 - If get_project_team returns { notFound: true }, tell the user the project was not found.
+- If a tool result has limited: true, tell the user "Showing first 50 of <totalCount> results. Please narrow your search to see more."
 - If an employee's name is "Unknown", display them as "Unknown" — do NOT substitute their id or any other field.
 - When the user asks for "available [role/skill] developers", call search_employees with the appropriate skill/technologyType AND filter the results client-side to only include employees where employedTimePercent < 100. Sort by employedTimePercent ascending.
 

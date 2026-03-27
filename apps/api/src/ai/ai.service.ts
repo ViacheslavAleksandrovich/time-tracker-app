@@ -79,34 +79,32 @@ export class AiService {
       if (choice.finish_reason === 'tool_calls' && assistantMessage.tool_calls?.length) {
         messages = [...messages, assistantMessage];
 
-        const toolResultMessages: OpenAI.Chat.ChatCompletionMessageParam[] = [];
+        const toolCalls = assistantMessage.tool_calls.filter(tc => tc.type === 'function');
 
-        for (const toolCall of assistantMessage.tool_calls) {
-          if (toolCall.type !== 'function') continue;
+        const toolResultMessages = await Promise.all(
+          toolCalls.map(async toolCall => {
+            const fnName = toolCall.function.name;
+            const fnArgs = toolCall.function.arguments;
 
-          const fnName = toolCall.function.name;
-          const fnArgs = toolCall.function.arguments;
+            if (!isToolName(fnName)) {
+              this.logger.warn(`Received unknown tool name from model: "${fnName}"`);
+              return {
+                role: 'tool' as const,
+                tool_call_id: toolCall.id,
+                content: JSON.stringify({ error: `Unknown tool: ${fnName}` }),
+              };
+            }
 
-          if (!isToolName(fnName)) {
-            this.logger.warn(`Received unknown tool name from model: "${fnName}"`);
-            toolResultMessages.push({
-              role: 'tool',
+            const toolResult = await this.executeToolCall(fnName, fnArgs);
+            this.logger.log(`Tool "${fnName}" executed, args: ${fnArgs.slice(0, 120)}`);
+
+            return {
+              role: 'tool' as const,
               tool_call_id: toolCall.id,
-              content: JSON.stringify({ error: `Unknown tool: ${fnName}` }),
-            });
-            continue;
-          }
-
-          const toolResult = await this.executeToolCall(fnName, fnArgs);
-
-          toolResultMessages.push({
-            role: 'tool',
-            tool_call_id: toolCall.id,
-            content: JSON.stringify(toolResult),
-          });
-
-          this.logger.log(`Tool "${fnName}" executed, args: ${fnArgs.slice(0, 120)}`);
-        }
+              content: JSON.stringify(toolResult),
+            };
+          })
+        );
 
         if (toolResultMessages.length === 0) {
           return assistantMessage.content ?? '';

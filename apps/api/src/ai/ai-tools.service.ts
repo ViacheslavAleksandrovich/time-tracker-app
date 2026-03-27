@@ -9,9 +9,11 @@ import {
   startOfMonth,
 } from 'date-fns';
 
+import { MAX_TOOL_RESULTS } from './constants/ai.constants';
 import {
   EmployeeSearchResult,
   EmployeeWorkloadResult,
+  PagedResult,
   ProjectSearchResult,
   ProjectTeamResponse,
 } from './types/ai.types';
@@ -26,7 +28,7 @@ export class AiToolsService {
     workFormat?: string;
     year?: number;
     month?: number;
-  }): Promise<EmployeeSearchResult[]> {
+  }): Promise<PagedResult<EmployeeSearchResult>> {
     const { skill, technologyType, workFormat } = params;
     const now = new Date();
     const year = params.year ?? now.getFullYear();
@@ -108,7 +110,7 @@ export class AiToolsService {
       orderBy: { realName: 'asc' },
     });
 
-    if (users.length === 0) return [];
+    if (users.length === 0) return { results: [], totalCount: 0, limited: false };
 
     const userIds = users.map(u => u.id);
 
@@ -125,7 +127,7 @@ export class AiToolsService {
       hoursMap.set(log.userId, (hoursMap.get(log.userId) ?? 0) + Number(log.hours));
     }
 
-    return users.map(u => {
+    const allResults = users.map(u => {
       const totalHours = hoursMap.get(u.id) ?? 0;
       const employedTimePercent =
         totalMonthWorkingHours > 0 ? Math.round((totalHours / totalMonthWorkingHours) * 100) : 0;
@@ -152,6 +154,12 @@ export class AiToolsService {
         totalMonthWorkingHours,
       };
     });
+
+    return {
+      results: allResults.slice(0, MAX_TOOL_RESULTS),
+      totalCount: allResults.length,
+      limited: allResults.length > MAX_TOOL_RESULTS,
+    };
   }
 
   async getEmployeeWorkload(params: {
@@ -160,7 +168,7 @@ export class AiToolsService {
     nameFilter?: string;
     workFormat?: string;
     domain?: string;
-  }): Promise<EmployeeWorkloadResult[]> {
+  }): Promise<PagedResult<EmployeeWorkloadResult>> {
     const now = new Date();
     const year = params.year ?? now.getFullYear();
     const month = params.month ?? now.getMonth() + 1;
@@ -223,7 +231,7 @@ export class AiToolsService {
     const userIdsWithLogs = new Set([...hoursMap.keys(), ...ptoByUser.keys()]);
 
     if (userIdsWithLogs.size === 0) {
-      return [];
+      return { results: [], totalCount: 0, limited: false };
     }
 
     const users = await this.prisma.user.findMany({
@@ -264,18 +272,12 @@ export class AiToolsService {
       const billableHours = [...userProjectMap.entries()].reduce((sum, [pid, h]) => {
         const proj = projectsMap.get(pid);
         if (!proj?.isBillable) return sum;
-        if (params.domain && !proj.domain?.toLowerCase().includes(params.domain.toLowerCase())) {
-          return sum;
-        }
         return sum + h;
       }, 0);
 
       const nonBillableHours = [...userProjectMap.entries()].reduce((sum, [pid, h]) => {
         const proj = projectsMap.get(pid);
         if (proj?.isBillable) return sum;
-        if (params.domain && !proj?.domain?.toLowerCase().includes(params.domain.toLowerCase())) {
-          return sum;
-        }
         return sum + h;
       }, 0);
 
@@ -315,7 +317,12 @@ export class AiToolsService {
       });
     }
 
-    return results.sort((a, b) => a.employedTimePercent - b.employedTimePercent);
+    const sorted = results.sort((a, b) => a.employedTimePercent - b.employedTimePercent);
+    return {
+      results: sorted.slice(0, MAX_TOOL_RESULTS),
+      totalCount: sorted.length,
+      limited: sorted.length > MAX_TOOL_RESULTS,
+    };
   }
 
   async getProjectTeam(params: {
@@ -366,6 +373,13 @@ export class AiToolsService {
       hoursByUser.set(log.userId, (hoursByUser.get(log.userId) ?? 0) + Number(log.hours));
     }
 
+    const allMembers = project.users.map(up => ({
+      name: up.user.realName ?? 'Unknown',
+      position: up.position,
+      workFormat: up.user.workFormat,
+      perProjectTotalHours: hoursByUser.get(up.user.id) ?? 0,
+    }));
+
     return {
       project: {
         name: project.name,
@@ -375,12 +389,8 @@ export class AiToolsService {
         pm: project.projectManager?.realName ?? null,
         isBillable: project.isBillable,
       },
-      members: project.users.map(up => ({
-        name: up.user.realName ?? 'Unknown',
-        position: up.position,
-        workFormat: up.user.workFormat,
-        perProjectTotalHours: hoursByUser.get(up.user.id) ?? 0,
-      })),
+      totalMemberCount: allMembers.length,
+      members: allMembers.slice(0, MAX_TOOL_RESULTS),
     };
   }
 
@@ -388,7 +398,7 @@ export class AiToolsService {
     pmName?: string;
     domain?: string;
     status?: string;
-  }): Promise<ProjectSearchResult[]> {
+  }): Promise<PagedResult<ProjectSearchResult>> {
     const now = new Date();
     const monthStart = startOfMonth(new Date(now.getFullYear(), now.getMonth(), 1));
     const monthEnd = endOfMonth(monthStart);
@@ -434,7 +444,7 @@ export class AiToolsService {
       orderBy: { name: 'asc' },
     });
 
-    return projects.map(p => {
+    const allResults = projects.map(p => {
       const totalLogged = p.timeLogs.reduce((sum, l) => sum + Number(l.hours), 0);
       const teamCapacity = p.users.length * totalMonthWorkingHours;
       const teamWorkloadPercent =
@@ -452,5 +462,11 @@ export class AiToolsService {
         teamWorkloadPercent,
       };
     });
+
+    return {
+      results: allResults.slice(0, MAX_TOOL_RESULTS),
+      totalCount: allResults.length,
+      limited: allResults.length > MAX_TOOL_RESULTS,
+    };
   }
 }
