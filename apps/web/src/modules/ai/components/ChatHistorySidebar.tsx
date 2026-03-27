@@ -1,7 +1,6 @@
 import { Loader2, MessageSquare, Plus, Trash2 } from 'lucide-react';
 
 import { Button } from '@ui/button';
-import { ScrollArea } from '@ui/scroll-area';
 
 import { cn } from '@lib/utils';
 
@@ -44,7 +43,7 @@ export const ChatHistorySidebar = ({
         </Button>
       </div>
 
-      <ScrollArea className="flex-1">
+      <div className="min-h-0 flex-1 overflow-y-auto">
         {conversations.length === 0 ? (
           <div className="text-muted-foreground px-4 py-8 text-center text-sm">
             No conversations yet
@@ -94,7 +93,7 @@ export const ChatHistorySidebar = ({
             })}
           </div>
         )}
-      </ScrollArea>
+      </div>
     </div>
   );
 };

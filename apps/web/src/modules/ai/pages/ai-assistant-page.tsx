@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 
@@ -17,6 +17,11 @@ import { useChatHistory } from '../hooks/useChatHistory';
 
 export const AiAssistantPage = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  const focusInput = useCallback(() => {
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }, []);
 
   const {
     conversations,
@@ -59,6 +64,7 @@ export const AiAssistantPage = () => {
   const handleSelectConversation = (id: string) => {
     selectConversation(id);
     setIsSidebarOpen(false);
+    focusInput();
   };
 
   return (
@@ -85,6 +91,7 @@ export const AiAssistantPage = () => {
           onNewChat={() => {
             startNewChat();
             setIsSidebarOpen(false);
+            focusInput();
           }}
         />
       </div>
@@ -130,6 +137,7 @@ export const AiAssistantPage = () => {
 
         <div className="mx-auto w-full max-w-3xl shrink-0">
           <ChatInput
+            ref={inputRef}
             value={input}
             onChange={setInput}
             onSubmit={handleSubmit}
