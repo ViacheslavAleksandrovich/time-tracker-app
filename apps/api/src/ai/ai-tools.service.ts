@@ -10,7 +10,7 @@ import {
 } from 'date-fns';
 
 import {
-  EmployeeSkillResult,
+  EmployeeSearchResult,
   EmployeeWorkloadResult,
   ProjectSearchResult,
   ProjectTeamResponse,
@@ -20,12 +20,34 @@ import {
 export class AiToolsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async searchEmployeesBySkill(params: {
+  async searchEmployees(params: {
     skill?: string;
     technologyType?: string;
     workFormat?: string;
-  }): Promise<EmployeeSkillResult[]> {
+    year?: number;
+    month?: number;
+  }): Promise<EmployeeSearchResult[]> {
     const { skill, technologyType, workFormat } = params;
+    const now = new Date();
+    const year = params.year ?? now.getFullYear();
+    const month = params.month ?? now.getMonth() + 1;
+
+    const monthStart = startOfMonth(new Date(year, month - 1, 1));
+    const monthEnd = endOfMonth(monthStart);
+
+    const weekStarts = eachWeekOfInterval(
+      { start: monthStart, end: monthEnd },
+      { weekStartsOn: 1 }
+    );
+    const totalMonthWorkingHours = weekStarts.reduce((sum, weekStart) => {
+      const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
+      const clampedStart = weekStart < monthStart ? monthStart : weekStart;
+      const clampedEnd = weekEnd > monthEnd ? monthEnd : weekEnd;
+      const workingDays = eachDayOfInterval({ start: clampedStart, end: clampedEnd }).filter(
+        d => !isWeekend(d)
+      ).length;
+      return sum + workingDays * 8;
+    }, 0);
 
     const users = await this.prisma.user.findMany({
       where: {
@@ -47,9 +69,20 @@ export class AiToolsService {
       select: {
         id: true,
         realName: true,
+        email: true,
         workFormat: true,
         status: true,
         technologies: {
+          where: {
+            ...(skill || technologyType
+              ? {
+                  technology: {
+                    ...(skill && { name: { contains: skill, mode: 'insensitive' } }),
+                    ...(technologyType && { type: technologyType as never }),
+                  },
+                }
+              : {}),
+          },
           select: {
             rating: true,
             technology: { select: { name: true, type: true } },
@@ -75,25 +108,50 @@ export class AiToolsService {
       orderBy: { realName: 'asc' },
     });
 
-    return users.map(u => ({
-      id: u.id,
-      name: u.realName ?? 'Unknown',
-      workFormat: u.workFormat,
-      status: u.status,
-      skills:
-        u.technologies.length > 0
-          ? u.technologies.map(ut => ({
-              name: ut.technology.name,
-              type: ut.technology.type,
-              rating: ut.rating,
-            }))
-          : [],
-      activeProjects: u.projects.map(up => ({
-        name: up.project.name,
-        domain: up.project.domain,
-        pm: up.project.projectManager?.realName ?? null,
-      })),
-    }));
+    if (users.length === 0) return [];
+
+    const userIds = users.map(u => u.id);
+
+    const timeLogs = await this.prisma.timeLog.findMany({
+      where: {
+        userId: { in: userIds },
+        date: { gte: monthStart, lte: monthEnd },
+      },
+      select: { userId: true, hours: true },
+    });
+
+    const hoursMap = new Map<string, number>();
+    for (const log of timeLogs) {
+      hoursMap.set(log.userId, (hoursMap.get(log.userId) ?? 0) + Number(log.hours));
+    }
+
+    return users.map(u => {
+      const totalHours = hoursMap.get(u.id) ?? 0;
+      const employedTimePercent =
+        totalMonthWorkingHours > 0 ? Math.round((totalHours / totalMonthWorkingHours) * 100) : 0;
+
+      return {
+        name: u.realName ?? u.email ?? 'Unknown',
+        workFormat: u.workFormat,
+        status: u.status,
+        skills:
+          u.technologies.length > 0
+            ? u.technologies.map(ut => ({
+                name: ut.technology.name,
+                type: ut.technology.type,
+                rating: ut.rating,
+              }))
+            : [],
+        activeProjects: u.projects.map(up => ({
+          name: up.project.name,
+          domain: up.project.domain,
+          pm: up.project.projectManager?.realName ?? null,
+        })),
+        employedTimePercent,
+        totalHours,
+        totalMonthWorkingHours,
+      };
+    });
   }
 
   async getEmployeeWorkload(params: {
@@ -234,9 +292,11 @@ export class AiToolsService {
       const overtimeHours = Math.max(0, totalHours - totalMonthWorkingHours);
       const overtimePercent =
         totalMonthWorkingHours > 0 ? Math.round((overtimeHours / totalMonthWorkingHours) * 100) : 0;
+      const ptoPercent =
+        totalMonthWorkingHours > 0 ? Math.round((ptoHours / totalMonthWorkingHours) * 100) : 0;
+      const untrackedPercent = Math.max(0, 100 - billablePercent - nonBillablePercent - ptoPercent);
 
       results.push({
-        id: user.id,
         name: user.realName ?? 'Unknown',
         workFormat: user.workFormat,
         totalHours,
@@ -247,6 +307,8 @@ export class AiToolsService {
         nonBillableHours,
         nonBillablePercent,
         ptoHours,
+        ptoPercent,
+        untrackedPercent,
         overtimeHours,
         overtimePercent,
         projects,
@@ -306,7 +368,6 @@ export class AiToolsService {
 
     return {
       project: {
-        id: project.id,
         name: project.name,
         status: project.status,
         domain: project.domain,
@@ -331,6 +392,20 @@ export class AiToolsService {
     const now = new Date();
     const monthStart = startOfMonth(new Date(now.getFullYear(), now.getMonth(), 1));
     const monthEnd = endOfMonth(monthStart);
+
+    const weekStarts = eachWeekOfInterval(
+      { start: monthStart, end: monthEnd },
+      { weekStartsOn: 1 }
+    );
+    const totalMonthWorkingHours = weekStarts.reduce((sum, weekStart) => {
+      const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
+      const clampedStart = weekStart < monthStart ? monthStart : weekStart;
+      const clampedEnd = weekEnd > monthEnd ? monthEnd : weekEnd;
+      const workingDays = eachDayOfInterval({ start: clampedStart, end: clampedEnd }).filter(
+        d => !isWeekend(d)
+      ).length;
+      return sum + workingDays * 8;
+    }, 0);
 
     const projects = await this.prisma.project.findMany({
       where: {
@@ -359,16 +434,23 @@ export class AiToolsService {
       orderBy: { name: 'asc' },
     });
 
-    return projects.map(p => ({
-      id: p.id,
-      name: p.name,
-      status: p.status,
-      domain: p.domain,
-      startDate: p.startDate ? p.startDate.toISOString().split('T')[0] : null,
-      pm: p.projectManager?.realName ?? null,
-      isBillable: p.isBillable,
-      memberCount: p.users.length,
-      totalLoggedHoursThisMonth: p.timeLogs.reduce((sum, l) => sum + Number(l.hours), 0),
-    }));
+    return projects.map(p => {
+      const totalLogged = p.timeLogs.reduce((sum, l) => sum + Number(l.hours), 0);
+      const teamCapacity = p.users.length * totalMonthWorkingHours;
+      const teamWorkloadPercent =
+        teamCapacity > 0 ? Math.round((totalLogged / teamCapacity) * 100) : 0;
+
+      return {
+        name: p.name,
+        status: p.status,
+        domain: p.domain,
+        startDate: p.startDate ? p.startDate.toISOString().split('T')[0] : null,
+        pm: p.projectManager?.realName ?? null,
+        isBillable: p.isBillable,
+        memberCount: p.users.length,
+        totalLoggedHoursThisMonth: totalLogged,
+        teamWorkloadPercent,
+      };
+    });
   }
 }

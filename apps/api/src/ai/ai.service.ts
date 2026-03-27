@@ -135,11 +135,13 @@ export class AiService {
 
     try {
       switch (toolName) {
-        case TOOL_NAME_MAP.search_employees_by_skill:
-          return await this.aiToolsService.searchEmployeesBySkill({
+        case TOOL_NAME_MAP.search_employees:
+          return await this.aiToolsService.searchEmployees({
             skill: args.skill as string | undefined,
             technologyType: args.technologyType as string | undefined,
             workFormat: args.workFormat as string | undefined,
+            year: args.year as number | undefined,
+            month: args.month as number | undefined,
           });
 
         case TOOL_NAME_MAP.get_employee_workload:

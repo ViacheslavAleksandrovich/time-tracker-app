@@ -1,16 +1,17 @@
 import { TOOL_NAME_MAP } from '../constants/ai.constants';
 
-export interface EmployeeSkillResult {
-  id: string;
+export interface EmployeeSearchResult {
   name: string;
   workFormat: string;
   status: string;
   skills: { name: string; type: string; rating: number }[];
   activeProjects: { name: string; pm: string | null; domain: string | null }[];
+  employedTimePercent: number;
+  totalHours: number;
+  totalMonthWorkingHours: number;
 }
 
 export interface EmployeeWorkloadResult {
-  id: string;
   name: string;
   workFormat: string;
   totalHours: number;
@@ -21,6 +22,8 @@ export interface EmployeeWorkloadResult {
   nonBillableHours: number;
   nonBillablePercent: number;
   ptoHours: number;
+  ptoPercent: number;
+  untrackedPercent: number;
   overtimeHours: number;
   overtimePercent: number;
   projects: { name: string; domain: string | null; pm: string | null; hoursThisMonth: number }[];
@@ -28,7 +31,6 @@ export interface EmployeeWorkloadResult {
 
 export interface ProjectTeamResult {
   project: {
-    id: string;
     name: string;
     status: string;
     domain: string | null;
@@ -47,7 +49,6 @@ export interface ProjectTeamResult {
 export type ProjectTeamResponse = ProjectTeamResult | { notFound: true; projectName: string };
 
 export interface ProjectSearchResult {
-  id: string;
   name: string;
   status: string;
   domain: string | null;
@@ -56,6 +57,7 @@ export interface ProjectSearchResult {
   isBillable: boolean;
   memberCount: number;
   totalLoggedHoursThisMonth: number;
+  teamWorkloadPercent: number;
 }
 
 export type TOOL_NAME_TYPE = (typeof TOOL_NAME_MAP)[keyof typeof TOOL_NAME_MAP];

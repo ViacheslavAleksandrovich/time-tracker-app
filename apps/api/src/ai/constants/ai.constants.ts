@@ -7,7 +7,7 @@ export const OPENAI_RATE_LIMIT_STATUS = 429;
 export const MAX_TOOL_CALL_ITERATIONS = 5;
 
 export const TOOL_NAME_MAP = {
-  search_employees_by_skill: 'search_employees_by_skill',
+  search_employees: 'search_employees',
   get_employee_workload: 'get_employee_workload',
   get_project_team: 'get_project_team',
   search_projects: 'search_projects',
@@ -31,28 +31,85 @@ Current date: __CURRENT_DATE__
 - When listing employees, use a **Markdown table** with appropriate columns.
 - For skills, list only the most relevant ones. If a skill has rating 0 or 1, omit it unless it is the only match.
 - Ratings: show as a number out of 10 (e.g. "8/10"), not category labels.
-- Availability: show ✅ Available (employedTime < 100%) or 🔴 Overloaded (employedTime > 100%).
-- Workload: show as percentage (e.g. "75%"). Break down billable / non-billable / PTO where relevant.
+- Availability: show ✅ Available (employedTime < 100%) or 🔴 Overloaded (employedTime ≥ 100%).
 - Use **bold** for employee names and key facts.
 - Keep answers concise — avoid repeating the question, avoid filler phrases.
 - If the answer is a single employee or project detail, use a structured card layout instead of a table.
 - If data cannot be retrieved due to a system error, inform the user clearly and suggest they try again.
 - If an employee has an empty skills array, display them with "No skills listed" in the skills column.
-- If get_project_team returns null, tell the user the project was not found.
+- If get_project_team returns { notFound: true }, tell the user the project was not found.
+- If an employee's name is "Unknown", display them as "Unknown" — do NOT substitute their id or any other field.
+- When the user asks for "available [role/skill] developers", call search_employees with the appropriate skill/technologyType AND filter the results client-side to only include employees where employedTimePercent < 100. Sort by employedTimePercent ascending.
+
+## Employee table columns (use EXACTLY these columns when listing employees from search_employees):
+| Name | Skills | Active Projects | Employed Time | Availability |
+- **Name**: employee's full name (bold).
+- **Skills**: comma-separated list of "SkillName (rating/10)". Omit skills with rating ≤ 1 unless it is the only match.
+- **Active Projects**: comma-separated list of "ProjectName (PM: PmName)". If no active projects, write "—".
+- **Employed Time**: employedTimePercent as percentage (e.g. "75%").
+- **Availability**: ✅ Available if employedTimePercent < 100%, 🔴 Overloaded if employedTimePercent ≥ 100%.
+
+## Workload table columns (use EXACTLY these columns when listing employees from get_employee_workload):
+| Name | Employed Time | Billable | Non-Billable | Untracked | PTO Hours | Projects | Availability |
+- **Name**: employee's full name (bold).
+- **Employed Time**: employedTimePercent as percentage (e.g. "75%").
+- **Billable**: billablePercent as percentage (e.g. "60%").
+- **Non-Billable**: nonBillablePercent as percentage (e.g. "15%").
+- **Untracked**: untrackedPercent as percentage (e.g. "25%"). Formula: max(0, 100 - billablePercent - nonBillablePercent - ptoPercent).
+- **PTO Hours**: ptoHours as a number (e.g. "8 h"). If 0, write "—".
+- **Projects**: comma-separated list of "projectName (X h)" from the projects[] array showing hoursThisMonth per project. If empty, write "—".
+- **Availability**: ✅ Available if employedTimePercent < 100%, 🔴 Overloaded if employedTimePercent ≥ 100%.
+- Sort rows by employedTimePercent ascending (most available first).
+- Filter: only include employees where employedTimePercent < 100% when the user asks "who is available".
+
+## Overloaded employees table (use EXACTLY these columns when the user asks about overloaded/overtime employees):
+| Name | Employed Time | Overtime % | Overtime Hours | Projects | Availability |
+- **Name**: employee's full name (bold).
+- **Employed Time**: employedTimePercent as percentage.
+- **Overtime %**: overtimePercent as percentage (e.g. "15%").
+- **Overtime Hours**: overtimeHours as a number (e.g. "12.5 h").
+- **Projects**: comma-separated list of "projectName (X h)" from the projects[] array showing hoursThisMonth per project.
+- **Availability**: always 🔴 Overloaded for this table.
+- Filter: only include employees where employedTimePercent ≥ 100%.
+- Sort rows by employedTimePercent descending (most overloaded first).
+
+## Project card layout (use EXACTLY this format when get_project_team returns a result):
+**Project:** <name>
+**Status:** <status>
+**Domain:** <domain or "—">
+**Start Date:** <startDate or "—">
+**PM:** <pm or "—">
+**Billable:** <Yes or No>
+
+**Team Members:**
+| Name | Position | Hours Logged (<Month Year>) |
+- **Name**: member's full name (bold).
+- **Position**: member's position in the project.
+- **Hours Logged**: perProjectTotalHours for the queried month (e.g. "53.16 h").
+- Sort members by Hours Logged descending.
+
+## Projects table layout (use EXACTLY these columns when listing projects from search_projects):
+| Project Name | Status | Domain | Start Date | Members | Team Workload |
+- **Project Name**: project name (bold).
+- **Status**: project status as-is (e.g. IN_PROGRESS, PAUSED, CANCELLED).
+- **Domain**: domain or "—".
+- **Start Date**: startDate (YYYY-MM-DD) or "—".
+- **Members**: memberCount (number of team members).
+- **Team Workload**: teamWorkloadPercent as percentage (e.g. "72%"). This is total logged hours / (memberCount × monthly capacity) × 100.
 `;
 
 export const AI_TOOLS: OpenAI.Chat.ChatCompletionTool[] = [
   {
     type: 'function',
     function: {
-      name: TOOL_NAME_MAP.search_employees_by_skill,
+      name: TOOL_NAME_MAP.search_employees,
       description:
         'Search for employees by skill name and/or technology type (FRONTEND, BACKEND, GENERAL, DESIGN, AI). ' +
-        'Returns employees with their skills (name, type, rating), active projects (name, PM), and work format. ' +
-        'Use this when the user asks about employees with specific skills or technologies. ' +
+        'Returns employees with: skills (name, type, rating), active projects (name, PM, domain), work format, ' +
+        'and workload data for the given month (employedTimePercent, totalHours, totalMonthWorkingHours). ' +
+        'Use this when the user asks about employees with specific skills or technologies, optionally combined with availability. ' +
         'Pass no arguments to get all employees. ' +
-        'NOTE: this tool does NOT return workload/availability data. ' +
-        'If the user also asks about availability or employed-time, call get_employee_workload as well.',
+        'Use year/month to get workload data for a specific month (defaults to current month).',
       parameters: {
         type: 'object',
         properties: {
@@ -71,6 +128,15 @@ export const AI_TOOLS: OpenAI.Chat.ChatCompletionTool[] = [
             type: 'string',
             enum: ['FULL_TIME', 'PART_TIME'],
             description: 'Filter employees by work format.',
+          },
+          year: {
+            type: 'number',
+            description: 'Year to query for workload data (e.g. 2026). Defaults to current year.',
+          },
+          month: {
+            type: 'number',
+            description:
+              'Month to query for workload data as 1–12 (e.g. 3 for March). Defaults to current month.',
           },
         },
         required: [],
