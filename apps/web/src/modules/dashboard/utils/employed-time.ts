@@ -2,7 +2,8 @@ export function computeEmployedTime(
   totalHours: number,
   billableHours: number,
   nonBillableHours: number,
-  totalMonthWorkingHours: number
+  totalMonthWorkingHours: number,
+  ptoHours: number = 0
 ) {
   if (totalMonthWorkingHours <= 0) {
     return {
@@ -29,7 +30,7 @@ export function computeEmployedTime(
 
   const billablePercentRounded = Math.round((billableInNormHours / totalMonthWorkingHours) * 100);
   const nonBillablePercentRounded = Math.round((nonBillableHours / totalMonthWorkingHours) * 100);
-  const untrackedHoursRaw = Math.max(0, totalMonthWorkingHours - totalTrackedHours);
+  const untrackedHoursRaw = Math.max(0, totalMonthWorkingHours - totalTrackedHours - ptoHours);
   const untrackedPercentRounded = Math.round((untrackedHoursRaw / totalMonthWorkingHours) * 100);
   const overtimePercentRounded = isOver
     ? Math.round((overtimeHoursRaw / totalMonthWorkingHours) * 100)

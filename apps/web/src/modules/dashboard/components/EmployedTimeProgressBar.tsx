@@ -20,6 +20,7 @@ interface EmployedTimeProgressBarProps {
   totalHours: number;
   billableHours: number;
   nonBillableHours: number;
+  ptoHours: number;
   totalMonthWorkingHours: number;
 }
 
@@ -32,7 +33,8 @@ function buildSegments(
   percent: number,
   billableHours: number,
   nonBillableHours: number,
-  totalMonthWorkingHours: number
+  totalMonthWorkingHours: number,
+  ptoHours: number
 ): SegmentInfo[] {
   if (totalMonthWorkingHours <= 0) return [{ color: UNTRACKED_COLOR, widthPercent: 100 }];
 
@@ -45,7 +47,8 @@ function buildSegments(
   if (percent <= 100) {
     const billablePercent = (billableHours / totalMonthWorkingHours) * 100;
     const nonBillablePercent = (nonBillableHours / totalMonthWorkingHours) * 100;
-    const untrackedPercent = Math.max(0, 100 - billablePercent - nonBillablePercent);
+    const ptoPercent = (ptoHours / totalMonthWorkingHours) * 100;
+    const untrackedPercent = Math.max(0, 100 - billablePercent - nonBillablePercent - ptoPercent);
 
     const segments: SegmentInfo[] = [];
     if (billablePercent > 0)
@@ -155,6 +158,7 @@ export function EmployedTimeProgressBar({
   totalHours,
   billableHours,
   nonBillableHours,
+  ptoHours,
   totalMonthWorkingHours,
 }: EmployedTimeProgressBarProps) {
   const [open, setOpen] = useState(false);
@@ -179,11 +183,17 @@ export function EmployedTimeProgressBar({
     setTooltipStyle({ position: 'absolute', top, left, width: TOOLTIP_WIDTH, zIndex: 9999 });
   }
 
-  const segments = buildSegments(percent, billableHours, nonBillableHours, totalMonthWorkingHours);
+  const segments = buildSegments(
+    percent,
+    billableHours,
+    nonBillableHours,
+    totalMonthWorkingHours,
+    ptoHours
+  );
 
   const untrackedHoursRaw = Math.max(
     0,
-    totalMonthWorkingHours - (billableHours + nonBillableHours)
+    totalMonthWorkingHours - (billableHours + nonBillableHours) - ptoHours
   );
 
   const {
@@ -198,7 +208,13 @@ export function EmployedTimeProgressBar({
     overtimePercentRounded,
     overtimeDisplayHours,
     isOver,
-  } = computeEmployedTime(totalHours, billableHours, nonBillableHours, totalMonthWorkingHours);
+  } = computeEmployedTime(
+    totalHours,
+    billableHours,
+    nonBillableHours,
+    totalMonthWorkingHours,
+    ptoHours
+  );
 
   const tooltipContent = (
     <div

@@ -75,6 +75,7 @@ function EmployeeCard({ employee, weeks, totalMonthWorkingHours }: EmployeeCardP
             totalHours={employee.totalHours}
             billableHours={employee.billableHours}
             nonBillableHours={employee.nonBillableHours}
+            ptoHours={employee.ptoHours}
             totalMonthWorkingHours={totalMonthWorkingHours}
           />
         </div>

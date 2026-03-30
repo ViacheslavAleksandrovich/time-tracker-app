@@ -109,7 +109,8 @@ export const TeamReportTableRow = memo(function TeamReportTableRow({
                 r.totalHours,
                 r.billableHours,
                 r.nonBillableHours,
-                totalMonthWorkingHours
+                totalMonthWorkingHours,
+                r.ptoHours
               ).totalDisplayHours
             )}
           </span>
@@ -125,6 +126,7 @@ export const TeamReportTableRow = memo(function TeamReportTableRow({
             totalHours={r.totalHours}
             billableHours={r.billableHours}
             nonBillableHours={r.nonBillableHours}
+            ptoHours={r.ptoHours}
             totalMonthWorkingHours={totalMonthWorkingHours}
           />
         </TableCell>
