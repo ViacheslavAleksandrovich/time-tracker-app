@@ -6,14 +6,22 @@ import { AiToolsService } from './ai-tools.service';
 import {
   AI_TOOLS,
   MAX_TOOL_CALL_ITERATIONS,
+  MAX_VALIDATION_TOKENS,
   OPENAI_MODEL,
   OPENAI_RATE_LIMIT_STATUS,
   STATIC_SYSTEM_PROMPT,
   TOOL_NAME_MAP,
+  VALIDATOR_SYSTEM_PROMPT,
   isToolName,
 } from './constants/ai.constants';
 import type { ChatMessageDto } from './dto/chat-message.dto';
 import { TOOL_NAME_TYPE } from './types/ai.types';
+
+interface ValidatorResult {
+  valid: boolean;
+  issues: { check: string; description: string }[];
+  correctedResponse: string | null;
+}
 
 @Injectable()
 export class AiService {
@@ -44,7 +52,20 @@ export class AiService {
     ];
 
     try {
-      return await this.runToolLoop(openaiMessages);
+      const { reply, toolResults } = await this.runToolLoop(openaiMessages);
+
+      if (toolResults.length > 0) {
+        const validated = await this.validateResponse(reply, toolResults);
+        if (!validated.valid && validated.correctedResponse) {
+          this.logger.warn(
+            `Validator found ${validated.issues.length} issue(s). Returning corrected response.`,
+            validated.issues
+          );
+          return validated.correctedResponse;
+        }
+      }
+
+      return reply;
     } catch (err: unknown) {
       const status = (err as { status?: number }).status;
 
@@ -64,7 +85,11 @@ export class AiService {
     }
   }
 
-  private async runToolLoop(messages: OpenAI.Chat.ChatCompletionMessageParam[]): Promise<string> {
+  private async runToolLoop(
+    messages: OpenAI.Chat.ChatCompletionMessageParam[]
+  ): Promise<{ reply: string; toolResults: unknown[] }> {
+    const collectedToolResults: unknown[] = [];
+
     for (let iteration = 0; iteration < MAX_TOOL_CALL_ITERATIONS; iteration++) {
       const completion = await this.openai.chat.completions.create({
         model: OPENAI_MODEL,
@@ -97,6 +122,7 @@ export class AiService {
 
             const toolResult = await this.executeToolCall(fnName, fnArgs);
             this.logger.log(`Tool "${fnName}" executed, args: ${fnArgs.slice(0, 120)}`);
+            collectedToolResults.push(toolResult);
 
             return {
               role: 'tool' as const,
@@ -107,7 +133,7 @@ export class AiService {
         );
 
         if (toolResultMessages.length === 0) {
-          return assistantMessage.content ?? '';
+          return { reply: assistantMessage.content ?? '', toolResults: collectedToolResults };
         }
 
         messages = [...messages, ...toolResultMessages];
@@ -116,10 +142,51 @@ export class AiService {
 
       const reply = assistantMessage.content ?? '';
       this.logger.log(`AI response generated after ${iteration + 1} iteration(s)`);
-      return reply;
+      return { reply, toolResults: collectedToolResults };
     }
 
-    return 'I was unable to complete the request within the allowed number of steps. Please try again.';
+    return {
+      reply:
+        'I was unable to complete the request within the allowed number of steps. Please try again.',
+      toolResults: collectedToolResults,
+    };
+  }
+
+  private async validateResponse(
+    aiResponse: string,
+    toolResults: unknown[]
+  ): Promise<ValidatorResult> {
+    if (!aiResponse.trim() || toolResults.length === 0) {
+      return { valid: true, issues: [], correctedResponse: null };
+    }
+
+    const validationPrompt = `TOOL_RESULTS:\n${JSON.stringify(toolResults, null, 2)}\n\nAI_RESPONSE:\n${aiResponse}`;
+
+    try {
+      const completion = await this.openai.chat.completions.create({
+        model: OPENAI_MODEL,
+        messages: [
+          { role: 'system', content: VALIDATOR_SYSTEM_PROMPT },
+          { role: 'user', content: validationPrompt },
+        ],
+        max_tokens: MAX_VALIDATION_TOKENS,
+        temperature: 0,
+      });
+
+      const raw = completion.choices[0].message.content ?? '';
+      const jsonMatch = raw.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) {
+        this.logger.warn('Validator returned non-JSON response — skipping validation');
+        return { valid: true, issues: [], correctedResponse: null };
+      }
+
+      const parsed = JSON.parse(jsonMatch[0]) as ValidatorResult;
+      return parsed;
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unknown error';
+      this.logger.warn(`Validator call failed — skipping validation: ${message}`);
+      return { valid: true, issues: [], correctedResponse: null };
+    }
   }
 
   private async executeToolCall(toolName: TOOL_NAME_TYPE, argsJson: string): Promise<unknown> {
