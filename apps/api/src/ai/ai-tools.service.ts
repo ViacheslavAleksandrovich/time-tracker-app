@@ -285,13 +285,16 @@ export class AiToolsService {
       const ptoHours = ptoByUser.get(user.id) ?? 0;
       const employedTimePercent =
         totalMonthWorkingHours > 0 ? Math.round((totalHours / totalMonthWorkingHours) * 100) : 0;
+      const overtimeHours = Math.max(0, totalHours - totalMonthWorkingHours);
+      const billableInNormHours = Math.max(0, billableHours - overtimeHours);
       const billablePercent =
-        totalMonthWorkingHours > 0 ? Math.round((billableHours / totalMonthWorkingHours) * 100) : 0;
+        totalMonthWorkingHours > 0
+          ? Math.round((billableInNormHours / totalMonthWorkingHours) * 100)
+          : 0;
       const nonBillablePercent =
         totalMonthWorkingHours > 0
           ? Math.round((nonBillableHours / totalMonthWorkingHours) * 100)
           : 0;
-      const overtimeHours = Math.max(0, totalHours - totalMonthWorkingHours);
       const overtimePercent =
         totalMonthWorkingHours > 0 ? Math.round((overtimeHours / totalMonthWorkingHours) * 100) : 0;
       const ptoPercent =
@@ -304,7 +307,7 @@ export class AiToolsService {
         totalHours,
         totalMonthWorkingHours,
         employedTimePercent,
-        billableHours,
+        billableHours: billableInNormHours,
         billablePercent,
         nonBillableHours,
         nonBillablePercent,

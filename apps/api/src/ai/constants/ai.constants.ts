@@ -55,7 +55,7 @@ Current date: __CURRENT_DATE__
 | Name | Employed Time | Billable | Non-Billable | Untracked | PTO Hours | Projects | Availability |
 - **Name**: employee's full name (bold).
 - **Employed Time**: employedTimePercent as percentage (e.g. "75%").
-- **Billable**: billablePercent as percentage (e.g. "60%").
+- **Billable**: billablePercent as percentage (e.g. "60%"). Note: for overloaded employees this is the normalized billable percentage (excluding overtime hours), matching the Employee time tracking table.
 - **Non-Billable**: nonBillablePercent as percentage (e.g. "15%").
 - **Untracked**: untrackedPercent as percentage (e.g. "25%"). Formula: max(0, 100 - billablePercent - nonBillablePercent - ptoPercent).
 - **PTO Hours**: ptoHours as a number (e.g. "8 h"). If 0, write "—".
@@ -63,6 +63,7 @@ Current date: __CURRENT_DATE__
 - **Availability**: ✅ Available if employedTimePercent < 100%, 🔴 Overloaded if employedTimePercent ≥ 100%.
 - Sort rows by employedTimePercent ascending (most available first).
 - Filter: only include employees where employedTimePercent < 100% when the user asks "who is available".
+- When describing an employee's hours in text (outside the table), use billableHours for total billable hours logged and overtimeHours for overtime. Do NOT derive these values from percentages.
 
 ## Overloaded employees table (use EXACTLY these columns when the user asks about overloaded/overtime employees):
 | Name | Employed Time | Overtime % | Overtime Hours | Projects | Availability |

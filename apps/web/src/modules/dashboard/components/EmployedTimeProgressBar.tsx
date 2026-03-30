@@ -191,11 +191,6 @@ export function EmployedTimeProgressBar({
     ptoHours
   );
 
-  const untrackedHoursRaw = Math.max(
-    0,
-    totalMonthWorkingHours - (billableHours + nonBillableHours) - ptoHours
-  );
-
   const {
     totalPercentRounded,
     totalDisplayHours,
@@ -242,7 +237,7 @@ export function EmployedTimeProgressBar({
               percent={overtimePercentRounded}
               hours={overtimeDisplayHours}
             />
-          ) : untrackedHoursRaw > 0 ? (
+          ) : untrackedDisplayHours > 0 ? (
             <TooltipRow
               dotColor={UNTRACKED_COLOR}
               label={UNTRACKED_LABEL}

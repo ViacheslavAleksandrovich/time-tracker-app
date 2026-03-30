@@ -42,15 +42,15 @@ export function computeEmployedTime(
 
   return {
     totalPercentRounded,
-    totalDisplayHours: (totalPercentRounded / 100) * totalMonthWorkingHours,
+    totalDisplayHours: totalTrackedHours,
     billablePercentRounded,
-    billableDisplayHours: (billablePercentRounded / 100) * totalMonthWorkingHours,
+    billableDisplayHours: billableInNormHours,
     nonBillablePercentRounded,
-    nonBillableDisplayHours: (nonBillablePercentRounded / 100) * totalMonthWorkingHours,
+    nonBillableDisplayHours: nonBillableHours,
     untrackedPercentRounded,
-    untrackedDisplayHours: (untrackedPercentRounded / 100) * totalMonthWorkingHours,
+    untrackedDisplayHours: untrackedHoursRaw,
     overtimePercentRounded,
-    overtimeDisplayHours: (overtimePercentRounded / 100) * totalMonthWorkingHours,
+    overtimeDisplayHours: overtimeHoursRaw,
     isOver,
   };
 }
