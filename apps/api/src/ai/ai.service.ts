@@ -56,7 +56,7 @@ export class AiService {
 
       if (toolResults.length > 0) {
         const validated = await this.validateResponse(reply, toolResults);
-        if (!validated.valid && validated.correctedResponse) {
+        if (!validated.valid && validated.correctedResponse?.trim()) {
           this.logger.warn(
             `Validator found ${validated.issues.length} issue(s). Returning corrected response.`,
             validated.issues
@@ -174,13 +174,14 @@ export class AiService {
       });
 
       const raw = completion.choices[0].message.content ?? '';
-      const jsonMatch = raw.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) {
+      const startIdx = raw.indexOf('{');
+      const endIdx = raw.lastIndexOf('}');
+      if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) {
         this.logger.warn('Validator returned non-JSON response — skipping validation');
         return { valid: true, issues: [], correctedResponse: null };
       }
 
-      const parsed = JSON.parse(jsonMatch[0]) as ValidatorResult;
+      const parsed = JSON.parse(raw.slice(startIdx, endIdx + 1)) as ValidatorResult;
       return parsed;
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Unknown error';

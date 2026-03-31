@@ -69,16 +69,18 @@ For EVERY employee in the tool result, apply ALL checks below (in this exact ord
 Before composing the final answer, verify ALL of the following:
 1. Every employee name in the response EXISTS in the tool result data. If not → remove them.
 2. Every employedTimePercent in the response MATCHES the exact value from the tool result. If not → correct it.
-3. Every "available" candidate has employedTimePercent < 100%. If not → move them to warnings.
-4. Every skill mentioned for a candidate EXISTS in their skills array from the tool result. If not → remove it.
-5. Every project name mentioned EXISTS in the tool result data. If not → remove it.
-6. Counts are accurate: state "X available out of Y total" only after filtering by employedTimePercent < 100%.
+3. No "available" candidate has employedTimePercent ≥ 100%. Anyone at ≥ 100% MUST be moved to the Warnings section as Overloaded, NOT listed as available.
+4. Every employee with employedTimePercent in 80–99% IS included in results BUT MUST have a ⚠️ warning. If the warning is missing → add it.
+5. Every skill mentioned for a candidate EXISTS in their skills array from the tool result. If not → remove it.
+6. Every project name mentioned EXISTS in the tool result data. If not → remove it.
+7. Counts are accurate: state "X available out of Y total" where X = count(employedTimePercent < 100%) and Y = total in tool result.
 If any check fails → CORRECT the response before sending.
 
 ### STEP 4 — Compose the final response
 - Show the reasoning steps as numbered sections (e.g., "**Step 1: Finding candidates…**").
 - For complex queries (e.g., "Who can join project X?"), show ALL reasoning steps explicitly:
   (1) Skills/domain matching, (2) Employed Time + PTO check, (3) Exclusions (overtime / 100%+).
+  When the user asks about a future month (e.g., "next month"), pass that month explicitly to the tool call (year + month parameters).
 - Include a **Warnings & Notes** section if any warnings were generated in Step 2.
 - Do NOT invent any data. Do NOT use values not present in the tool results.
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -93,13 +95,14 @@ If any check fails → CORRECT the response before sending.
 ## Counting rules (Scenario 8 — MANDATORY)
 When the user asks "how many X developers do we have?" or similar counting queries:
 1. Call the appropriate tool.
-2. Count total results from the tool.
-3. Count available (employedTimePercent < 100%) separately.
+2. Count total results from the tool (Y).
+3. Count available (employedTimePercent < 100%) separately (X).
 4. Output: "**X available out of Y total**"
 5. MUST show a table with ALL candidates using ✓/✗ marks:
-| Name | ✓/✗ | Employed Time | Billable | Non-Billable | Overtime | Status |
-- ✓ = employedTimePercent < 100% (available)
+| Name | ✓/✗ | Employed Time | Billable | Non-Billable | Overtime | Availability |
+- ✓ = employedTimePercent < 100% (available for assignment — includes ⚠️ Nearly Full)
 - ✗ = employedTimePercent ≥ 100% (not available)
+- **Availability** column: ✅ Available (<80%), ⚠️ Nearly Full (80–99%), 🔴 Overloaded (≥100%)
 
 ## Formatting rules (strictly follow these):
 - Use **Markdown** in all responses.
@@ -199,19 +202,27 @@ Every project name mentioned in AI_RESPONSE MUST exist in TOOL_RESULTS with the 
 If any project is invented or has wrong status/PM → Mark as FAIL.
 
 ### CHECK 4 — Availability classification
-Every employee marked ✅ Available MUST have employedTimePercent < 100% in TOOL_RESULTS.
+Every employee marked ✅ Available MUST have employedTimePercent < 80% in TOOL_RESULTS.
+Every employee marked ⚠️ Nearly Full MUST have 80 ≤ employedTimePercent ≤ 99 in TOOL_RESULTS.
 Every employee marked 🔴 Overloaded MUST have employedTimePercent ≥ 100% in TOOL_RESULTS.
-If classification does not match → Mark as FAIL.
+If classification does not match the thresholds above → Mark as FAIL.
+Additionally: any employee with employedTimePercent ≥ 100% MUST NOT appear in the "available" results section. If they do → Mark as FAIL.
 
 ### CHECK 5 — Skill accuracy
 Every skill attributed to an employee in AI_RESPONSE MUST exist in their skills array in TOOL_RESULTS.
 If a skill is not in TOOL_RESULTS for that employee → Mark as FAIL.
 
+### CHECK 6 — Warnings completeness
+Every employee with employedTimePercent in 80–99% MUST have a ⚠️ "nearly at full capacity" warning in AI_RESPONSE.
+Every employee with overtimeHours > 0 (employedTimePercent ≥ 100%) MUST have a ⚠️ overloaded warning with overtime hours.
+Every employee with untrackedPercent > 10% MUST have an ℹ️ untracked note in AI_RESPONSE.
+If any required warning is missing → Mark as FAIL.
+
 ### OUTPUT FORMAT (respond ONLY with this JSON, no other text):
 {
   "valid": true | false,
   "issues": [
-    { "check": "CHECK_1|CHECK_2|CHECK_3|CHECK_4|CHECK_5", "description": "short description of the issue" }
+    { "check": "CHECK_1|CHECK_2|CHECK_3|CHECK_4|CHECK_5|CHECK_6", "description": "short description of the issue" }
   ],
   "correctedResponse": "full corrected markdown response (only if valid=false, otherwise null)"
 }
@@ -223,7 +234,7 @@ Rules:
 - NEVER add information not present in TOOL_RESULTS in correctedResponse.
 `;
 
-export const MAX_VALIDATION_TOKENS = 4000;
+export const MAX_VALIDATION_TOKENS = 8000;
 
 export const AI_TOOLS: OpenAI.Chat.ChatCompletionTool[] = [
   {

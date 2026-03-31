@@ -119,18 +119,68 @@ export class AiToolsService {
         userId: { in: userIds },
         date: { gte: monthStart, lte: monthEnd },
       },
+      select: { userId: true, projectId: true, hours: true },
+    });
+
+    const ptoLogs = await this.prisma.ptoLog.findMany({
+      where: {
+        userId: { in: userIds },
+        date: { gte: monthStart, lte: monthEnd },
+      },
       select: { userId: true, hours: true },
     });
 
-    const hoursMap = new Map<string, number>();
+    const uniqueProjectIds = [...new Set(timeLogs.map(l => l.projectId))];
+    const projectsRaw =
+      uniqueProjectIds.length > 0
+        ? await this.prisma.project.findMany({
+            where: { id: { in: uniqueProjectIds } },
+            select: { id: true, isBillable: true },
+          })
+        : [];
+    const projectIsBillableMap = new Map(projectsRaw.map(p => [p.id, p.isBillable]));
+
+    const hoursMap = new Map<string, Map<string, number>>();
     for (const log of timeLogs) {
-      hoursMap.set(log.userId, (hoursMap.get(log.userId) ?? 0) + Number(log.hours));
+      if (!hoursMap.has(log.userId)) hoursMap.set(log.userId, new Map());
+      const userMap = hoursMap.get(log.userId)!;
+      userMap.set(log.projectId, (userMap.get(log.projectId) ?? 0) + Number(log.hours));
+    }
+
+    const ptoByUser = new Map<string, number>();
+    for (const log of ptoLogs) {
+      ptoByUser.set(log.userId, (ptoByUser.get(log.userId) ?? 0) + Number(log.hours));
     }
 
     const allResults = users.map(u => {
-      const totalHours = hoursMap.get(u.id) ?? 0;
+      const userProjectMap = hoursMap.get(u.id) ?? new Map<string, number>();
+
+      const billableHours = [...userProjectMap.entries()].reduce((sum, [pid, h]) => {
+        return projectIsBillableMap.get(pid) ? sum + h : sum;
+      }, 0);
+      const nonBillableHours = [...userProjectMap.entries()].reduce((sum, [pid, h]) => {
+        return projectIsBillableMap.get(pid) ? sum : sum + h;
+      }, 0);
+      const totalHours = billableHours + nonBillableHours;
+      const ptoHours = ptoByUser.get(u.id) ?? 0;
+
       const employedTimePercent =
         totalMonthWorkingHours > 0 ? Math.round((totalHours / totalMonthWorkingHours) * 100) : 0;
+      const overtimeHours = Math.max(0, totalHours - totalMonthWorkingHours);
+      const billableInNormHours = Math.max(0, billableHours - overtimeHours);
+      const billablePercent =
+        totalMonthWorkingHours > 0
+          ? Math.round((billableInNormHours / totalMonthWorkingHours) * 100)
+          : 0;
+      const nonBillablePercent =
+        totalMonthWorkingHours > 0
+          ? Math.round((nonBillableHours / totalMonthWorkingHours) * 100)
+          : 0;
+      const overtimePercent =
+        totalMonthWorkingHours > 0 ? Math.round((overtimeHours / totalMonthWorkingHours) * 100) : 0;
+      const ptoPercent =
+        totalMonthWorkingHours > 0 ? Math.round((ptoHours / totalMonthWorkingHours) * 100) : 0;
+      const untrackedPercent = Math.max(0, 100 - billablePercent - nonBillablePercent - ptoPercent);
 
       return {
         name: u.realName ?? u.email ?? 'Unknown',
@@ -152,6 +202,13 @@ export class AiToolsService {
         employedTimePercent,
         totalHours,
         totalMonthWorkingHours,
+        billablePercent,
+        nonBillablePercent,
+        ptoHours,
+        ptoPercent,
+        untrackedPercent,
+        overtimeHours,
+        overtimePercent,
       };
     });
 

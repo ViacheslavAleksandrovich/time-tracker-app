@@ -15,6 +15,13 @@ export interface EmployeeSearchResult {
   employedTimePercent: number;
   totalHours: number;
   totalMonthWorkingHours: number;
+  billablePercent: number;
+  nonBillablePercent: number;
+  ptoHours: number;
+  ptoPercent: number;
+  untrackedPercent: number;
+  overtimeHours: number;
+  overtimePercent: number;
 }
 
 export interface EmployeeWorkloadResult {
