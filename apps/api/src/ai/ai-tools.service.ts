@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '@time-tracking-app/database';
 import {
   eachDayOfInterval,
@@ -8,19 +8,32 @@ import {
   isWeekend,
   startOfMonth,
 } from 'date-fns';
+import OpenAI from 'openai';
 
-import { MAX_TOOL_RESULTS } from './constants/ai.constants';
+import { OPENAI_CLIENT } from './ai.tokens';
+import {
+  MAX_TOOL_RESULTS,
+  OPENAI_MODEL,
+  SCORING_SYSTEM_PROMPT,
+  SCORING_WEIGHTS,
+} from './constants/ai.constants';
 import {
   EmployeeSearchResult,
   EmployeeWorkloadResult,
   PagedResult,
   ProjectSearchResult,
   ProjectTeamResponse,
+  ScoringResponse,
 } from './types/ai.types';
 
 @Injectable()
 export class AiToolsService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(AiToolsService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(OPENAI_CLIENT) private readonly openai: OpenAI
+  ) {}
 
   async searchEmployees(params: {
     skill?: string;
@@ -528,5 +541,78 @@ export class AiToolsService {
       totalCount: allResults.length,
       limited: allResults.length > MAX_TOOL_RESULTS,
     };
+  }
+
+  async scoreCandidates(params: {
+    query: string;
+    requiredSkills?: string[];
+    technologyType?: string;
+    workFormat?: string;
+    domain?: string;
+    topN?: number;
+    availabilityFocus?: boolean;
+    year?: number;
+    month?: number;
+  }): Promise<ScoringResponse> {
+    const candidatesResult = await this.searchEmployees({
+      technologyType: params.technologyType,
+      year: params.year,
+      month: params.month,
+    });
+
+    const weights = {
+      skillsMatch: SCORING_WEIGHTS.skillsMatch as number,
+      availability: SCORING_WEIGHTS.availability as number,
+      domainExperience: SCORING_WEIGHTS.domainExperience as number,
+      riskLevel: SCORING_WEIGHTS.riskLevel as number,
+    };
+    if (params.availabilityFocus) {
+      weights.skillsMatch = 0.45;
+      weights.availability = 0.4;
+      weights.domainExperience = 0;
+      weights.riskLevel = 0.15;
+    }
+
+    const scoringInput = {
+      query: params.query,
+      requiredSkills: params.requiredSkills ?? [],
+      domain: params.domain ?? null,
+      workFormatFilter: params.workFormat ?? null,
+      weightModel: weights,
+      candidates: candidatesResult.results,
+    };
+
+    const userContent = JSON.stringify(scoringInput, null, 2);
+
+    try {
+      const completion = await this.openai.chat.completions.create({
+        model: OPENAI_MODEL,
+        messages: [
+          { role: 'system', content: SCORING_SYSTEM_PROMPT },
+          { role: 'user', content: userContent },
+        ],
+        response_format: { type: 'json_object' },
+        temperature: 0,
+        max_tokens: 8000,
+      });
+
+      const raw = completion.choices[0].message.content ?? '{}';
+      const parsed = JSON.parse(raw) as ScoringResponse;
+
+      if (params.topN && parsed.candidates?.length > params.topN) {
+        parsed.candidates = parsed.candidates.slice(0, params.topN);
+      }
+
+      return parsed;
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unknown error';
+      this.logger.error(`scoreCandidates LLM call failed: ${message}`, err);
+      return {
+        query: params.query,
+        weightModel: weights,
+        candidates: [],
+        noResultMessage: `Scoring failed due to a service error: ${message}`,
+      };
+    }
   }
 }
