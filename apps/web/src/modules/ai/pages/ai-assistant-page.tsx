@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 
@@ -34,7 +34,7 @@ export const AiAssistantPage = () => {
     startNewChat,
   } = useChatHistory();
 
-  const messages = activeConversation?.messages ?? [];
+  const messages = useMemo(() => activeConversation?.messages ?? [], [activeConversation]);
 
   const handleMessagesChange = useCallback(
     (updated: typeof messages) => {
@@ -56,6 +56,17 @@ export const AiAssistantPage = () => {
     onMessagesChange: handleMessagesChange,
     onFirstMessage: handleFirstMessage,
   });
+
+  const lastUserMessage = useMemo(
+    () => [...messages].reverse().find(m => m.role === 'user')?.content ?? '',
+    [messages]
+  );
+
+  const isScoringRequest = useMemo(() => {
+    const SCORING_KEYWORDS =
+      /\b(best|top|rank|score|rate|who should|most suitable|candidate|pick|recommend|compare|suitable for|join)\b/i;
+    return SCORING_KEYWORDS.test(lastUserMessage);
+  }, [lastUserMessage]);
 
   const handleSuggestionClick = (prompt: string) => {
     setInput(prompt);
@@ -126,7 +137,7 @@ export const AiAssistantPage = () => {
                 {messages.map(message => (
                   <ChatMessageItem key={message.id} message={message} />
                 ))}
-                {isPending && <TypingIndicator />}
+                {isPending && <TypingIndicator isScoringRequest={isScoringRequest} />}
                 <div ref={bottomRef} />
               </div>
             </div>

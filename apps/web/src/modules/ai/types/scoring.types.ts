@@ -10,6 +10,16 @@ export interface CriterionScore {
   explanation: string;
 }
 
+export interface CandidateProject {
+  name: string;
+  domain: string | null;
+}
+
+export interface CandidateEmployedTime {
+  total: number;
+  format: string;
+}
+
 export interface CandidateScore {
   rank: number;
   name: string;
@@ -21,7 +31,13 @@ export interface CandidateScore {
     domainExperience: CriterionScore;
     riskLevel: CriterionScore;
   };
+  matchedSkills?: string[];
+  missingSkills?: string[];
+  activeProjects?: CandidateProject[];
+  employedTime?: CandidateEmployedTime;
 }
+
+export type RiskLevel = 'low' | 'medium' | 'high';
 
 export interface ScoringResponse {
   query: string;
