@@ -398,6 +398,15 @@ Valid range: 0–100.
       "name": "<exact name from CANDIDATES data>",
       "totalScore": <integer 0–100>,
       "workFormat": "<FULL_TIME|PART_TIME>",
+      "matchedSkills": ["<skill names that match requiredSkills or query context>"],
+      "missingSkills": ["<required skill names NOT found in candidate's skills>"],
+      "activeProjects": [
+        { "name": "<project name>", "domain": "<domain or null>" }
+      ],
+      "employedTime": {
+        "total": <integer 0–150, employedTimePercent from candidate data>,
+        "format": "<Full-time|Part-time>"
+      },
       "criteria": {
         "skillsMatch": {
           "score": <integer 0–100>,
@@ -428,6 +437,10 @@ RULES:
 - Every number MUST be derived from the CANDIDATES data. No invention.
 - candidates array MUST be sorted by totalScore descending.
 - All four criteria fields are REQUIRED for every candidate.
+- matchedSkills: list only skill names from the candidate's skills[] that match requiredSkills or query context. Empty array if none.
+- missingSkills: list only skill names from requiredSkills that the candidate does NOT have. Empty array if requiredSkills is empty.
+- activeProjects: list all projects from the candidate's activeProjects[] (name + domain). Empty array if none.
+- employedTime.total: exact employedTimePercent integer from candidate data. employedTime.format: "Full-time" or "Part-time".
 `;
 
 export const AI_TOOLS: OpenAI.Chat.ChatCompletionTool[] = [
