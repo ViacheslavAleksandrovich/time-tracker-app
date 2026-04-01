@@ -6,6 +6,11 @@ import remarkGfm from 'remark-gfm';
 import { cn } from '@lib/utils';
 
 import type { ChatMessage } from '@/modules/ai/types/chat.types';
+import type { ScoringResponse } from '@/modules/ai/types/scoring.types';
+
+import { ScoringCard } from './ScoringCard';
+
+const SCORING_RESULT_LANG = 'language-scoring-result';
 
 interface ChatMessageItemProps {
   message: ChatMessage;
@@ -38,7 +43,28 @@ export const ChatMessageItem = ({ message }: ChatMessageItemProps) => {
         ) : (
           <div className="prose prose-sm dark:prose-invert [&_td]:border-border [&_th]:border-border max-w-none leading-relaxed [&_table]:border-collapse [&_td]:border [&_td]:px-3 [&_td]:py-1.5 [&_th]:border [&_th]:px-3 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-semibold">
             <div className="overflow-x-auto">
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                components={{
+                  code({ className, children, ...rest }) {
+                    if (className === SCORING_RESULT_LANG) {
+                      try {
+                        const data = JSON.parse(String(children)) as ScoringResponse;
+                        return <ScoringCard data={data} />;
+                      } catch {
+                        /* empty */
+                      }
+                    }
+                    return (
+                      <code className={className} {...rest}>
+                        {children}
+                      </code>
+                    );
+                  },
+                }}
+              >
+                {message.content}
+              </ReactMarkdown>
             </div>
           </div>
         )}
