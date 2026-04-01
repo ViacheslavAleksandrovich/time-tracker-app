@@ -16,6 +16,7 @@
     "@fontsource-variable/onest": "^5.2.11",
     "@fontsource-variable/roboto": "^5.2.9",
     "@hookform/resolvers": "^5.2.2",
+    "@radix-ui/react-progress": "^1.1.8",
     "@react-oauth/google": "^0.13.4",
     "@tailwindcss/vite": "^4.1.17",
     "@tanstack/react-query": "^5.90.21",
