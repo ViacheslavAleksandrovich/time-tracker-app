@@ -7,8 +7,10 @@ import { cn } from '@lib/utils';
 import type { CandidateScore, ScoringResponse, ScoringWeightModel } from '../types/scoring.types';
 import { CandidateCardSkeleton } from './scoring/CandidateCardSkeleton';
 import { EmployedTimeBar } from './scoring/EmployedTimeBar';
+import { ProjectsList } from './scoring/ProjectsList';
 import { RiskBadge } from './scoring/RiskBadge';
 import { ScoringEmptyState } from './scoring/ScoringEmptyState';
+import { SkillChips } from './scoring/SkillChips';
 
 const SCORE_MEDAL: Record<number, string> = { 1: '🥇', 2: '🥈', 3: '🥉' };
 
@@ -207,6 +209,18 @@ const CandidateCard = ({ candidate, weights, isRecommended }: CandidateCardProps
               </div>
             )}
           </div>
+
+          {(candidate.matchedSkills?.length ||
+            candidate.missingSkills?.length ||
+            candidate.activeProjects?.length) && (
+            <div className="border-border space-y-3 border-t pt-3">
+              <SkillChips
+                matchedSkills={candidate.matchedSkills}
+                missingSkills={candidate.missingSkills}
+              />
+              <ProjectsList projects={candidate.activeProjects} />
+            </div>
+          )}
         </div>
       )}
     </div>

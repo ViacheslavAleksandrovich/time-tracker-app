@@ -57,16 +57,17 @@ export const AiAssistantPage = () => {
     onFirstMessage: handleFirstMessage,
   });
 
-  const lastUserMessage = useMemo(
-    () => [...messages].reverse().find(m => m.role === 'user')?.content ?? '',
+  const SCORING_CODE_BLOCK = '```scoring-result';
+
+  const lastAssistantMessage = useMemo(
+    () => [...messages].reverse().find(m => m.role === 'assistant')?.content ?? '',
     [messages]
   );
 
-  const isScoringRequest = useMemo(() => {
-    const SCORING_KEYWORDS =
-      /\b(best|top|rank|score|rate|who should|most suitable|candidate|pick|recommend|compare|suitable for|join)\b/i;
-    return SCORING_KEYWORDS.test(lastUserMessage);
-  }, [lastUserMessage]);
+  const isScoringRequest = useMemo(
+    () => isPending && lastAssistantMessage.includes(SCORING_CODE_BLOCK),
+    [isPending, lastAssistantMessage]
+  );
 
   const handleSuggestionClick = (prompt: string) => {
     setInput(prompt);

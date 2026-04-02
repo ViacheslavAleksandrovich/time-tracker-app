@@ -51,8 +51,8 @@ export const ChatMessageItem = ({ message }: ChatMessageItemProps) => {
                       try {
                         const data = JSON.parse(String(children)) as ScoringResponse;
                         return <ScoringCard data={data} />;
-                      } catch {
-                        /* empty */
+                      } catch (error) {
+                        console.error('[ChatMessageItem] Failed to parse scoring JSON:', error);
                       }
                     }
                     return (
