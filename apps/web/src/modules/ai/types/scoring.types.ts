@@ -25,6 +25,7 @@ export interface CandidateScore {
   name: string;
   totalScore: number;
   workFormat: string;
+  tieBreaker?: string;
   criteria: {
     skillsMatch: CriterionScore;
     availability: CriterionScore;
