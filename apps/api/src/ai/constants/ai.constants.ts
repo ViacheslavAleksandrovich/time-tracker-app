@@ -380,8 +380,8 @@ Valid range: 0–100.
   - For alternativeCandidates, set WEIGHT_MODEL.skillsMatch weight but allow partial matches.
 
 ### 8. Weight override (Scenario 8)
-- If WEIGHT_MODEL.domainExperience = 0, redistribute that 20% to availability (+10%) and skillsMatch (+10%).
-  Applied weights: skillsMatch = 0.45, availability = 0.40, domainExperience = 0.00, riskLevel = 0.15.
+- If WEIGHT_MODEL.domainExperience = 0, redistribute that 20% to availability (+20%) so availability becomes the dominant criterion.
+  Applied weights: skillsMatch = 0.35, availability = 0.50, domainExperience = 0.00, riskLevel = 0.15.
 - Always show the ACTUAL weights used in the weightModel output field.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

@@ -400,6 +400,7 @@ export class AiService {
             query: args.query as string,
             requiredSkills: args.requiredSkills as string[] | undefined,
             technologyType: args.technologyType as string | undefined,
+            workFormat: args.workFormat as string | undefined,
             domain: args.domain as string | undefined,
             topN: args.topN as number | undefined,
             availabilityFocus: args.availabilityFocus as boolean | undefined,

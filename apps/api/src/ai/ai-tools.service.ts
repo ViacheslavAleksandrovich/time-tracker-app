@@ -113,8 +113,9 @@ export class AiToolsService {
     workFormat?: string;
     year?: number;
     month?: number;
+    allSkills?: boolean;
   }): Promise<PagedResult<EmployeeSearchResult>> {
-    const { skill, technologyType, workFormat } = params;
+    const { skill, technologyType, workFormat, allSkills } = params;
     const now = new Date();
     const year = params.year ?? now.getFullYear();
     const month = params.month ?? now.getMonth() + 1;
@@ -149,16 +150,17 @@ export class AiToolsService {
         workFormat: true,
         status: true,
         technologies: {
-          where: {
-            ...(skill || technologyType
-              ? {
-                  technology: {
-                    ...(skill && { name: { contains: skill, mode: 'insensitive' } }),
-                    ...(technologyType && { type: technologyType as never }),
-                  },
-                }
-              : {}),
-          },
+          where: allSkills
+            ? {}
+            : {
+                ...(skill
+                  ? {
+                      technology: {
+                        name: { contains: skill, mode: 'insensitive' },
+                      },
+                    }
+                  : {}),
+              },
           select: {
             rating: true,
             technology: { select: { name: true, type: true } },
@@ -579,6 +581,43 @@ export class AiToolsService {
     };
   }
 
+  private isValidScoringResponse(parsed: unknown): parsed is ScoringResponse {
+    if (typeof parsed !== 'object' || parsed === null) return false;
+    const obj = parsed as Record<string, unknown>;
+    if (typeof obj.query !== 'string') return false;
+    if (!Array.isArray(obj.candidates)) return false;
+    if (typeof obj.weightModel !== 'object' || obj.weightModel === null) return false;
+
+    const REQUIRED_CRITERIA = [
+      'skillsMatch',
+      'availability',
+      'domainExperience',
+      'riskLevel',
+    ] as const;
+
+    for (const candidate of obj.candidates as unknown[]) {
+      if (typeof candidate !== 'object' || candidate === null) return false;
+      const c = candidate as Record<string, unknown>;
+      if (typeof c.rank !== 'number') return false;
+      if (typeof c.name !== 'string') return false;
+      if (typeof c.totalScore !== 'number') return false;
+      if (typeof c.criteria !== 'object' || c.criteria === null) return false;
+      const criteria = c.criteria as Record<string, unknown>;
+      for (const key of REQUIRED_CRITERIA) {
+        const criterion = criteria[key] as Record<string, unknown> | undefined;
+        if (
+          !criterion ||
+          typeof criterion.score !== 'number' ||
+          typeof criterion.explanation !== 'string'
+        ) {
+          return false;
+        }
+      }
+    }
+
+    return true;
+  }
+
   async scoreCandidates(params: {
     query: string;
     requiredSkills?: string[];
@@ -592,8 +631,10 @@ export class AiToolsService {
   }): Promise<ScoringResponse> {
     const candidatesResult = await this.searchEmployees({
       technologyType: params.technologyType,
+      workFormat: params.workFormat,
       year: params.year,
       month: params.month,
+      allSkills: true,
     });
 
     const weights = {
@@ -603,8 +644,8 @@ export class AiToolsService {
       riskLevel: SCORING_WEIGHTS.riskLevel as number,
     };
     if (params.availabilityFocus) {
-      weights.skillsMatch = 0.45;
-      weights.availability = 0.4;
+      weights.availability = 0.5;
+      weights.skillsMatch = 0.35;
       weights.domainExperience = 0;
       weights.riskLevel = 0.15;
     }
@@ -634,6 +675,17 @@ export class AiToolsService {
 
       const raw = completion.choices[0].message.content ?? '{}';
       const parsed = JSON.parse(raw) as ScoringResponse;
+
+      if (!this.isValidScoringResponse(parsed)) {
+        this.logger.error('LLM returned a scoring response that failed schema validation', raw);
+        return {
+          query: params.query,
+          weightModel: weights,
+          candidates: [],
+          noResultMessage:
+            'Scoring failed: the AI returned an unexpected response format. Please try again.',
+        };
+      }
 
       if (params.topN && parsed.candidates?.length > params.topN) {
         parsed.candidates = parsed.candidates.slice(0, params.topN);

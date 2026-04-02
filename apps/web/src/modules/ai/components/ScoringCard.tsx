@@ -170,6 +170,12 @@ const CandidateCard = ({ candidate, weights, isRecommended }: CandidateCardProps
             explanation={criteria.riskLevel.explanation}
             weight={weights.riskLevel}
           />
+          {candidate.tieBreaker && (
+            <div className="bg-muted/60 flex gap-2 rounded-lg px-3 py-2 text-xs">
+              <Info size={12} className="text-primary mt-0.5 shrink-0" />
+              <span className="text-muted-foreground">{candidate.tieBreaker}</span>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -198,7 +204,12 @@ function buildTieMessages(candidates: CandidateScore[], tiedRanks: Set<number>):
     const group = candidates.filter(c => c.rank === rank);
     const names = group.map(c => c.name).join(' and ');
     const score = group[0].totalScore;
-    messages.push(`${names} have equal scores (${score}/100). Review the breakdown to choose.`);
+    const tieBreakerText = group.find(c => c.tieBreaker)?.tieBreaker;
+    if (tieBreakerText) {
+      messages.push(tieBreakerText);
+    } else {
+      messages.push(`${names} have equal scores (${score}/100). Review the breakdown to choose.`);
+    }
   }
   return messages;
 }
