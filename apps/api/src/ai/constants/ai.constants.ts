@@ -6,6 +6,13 @@ export const OPENAI_MODEL = 'gpt-4.1';
 export const OPENAI_RATE_LIMIT_STATUS = 429;
 export const MAX_TOOL_CALL_ITERATIONS = 5;
 export const MAX_TOOL_RESULTS = 50;
+export const MAX_VALIDATION_TOKENS = 16000;
+
+export const FULL_TIME_HOURS_PER_DAY = 8;
+export const PART_TIME_HOURS_PER_DAY = 4;
+
+export const AVAILABILITY_NEARLY_FULL_THRESHOLD = 80;
+export const AVAILABILITY_OVERLOADED_THRESHOLD = 100;
 
 export const TOOL_NAME_MAP = {
   search_employees: 'search_employees',
@@ -51,11 +58,12 @@ For EVERY employee in the tool result, apply ALL checks below (in this exact ord
 **2c. Untracked hours check (MANDATORY):**
 - If untrackedPercent > 10% → MUST add note: "ℹ️ Note: [untrackedPercent]% of [Name]'s time is untracked ([untrackedHours]h). Actual workload may be higher."
 - untrackedHours = untrackedPercent / 100 * totalMonthWorkingHours (round to 1 decimal).
+- untrackedPercent = max(0, 100 - employedTimePercent - ptoPercent). Use this formula — do NOT recompute from billable/non-billable percentages.
 
 **2d. Work format normalization (MANDATORY when comparing or ranking):**
-- Part-time employees have a LOWER totalMonthWorkingHours than Full-time.
-- A Part-time employee at 25% has FEWER free hours than a Full-time employee at 25%.
-- freeHours = (1 - employedTimePercent / 100) * totalMonthWorkingHours
+- The tool result includes totalMonthWorkingHours per employee. Part-time employees have a LOWER totalMonthWorkingHours (half of Full-time).
+- A Part-time employee at 25% has FEWER free hours than a Full-time employee at 25% — because their capacity is smaller.
+- Use the pre-computed freeHours field from the tool result directly. Do NOT recompute it.
 - When ranking by availability, use freeHours (descending), NOT employedTimePercent.
 - MUST explain the difference when both formats appear in the same response.
 
@@ -120,12 +128,13 @@ When the user asks "how many X developers do we have?" or similar counting queri
 - When the user asks for "available [role/skill] developers", call search_employees with the appropriate skill/technologyType AND filter the results to only include employees where employedTimePercent < 100. Sort by freeHours descending.
 
 ## Employee table columns (use EXACTLY these columns when listing employees from search_employees):
-| Name | Skills | Active Projects | Employed Time | Free Hours | Availability |
+| Name | Skills | Active Projects | Per-Project Hours | Employed Time | Free Hours | Availability |
 - **Name**: employee's full name (bold).
 - **Skills**: comma-separated list of "SkillName (rating/10)". Omit skills with rating ≤ 1 unless it is the only match.
 - **Active Projects**: comma-separated list of "ProjectName (PM: PmName)". If no active projects, write "—".
+- **Per-Project Hours**: comma-separated list of "projectName: Xh" from the perProjectHours[] array. Omit if empty. Use this to explain workload distribution.
 - **Employed Time**: employedTimePercent as percentage (e.g. "75%").
-- **Free Hours**: (1 - employedTimePercent/100) * totalMonthWorkingHours, rounded to 1 decimal (e.g. "42.0 h").
+- **Free Hours**: use the freeHours field from the tool result directly (e.g. "42.0 h"). Do NOT recompute it.
 - **Availability**: ✅ Available (<80%), ⚠️ Nearly Full (80–99%), 🔴 Overloaded (≥100%).
 
 ## Workload table columns (use EXACTLY these columns when listing employees from get_employee_workload):
@@ -133,16 +142,16 @@ When the user asks "how many X developers do we have?" or similar counting queri
 - **Name**: employee's full name (bold).
 - **Format**: workFormat (FULL_TIME or PART_TIME).
 - **Employed Time**: employedTimePercent as percentage (e.g. "75%").
-- **Billable**: billablePercent as percentage (e.g. "60%"). Note: for overloaded employees this is the normalized billable percentage (excluding overtime hours), matching the Employee time tracking table.
+- **Billable**: billablePercent as percentage (e.g. "60%"). This is the proportionally-normalized billable share of total capacity (overtime is distributed proportionally between billable and non-billable, not deducted from billable only).
 - **Non-Billable**: nonBillablePercent as percentage (e.g. "15%").
-- **Untracked**: untrackedPercent as percentage (e.g. "25%"). Formula: max(0, 100 - billablePercent - nonBillablePercent - ptoPercent).
+- **Untracked**: untrackedPercent as percentage (e.g. "25%"). Formula: max(0, 100 - employedTimePercent - ptoPercent). Use the value from the tool result — do NOT recompute from billable/non-billable.
 - **Overtime**: overtimePercent as percentage + overtimeHours in parentheses (e.g. "15% (24h)"). If 0, write "—".
 - **PTO Hours**: ptoHours as a number (e.g. "8 h"). If 0, write "—".
-- **Free Hours**: (1 - employedTimePercent/100) * totalMonthWorkingHours, rounded to 1 decimal. If ≤ 0, write "0".
+- **Free Hours**: use the freeHours field from the tool result directly. If ≤ 0, write "0".
 - **Availability**: ✅ Available (<80%), ⚠️ Nearly Full (80–99%), 🔴 Overloaded (≥100%).
 - Sort rows by freeHours descending (most available first).
 - Filter: only include employees where employedTimePercent < 100% when the user asks "who is available".
-- When describing an employee's hours in text (outside the table), use billableHours for total billable hours logged and overtimeHours for overtime. Do NOT derive these values from percentages.
+- When describing an employee's hours in text (outside the table), use the raw hours values from the tool result. Do NOT derive hours from percentages.
 
 ## Overloaded employees table (use EXACTLY these columns when the user asks about overloaded/overtime employees):
 | Name | Employed Time | Overtime % | Overtime Hours | Projects | Availability |
@@ -234,8 +243,6 @@ Rules:
 - NEVER add information not present in TOOL_RESULTS in correctedResponse.
 `;
 
-export const MAX_VALIDATION_TOKENS = 8000;
-
 export const AI_TOOLS: OpenAI.Chat.ChatCompletionTool[] = [
   {
     type: 'function',
@@ -244,7 +251,11 @@ export const AI_TOOLS: OpenAI.Chat.ChatCompletionTool[] = [
       description:
         'Search for employees by skill name and/or technology type (FRONTEND, BACKEND, GENERAL, DESIGN, AI). ' +
         'Returns employees with: skills (name, type, rating), active projects (name, PM, domain), work format, ' +
-        'and workload data for the given month (employedTimePercent, totalHours, totalMonthWorkingHours). ' +
+        'and workload data for the given month (employedTimePercent, totalHours, totalMonthWorkingHours, freeHours, ' +
+        'billablePercent, nonBillablePercent, overtimeHours, overtimePercent, ptoHours, untrackedPercent, perProjectHours). ' +
+        'totalMonthWorkingHours is per-employee: Part-time employees have HALF the capacity of Full-time. ' +
+        'freeHours is pre-computed and ready to use for ranking. ' +
+        'perProjectHours lists per-project hour breakdown for reasoning about workload distribution. ' +
         'Use this when the user asks about employees with specific skills or technologies, optionally combined with availability. ' +
         'Pass no arguments to get all employees. ' +
         'Use year/month to get workload data for a specific month (defaults to current month).',
@@ -288,8 +299,9 @@ export const AI_TOOLS: OpenAI.Chat.ChatCompletionTool[] = [
       name: TOOL_NAME_MAP.get_employee_workload,
       description:
         'Get employee workload / employed-time breakdown for a given month. ' +
-        'Returns for each employee: totalHours, employedTimePercent, billableHours, billablePercent, ' +
-        'nonBillableHours, nonBillablePercent, ptoHours, overtimeHours, overtimePercent, and per-project hours. ' +
+        'Returns for each employee: totalHours, totalMonthWorkingHours (Part-time = half of Full-time), employedTimePercent, ' +
+        'billableHours, billablePercent, nonBillableHours, nonBillablePercent, ptoHours, overtimeHours, overtimePercent, ' +
+        'untrackedPercent (= max(0, 100 - employedTimePercent - ptoPercent)), freeHours (pre-computed), and per-project hours. ' +
         'Results are sorted by employedTimePercent ascending (most available first). ' +
         'Only employees who have logged time or PTO in the given month are included. ' +
         'Use this when the user asks about availability ("who is available?"), overload ("who is overloaded?"), ' +
