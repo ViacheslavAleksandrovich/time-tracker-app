@@ -12,8 +12,10 @@ import OpenAI from 'openai';
 
 import { OPENAI_CLIENT } from './ai.tokens';
 import {
+  FULL_TIME_HOURS_PER_DAY,
   MAX_TOOL_RESULTS,
   OPENAI_MODEL,
+  PART_TIME_HOURS_PER_DAY,
   SCORING_SYSTEM_PROMPT,
   SCORING_WEIGHTS,
 } from './constants/ai.constants';
@@ -25,6 +27,76 @@ import {
   ProjectTeamResponse,
   ScoringResponse,
 } from './types/ai.types';
+
+function calcMonthWorkingHours(monthStart: Date, monthEnd: Date, hoursPerDay: number): number {
+  const weekStarts = eachWeekOfInterval({ start: monthStart, end: monthEnd }, { weekStartsOn: 1 });
+  return weekStarts.reduce((sum, weekStart) => {
+    const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
+    const clampedStart = weekStart < monthStart ? monthStart : weekStart;
+    const clampedEnd = weekEnd > monthEnd ? monthEnd : weekEnd;
+    const workingDays = eachDayOfInterval({ start: clampedStart, end: clampedEnd }).filter(
+      d => !isWeekend(d)
+    ).length;
+    return sum + workingDays * hoursPerDay;
+  }, 0);
+}
+
+function calcWorkloadMetrics(
+  totalHours: number,
+  ptoHours: number,
+  billableHours: number,
+  nonBillableHours: number,
+  totalMonthWorkingHours: number
+): {
+  employedTimePercent: number;
+  overtimeHours: number;
+  overtimePercent: number;
+  billablePercent: number;
+  nonBillablePercent: number;
+  ptoPercent: number;
+  untrackedPercent: number;
+  freeHours: number;
+} {
+  if (totalMonthWorkingHours <= 0) {
+    return {
+      employedTimePercent: 0,
+      overtimeHours: 0,
+      overtimePercent: 0,
+      billablePercent: 0,
+      nonBillablePercent: 0,
+      ptoPercent: 0,
+      untrackedPercent: 0,
+      freeHours: 0,
+    };
+  }
+
+  const employedTimePercent = Math.round((totalHours / totalMonthWorkingHours) * 100);
+  const overtimeHours = Math.max(0, totalHours - totalMonthWorkingHours);
+  const overtimePercent = Math.round((overtimeHours / totalMonthWorkingHours) * 100);
+
+  const normTotal = Math.min(totalHours, totalMonthWorkingHours);
+  const normFactor = totalHours > 0 ? normTotal / totalHours : 0;
+  const billableNorm = billableHours * normFactor;
+  const nonBillableNorm = nonBillableHours * normFactor;
+
+  const billablePercent = Math.round((billableNorm / totalMonthWorkingHours) * 100);
+  const nonBillablePercent = Math.round((nonBillableNorm / totalMonthWorkingHours) * 100);
+  const ptoPercent = Math.round((ptoHours / totalMonthWorkingHours) * 100);
+
+  const untrackedPercent = Math.max(0, 100 - employedTimePercent - ptoPercent);
+  const freeHours = Math.max(0, totalMonthWorkingHours - totalHours);
+
+  return {
+    employedTimePercent,
+    overtimeHours,
+    overtimePercent,
+    billablePercent,
+    nonBillablePercent,
+    ptoPercent,
+    untrackedPercent,
+    freeHours,
+  };
+}
 
 @Injectable()
 export class AiToolsService {
@@ -50,19 +122,8 @@ export class AiToolsService {
     const monthStart = startOfMonth(new Date(year, month - 1, 1));
     const monthEnd = endOfMonth(monthStart);
 
-    const weekStarts = eachWeekOfInterval(
-      { start: monthStart, end: monthEnd },
-      { weekStartsOn: 1 }
-    );
-    const totalMonthWorkingHours = weekStarts.reduce((sum, weekStart) => {
-      const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
-      const clampedStart = weekStart < monthStart ? monthStart : weekStart;
-      const clampedEnd = weekEnd > monthEnd ? monthEnd : weekEnd;
-      const workingDays = eachDayOfInterval({ start: clampedStart, end: clampedEnd }).filter(
-        d => !isWeekend(d)
-      ).length;
-      return sum + workingDays * 8;
-    }, 0);
+    const fullTimeMonthHours = calcMonthWorkingHours(monthStart, monthEnd, FULL_TIME_HOURS_PER_DAY);
+    const partTimeMonthHours = calcMonthWorkingHours(monthStart, monthEnd, PART_TIME_HOURS_PER_DAY);
 
     const users = await this.prisma.user.findMany({
       where: {
@@ -148,10 +209,11 @@ export class AiToolsService {
       uniqueProjectIds.length > 0
         ? await this.prisma.project.findMany({
             where: { id: { in: uniqueProjectIds } },
-            select: { id: true, isBillable: true },
+            select: { id: true, name: true, isBillable: true },
           })
         : [];
     const projectIsBillableMap = new Map(projectsRaw.map(p => [p.id, p.isBillable]));
+    const projectNameMap = new Map(projectsRaw.map(p => [p.id, p.name]));
 
     const hoursMap = new Map<string, Map<string, number>>();
     for (const log of timeLogs) {
@@ -167,6 +229,8 @@ export class AiToolsService {
 
     const allResults = users.map(u => {
       const userProjectMap = hoursMap.get(u.id) ?? new Map<string, number>();
+      const isPartTime = u.workFormat === 'PART_TIME';
+      const totalMonthWorkingHours = isPartTime ? partTimeMonthHours : fullTimeMonthHours;
 
       const billableHours = [...userProjectMap.entries()].reduce((sum, [pid, h]) => {
         return projectIsBillableMap.get(pid) ? sum + h : sum;
@@ -177,23 +241,18 @@ export class AiToolsService {
       const totalHours = billableHours + nonBillableHours;
       const ptoHours = ptoByUser.get(u.id) ?? 0;
 
-      const employedTimePercent =
-        totalMonthWorkingHours > 0 ? Math.round((totalHours / totalMonthWorkingHours) * 100) : 0;
-      const overtimeHours = Math.max(0, totalHours - totalMonthWorkingHours);
-      const billableInNormHours = Math.max(0, billableHours - overtimeHours);
-      const billablePercent =
-        totalMonthWorkingHours > 0
-          ? Math.round((billableInNormHours / totalMonthWorkingHours) * 100)
-          : 0;
-      const nonBillablePercent =
-        totalMonthWorkingHours > 0
-          ? Math.round((nonBillableHours / totalMonthWorkingHours) * 100)
-          : 0;
-      const overtimePercent =
-        totalMonthWorkingHours > 0 ? Math.round((overtimeHours / totalMonthWorkingHours) * 100) : 0;
-      const ptoPercent =
-        totalMonthWorkingHours > 0 ? Math.round((ptoHours / totalMonthWorkingHours) * 100) : 0;
-      const untrackedPercent = Math.max(0, 100 - billablePercent - nonBillablePercent - ptoPercent);
+      const metrics = calcWorkloadMetrics(
+        totalHours,
+        ptoHours,
+        billableHours,
+        nonBillableHours,
+        totalMonthWorkingHours
+      );
+
+      const perProjectHours = [...userProjectMap.entries()].map(([pid, hours]) => ({
+        projectName: projectNameMap.get(pid) ?? pid,
+        hours,
+      }));
 
       return {
         name: u.realName ?? u.email ?? 'Unknown',
@@ -212,16 +271,18 @@ export class AiToolsService {
           domain: up.project.domain,
           pm: up.project.projectManager?.realName ?? null,
         })),
-        employedTimePercent,
+        employedTimePercent: metrics.employedTimePercent,
         totalHours,
         totalMonthWorkingHours,
-        billablePercent,
-        nonBillablePercent,
+        freeHours: metrics.freeHours,
+        billablePercent: metrics.billablePercent,
+        nonBillablePercent: metrics.nonBillablePercent,
         ptoHours,
-        ptoPercent,
-        untrackedPercent,
-        overtimeHours,
-        overtimePercent,
+        ptoPercent: metrics.ptoPercent,
+        untrackedPercent: metrics.untrackedPercent,
+        overtimeHours: metrics.overtimeHours,
+        overtimePercent: metrics.overtimePercent,
+        perProjectHours,
       };
     });
 
@@ -246,19 +307,8 @@ export class AiToolsService {
     const monthStart = startOfMonth(new Date(year, month - 1, 1));
     const monthEnd = endOfMonth(monthStart);
 
-    const weekStarts = eachWeekOfInterval(
-      { start: monthStart, end: monthEnd },
-      { weekStartsOn: 1 }
-    );
-    const totalMonthWorkingHours = weekStarts.reduce((sum, weekStart) => {
-      const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
-      const clampedStart = weekStart < monthStart ? monthStart : weekStart;
-      const clampedEnd = weekEnd > monthEnd ? monthEnd : weekEnd;
-      const workingDays = eachDayOfInterval({ start: clampedStart, end: clampedEnd }).filter(
-        d => !isWeekend(d)
-      ).length;
-      return sum + workingDays * 8;
-    }, 0);
+    const fullTimeMonthHours = calcMonthWorkingHours(monthStart, monthEnd, FULL_TIME_HOURS_PER_DAY);
+    const partTimeMonthHours = calcMonthWorkingHours(monthStart, monthEnd, PART_TIME_HOURS_PER_DAY);
 
     const timeLogs = await this.prisma.timeLog.findMany({
       where: { date: { gte: monthStart, lte: monthEnd } },
@@ -321,6 +371,8 @@ export class AiToolsService {
 
     for (const user of users) {
       const userProjectMap = hoursMap.get(user.id) ?? new Map<string, number>();
+      const isPartTime = user.workFormat === 'PART_TIME';
+      const totalMonthWorkingHours = isPartTime ? partTimeMonthHours : fullTimeMonthHours;
 
       const projects: EmployeeWorkloadResult['projects'] = [];
       for (const [projectId, hours] of userProjectMap) {
@@ -353,39 +405,31 @@ export class AiToolsService {
 
       const totalHours = billableHours + nonBillableHours;
       const ptoHours = ptoByUser.get(user.id) ?? 0;
-      const employedTimePercent =
-        totalMonthWorkingHours > 0 ? Math.round((totalHours / totalMonthWorkingHours) * 100) : 0;
-      const overtimeHours = Math.max(0, totalHours - totalMonthWorkingHours);
-      const billableInNormHours = Math.max(0, billableHours - overtimeHours);
-      const billablePercent =
-        totalMonthWorkingHours > 0
-          ? Math.round((billableInNormHours / totalMonthWorkingHours) * 100)
-          : 0;
-      const nonBillablePercent =
-        totalMonthWorkingHours > 0
-          ? Math.round((nonBillableHours / totalMonthWorkingHours) * 100)
-          : 0;
-      const overtimePercent =
-        totalMonthWorkingHours > 0 ? Math.round((overtimeHours / totalMonthWorkingHours) * 100) : 0;
-      const ptoPercent =
-        totalMonthWorkingHours > 0 ? Math.round((ptoHours / totalMonthWorkingHours) * 100) : 0;
-      const untrackedPercent = Math.max(0, 100 - billablePercent - nonBillablePercent - ptoPercent);
+
+      const metrics = calcWorkloadMetrics(
+        totalHours,
+        ptoHours,
+        billableHours,
+        nonBillableHours,
+        totalMonthWorkingHours
+      );
 
       results.push({
         name: user.realName ?? 'Unknown',
         workFormat: user.workFormat,
         totalHours,
         totalMonthWorkingHours,
-        employedTimePercent,
-        billableHours: billableInNormHours,
-        billablePercent,
+        employedTimePercent: metrics.employedTimePercent,
+        freeHours: metrics.freeHours,
+        billableHours,
+        billablePercent: metrics.billablePercent,
         nonBillableHours,
-        nonBillablePercent,
+        nonBillablePercent: metrics.nonBillablePercent,
         ptoHours,
-        ptoPercent,
-        untrackedPercent,
-        overtimeHours,
-        overtimePercent,
+        ptoPercent: metrics.ptoPercent,
+        untrackedPercent: metrics.untrackedPercent,
+        overtimeHours: metrics.overtimeHours,
+        overtimePercent: metrics.overtimePercent,
         projects,
       });
     }
@@ -476,19 +520,11 @@ export class AiToolsService {
     const monthStart = startOfMonth(new Date(now.getFullYear(), now.getMonth(), 1));
     const monthEnd = endOfMonth(monthStart);
 
-    const weekStarts = eachWeekOfInterval(
-      { start: monthStart, end: monthEnd },
-      { weekStartsOn: 1 }
+    const totalMonthWorkingHours = calcMonthWorkingHours(
+      monthStart,
+      monthEnd,
+      FULL_TIME_HOURS_PER_DAY
     );
-    const totalMonthWorkingHours = weekStarts.reduce((sum, weekStart) => {
-      const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
-      const clampedStart = weekStart < monthStart ? monthStart : weekStart;
-      const clampedEnd = weekEnd > monthEnd ? monthEnd : weekEnd;
-      const workingDays = eachDayOfInterval({ start: clampedStart, end: clampedEnd }).filter(
-        d => !isWeekend(d)
-      ).length;
-      return sum + workingDays * 8;
-    }, 0);
 
     const projects = await this.prisma.project.findMany({
       where: {

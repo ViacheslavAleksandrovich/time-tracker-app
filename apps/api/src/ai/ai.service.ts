@@ -5,6 +5,8 @@ import { AiToolsService } from './ai-tools.service';
 import { OPENAI_CLIENT } from './ai.tokens';
 import {
   AI_TOOLS,
+  AVAILABILITY_NEARLY_FULL_THRESHOLD,
+  AVAILABILITY_OVERLOADED_THRESHOLD,
   MAX_TOOL_CALL_ITERATIONS,
   MAX_VALIDATION_TOKENS,
   OPENAI_MODEL,
@@ -15,7 +17,13 @@ import {
   isToolName,
 } from './constants/ai.constants';
 import type { ChatMessageDto } from './dto/chat-message.dto';
+import type { EmployeeSearchResult, EmployeeWorkloadResult, PagedResult } from './types/ai.types';
 import { TOOL_NAME_TYPE } from './types/ai.types';
+
+interface ProgrammaticIssue {
+  check: string;
+  description: string;
+}
 
 interface ValidatorResult {
   valid: boolean;
@@ -153,7 +161,23 @@ export class AiService {
       return { valid: true, issues: [], correctedResponse: null };
     }
 
-    const validationPrompt = `TOOL_RESULTS:\n${JSON.stringify(toolResults, null, 2)}\n\nAI_RESPONSE:\n${aiResponse}`;
+    const programmaticIssues = this.runProgrammaticChecks(aiResponse, toolResults);
+
+    if (programmaticIssues.length === 0) {
+      this.logger.log('Programmatic checks passed — skipping LLM validator.');
+      return { valid: true, issues: [], correctedResponse: null };
+    }
+
+    this.logger.warn(
+      `Programmatic checks found ${programmaticIssues.length} issue(s) — running LLM validator.`,
+      programmaticIssues
+    );
+
+    const programmaticContext = `\nPROGRAMMATIC_ISSUES_FOUND:\n${JSON.stringify(programmaticIssues, null, 2)}\n`;
+    const validationPrompt =
+      `TOOL_RESULTS:\n${JSON.stringify(toolResults, null, 2)}\n` +
+      programmaticContext +
+      `\nAI_RESPONSE:\n${aiResponse}`;
 
     try {
       const completion = await this.openai.chat.completions.create({
@@ -162,24 +186,169 @@ export class AiService {
           { role: 'system', content: VALIDATOR_SYSTEM_PROMPT },
           { role: 'user', content: validationPrompt },
         ],
+        response_format: { type: 'json_object' },
         max_tokens: MAX_VALIDATION_TOKENS,
         temperature: 0,
       });
 
       const raw = completion.choices[0].message.content ?? '';
-      const startIdx = raw.indexOf('{');
-      const endIdx = raw.lastIndexOf('}');
-      if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) {
-        this.logger.warn('Validator returned non-JSON response — skipping validation');
-        return { valid: true, issues: [], correctedResponse: null };
-      }
-
-      const parsed = JSON.parse(raw.slice(startIdx, endIdx + 1)) as ValidatorResult;
+      const parsed = JSON.parse(raw) as ValidatorResult;
       return parsed;
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Unknown error';
       this.logger.warn(`Validator call failed — skipping validation: ${message}`);
       return { valid: true, issues: [], correctedResponse: null };
+    }
+  }
+
+  private runProgrammaticChecks(aiResponse: string, toolResults: unknown[]): ProgrammaticIssue[] {
+    const issues: ProgrammaticIssue[] = [];
+
+    const employeeResults = this.extractEmployeeResults(toolResults);
+    if (employeeResults.length === 0) {
+      return issues;
+    }
+
+    const knownNames = new Set(employeeResults.map(e => e.name));
+
+    this.checkMentionedNamesExist(aiResponse, knownNames, issues);
+    this.checkEmployedTimePercents(aiResponse, employeeResults, issues);
+    this.checkAvailabilityIcons(aiResponse, employeeResults, issues);
+
+    return issues;
+  }
+
+  private extractEmployeeResults(
+    toolResults: unknown[]
+  ): (EmployeeSearchResult | EmployeeWorkloadResult)[] {
+    const employees: (EmployeeSearchResult | EmployeeWorkloadResult)[] = [];
+
+    for (const result of toolResults) {
+      const paged = result as PagedResult<EmployeeSearchResult | EmployeeWorkloadResult>;
+      if (Array.isArray(paged?.results)) {
+        for (const item of paged.results) {
+          if (
+            typeof item === 'object' &&
+            item !== null &&
+            'name' in item &&
+            'employedTimePercent' in item
+          ) {
+            employees.push(item as EmployeeSearchResult | EmployeeWorkloadResult);
+          }
+        }
+      }
+    }
+
+    return employees;
+  }
+
+  private checkMentionedNamesExist(
+    aiResponse: string,
+    knownNames: Set<string>,
+    issues: ProgrammaticIssue[]
+  ): void {
+    for (const name of knownNames) {
+      const firstName = name.split(' ')[0];
+      if (!firstName) continue;
+
+      if (aiResponse.includes(name) || aiResponse.includes(firstName)) {
+        continue;
+      }
+    }
+
+    const hallucinated: string[] = [];
+    const wordPattern = /\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+)+)\b/g;
+    const candidateNames = [...new Set(aiResponse.match(wordPattern) ?? [])];
+
+    for (const candidate of candidateNames) {
+      const isKnown = [...knownNames].some(
+        known =>
+          known === candidate ||
+          known.includes(candidate) ||
+          candidate.includes(known.split(' ')[0])
+      );
+      if (!isKnown && candidate.split(' ').length >= 2) {
+        hallucinated.push(candidate);
+      }
+    }
+
+    if (hallucinated.length > 0) {
+      issues.push({
+        check: 'CHECK 1 — Employee names',
+        description: `Response mentions names not found in tool results: ${hallucinated.slice(0, 5).join(', ')}. Known names: ${[...knownNames].join(', ')}`,
+      });
+    }
+  }
+
+  private checkEmployedTimePercents(
+    aiResponse: string,
+    employees: (EmployeeSearchResult | EmployeeWorkloadResult)[],
+    issues: ProgrammaticIssue[]
+  ): void {
+    for (const employee of employees) {
+      if (
+        !aiResponse.includes(employee.name) &&
+        !aiResponse.includes(employee.name.split(' ')[0])
+      ) {
+        continue;
+      }
+
+      const expectedPct = Math.round(employee.employedTimePercent);
+      const nameIndex = aiResponse.indexOf(employee.name);
+      if (nameIndex === -1) continue;
+
+      const surroundingText = aiResponse.slice(nameIndex, nameIndex + 300);
+      const percentMatches = surroundingText.match(/(\d+)%/g) ?? [];
+      const mentionedPercents = percentMatches.map(p => parseInt(p, 10));
+
+      if (
+        mentionedPercents.length > 0 &&
+        !mentionedPercents.some(p => Math.abs(p - expectedPct) <= 1)
+      ) {
+        issues.push({
+          check: 'CHECK 2 — Employed time percent',
+          description: `For "${employee.name}": tool result shows employedTimePercent=${expectedPct}%, but response near their name shows: ${mentionedPercents.join(', ')}%`,
+        });
+      }
+    }
+  }
+
+  private checkAvailabilityIcons(
+    aiResponse: string,
+    employees: (EmployeeSearchResult | EmployeeWorkloadResult)[],
+    issues: ProgrammaticIssue[]
+  ): void {
+    for (const employee of employees) {
+      const nameIndex = aiResponse.indexOf(employee.name);
+      if (nameIndex === -1) continue;
+
+      const surroundingText = aiResponse.slice(nameIndex, nameIndex + 200);
+
+      const hasAvailable = surroundingText.includes('✅');
+      const hasNearlyFull = surroundingText.includes('⚠️');
+      const hasOverloaded = surroundingText.includes('🔴');
+
+      if (!hasAvailable && !hasNearlyFull && !hasOverloaded) continue;
+
+      const pct = employee.employedTimePercent;
+      const expectedAvailable = pct < AVAILABILITY_NEARLY_FULL_THRESHOLD;
+      const expectedNearlyFull =
+        pct >= AVAILABILITY_NEARLY_FULL_THRESHOLD && pct < AVAILABILITY_OVERLOADED_THRESHOLD;
+      const expectedOverloaded = pct >= AVAILABILITY_OVERLOADED_THRESHOLD;
+
+      const iconCorrect =
+        (expectedAvailable && hasAvailable && !hasNearlyFull && !hasOverloaded) ||
+        (expectedNearlyFull && hasNearlyFull && !hasAvailable && !hasOverloaded) ||
+        (expectedOverloaded && hasOverloaded && !hasAvailable && !hasNearlyFull);
+
+      if (!iconCorrect) {
+        const expectedIcon = expectedAvailable ? '✅' : expectedNearlyFull ? '⚠️' : '🔴';
+        const usedIcon = hasAvailable ? '✅' : hasNearlyFull ? '⚠️' : '🔴';
+        issues.push({
+          check: 'CHECK 4 — Availability icon',
+          description: `For "${employee.name}" (employedTimePercent=${Math.round(pct)}%): expected icon ${expectedIcon} but found ${usedIcon} in response`,
+        });
+      }
     }
   }
 
