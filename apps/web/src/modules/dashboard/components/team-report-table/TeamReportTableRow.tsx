@@ -48,7 +48,7 @@ export const TeamReportTableRow = memo(function TeamReportTableRow({
       {isFirst && (
         <TableCell
           rowSpan={rowSpan}
-          className="sticky left-0 border-b border-l border-[#E0E1E2] bg-white px-5 py-3 align-middle"
+          className="sticky left-0 border-b border-[#E0E1E2] bg-white px-5 py-3 align-middle"
         >
           <div className="flex items-center gap-2">
             <Avatar size="sm">
