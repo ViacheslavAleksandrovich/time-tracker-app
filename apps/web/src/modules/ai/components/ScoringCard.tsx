@@ -202,12 +202,6 @@ const CandidateCard = ({ candidate, weights, isRecommended }: CandidateCardProps
               explanation={criteria.riskLevel.explanation}
               weight={weights.riskLevel}
             />
-            {candidate.tieBreaker && (
-              <div className="bg-muted/60 flex gap-2 rounded-lg px-3 py-2 text-xs">
-                <Info size={12} className="text-primary mt-0.5 shrink-0" />
-                <span className="text-muted-foreground">{candidate.tieBreaker}</span>
-              </div>
-            )}
           </div>
 
           {(candidate.matchedSkills?.length ||

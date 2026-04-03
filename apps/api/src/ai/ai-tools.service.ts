@@ -84,7 +84,7 @@ function calcWorkloadMetrics(
   const ptoPercent = Math.round((ptoHours / totalMonthWorkingHours) * 100);
 
   const untrackedPercent = Math.max(0, 100 - employedTimePercent - ptoPercent);
-  const freeHours = Math.max(0, totalMonthWorkingHours - totalHours);
+  const freeHours = Math.max(0, totalMonthWorkingHours - totalHours - ptoHours);
 
   return {
     employedTimePercent,
