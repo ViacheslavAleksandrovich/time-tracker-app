@@ -9,7 +9,7 @@ import {
 } from '@time-tracking-app/database';
 import type { User } from '@time-tracking-app/database';
 import axios from 'axios';
-import * as bcrypt from 'bcrypt';
+import * as bcrypt from 'bcryptjs';
 
 import {
   AUTH_ERRORS,
