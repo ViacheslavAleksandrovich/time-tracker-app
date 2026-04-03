@@ -7,6 +7,7 @@ import {
   AI_TOOLS,
   AVAILABILITY_NEARLY_FULL_THRESHOLD,
   AVAILABILITY_OVERLOADED_THRESHOLD,
+  HALLUCINATION_PHRASE_BLOCKLIST,
   MAX_TOOL_CALL_ITERATIONS,
   MAX_VALIDATION_TOKENS,
   OPENAI_MODEL,
@@ -247,26 +248,22 @@ export class AiService {
     knownNames: Set<string>,
     issues: ProgrammaticIssue[]
   ): void {
-    for (const name of knownNames) {
-      const firstName = name.split(' ')[0];
-      if (!firstName) continue;
-
-      if (aiResponse.includes(name) || aiResponse.includes(firstName)) {
-        continue;
-      }
-    }
-
     const hallucinated: string[] = [];
     const wordPattern = /\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+)+)\b/g;
     const candidateNames = [...new Set(aiResponse.match(wordPattern) ?? [])];
 
+    const knownFirstNames = new Set(
+      [...knownNames].map(name => name.split(' ')[0]).filter(Boolean)
+    );
+
     for (const candidate of candidateNames) {
-      const isKnown = [...knownNames].some(
-        known =>
-          known === candidate ||
-          known.includes(candidate) ||
-          candidate.includes(known.split(' ')[0])
-      );
+      if (HALLUCINATION_PHRASE_BLOCKLIST.has(candidate)) continue;
+
+      const isKnown =
+        knownNames.has(candidate) ||
+        [...knownNames].some(known => known.includes(candidate) || candidate.includes(known)) ||
+        knownFirstNames.has(candidate.split(' ')[0]);
+
       if (!isKnown && candidate.split(' ').length >= 2) {
         hallucinated.push(candidate);
       }
@@ -286,15 +283,20 @@ export class AiService {
     issues: ProgrammaticIssue[]
   ): void {
     for (const employee of employees) {
-      if (
-        !aiResponse.includes(employee.name) &&
-        !aiResponse.includes(employee.name.split(' ')[0])
-      ) {
+      const firstName = employee.name.split(' ')[0];
+      const mentionedByFullName = aiResponse.includes(employee.name);
+      const mentionedByFirstName = firstName ? aiResponse.includes(firstName) : false;
+
+      if (!mentionedByFullName && !mentionedByFirstName) {
         continue;
       }
 
       const expectedPct = Math.round(employee.employedTimePercent);
-      const nameIndex = aiResponse.indexOf(employee.name);
+
+      let nameIndex = aiResponse.indexOf(employee.name);
+      if (nameIndex === -1 && firstName) {
+        nameIndex = aiResponse.indexOf(firstName);
+      }
       if (nameIndex === -1) continue;
 
       const surroundingText = aiResponse.slice(nameIndex, nameIndex + 300);
@@ -319,7 +321,12 @@ export class AiService {
     issues: ProgrammaticIssue[]
   ): void {
     for (const employee of employees) {
-      const nameIndex = aiResponse.indexOf(employee.name);
+      const firstName = employee.name.split(' ')[0];
+
+      let nameIndex = aiResponse.indexOf(employee.name);
+      if (nameIndex === -1 && firstName) {
+        nameIndex = aiResponse.indexOf(firstName);
+      }
       if (nameIndex === -1) continue;
 
       const surroundingText = aiResponse.slice(nameIndex, nameIndex + 200);
