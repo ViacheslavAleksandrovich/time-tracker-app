@@ -212,9 +212,18 @@ export class AiService {
 
     const knownNames = new Set(employeeResults.map(e => e.name));
 
+    const firstNameCounts = new Map<string, number>();
+    for (const e of employeeResults) {
+      const first = e.name.split(' ')[0];
+      if (first) firstNameCounts.set(first, (firstNameCounts.get(first) ?? 0) + 1);
+    }
+    const ambiguousFirstNames = new Set(
+      [...firstNameCounts.entries()].filter(([, count]) => count > 1).map(([name]) => name)
+    );
+
     this.checkMentionedNamesExist(aiResponse, knownNames, issues);
-    this.checkEmployedTimePercents(aiResponse, employeeResults, issues);
-    this.checkAvailabilityIcons(aiResponse, employeeResults, issues);
+    this.checkEmployedTimePercents(aiResponse, employeeResults, ambiguousFirstNames, issues);
+    this.checkAvailabilityIcons(aiResponse, employeeResults, ambiguousFirstNames, issues);
 
     return issues;
   }
@@ -280,12 +289,15 @@ export class AiService {
   private checkEmployedTimePercents(
     aiResponse: string,
     employees: (EmployeeSearchResult | EmployeeWorkloadResult)[],
+    ambiguousFirstNames: Set<string>,
     issues: ProgrammaticIssue[]
   ): void {
     for (const employee of employees) {
       const firstName = employee.name.split(' ')[0];
       const mentionedByFullName = aiResponse.includes(employee.name);
-      const mentionedByFirstName = firstName ? aiResponse.includes(firstName) : false;
+      const firstNameIsUnique = firstName ? !ambiguousFirstNames.has(firstName) : false;
+      const mentionedByFirstName =
+        firstNameIsUnique && firstName ? aiResponse.includes(firstName) : false;
 
       if (!mentionedByFullName && !mentionedByFirstName) {
         continue;
@@ -294,7 +306,7 @@ export class AiService {
       const expectedPct = Math.round(employee.employedTimePercent);
 
       let nameIndex = aiResponse.indexOf(employee.name);
-      if (nameIndex === -1 && firstName) {
+      if (nameIndex === -1 && firstNameIsUnique && firstName) {
         nameIndex = aiResponse.indexOf(firstName);
       }
       if (nameIndex === -1) continue;
@@ -318,13 +330,15 @@ export class AiService {
   private checkAvailabilityIcons(
     aiResponse: string,
     employees: (EmployeeSearchResult | EmployeeWorkloadResult)[],
+    ambiguousFirstNames: Set<string>,
     issues: ProgrammaticIssue[]
   ): void {
     for (const employee of employees) {
       const firstName = employee.name.split(' ')[0];
+      const firstNameIsUnique = firstName ? !ambiguousFirstNames.has(firstName) : false;
 
       let nameIndex = aiResponse.indexOf(employee.name);
-      if (nameIndex === -1 && firstName) {
+      if (nameIndex === -1 && firstNameIsUnique && firstName) {
         nameIndex = aiResponse.indexOf(firstName);
       }
       if (nameIndex === -1) continue;
