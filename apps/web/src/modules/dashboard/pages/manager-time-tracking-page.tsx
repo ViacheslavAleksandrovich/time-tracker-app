@@ -7,6 +7,7 @@ import { Separator } from '@components/ui';
 
 import { cn } from '@lib/utils';
 
+import { MonthSwitcher } from '@/modules/dashboard/components/MonthSwitcher';
 import { TeamReportCards } from '@/modules/dashboard/components/TeamReportCards';
 import { TeamReportFilterPanel } from '@/modules/dashboard/components/TeamReportFilterPanel';
 import { TeamReportTable } from '@/modules/dashboard/components/TeamReportTable';
@@ -43,8 +44,15 @@ export function ManagerTimeTrackingPage() {
   const [isSearchPending, startSearchTransition] = useTransition();
   const isMobile = useIsMobile();
 
-  const [year] = useState(() => new Date().getFullYear());
-  const [month] = useState(() => new Date().getMonth() + 1);
+  const now = new Date();
+  const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const [year, setYear] = useState(() => prevMonth.getFullYear());
+  const [month, setMonth] = useState(() => prevMonth.getMonth() + 1);
+
+  function handleMonthChange(newYear: number, newMonth: number) {
+    setYear(newYear);
+    setMonth(newMonth);
+  }
 
   const { data, isLoading, isFetching, isError, refetch } = useManagerTeamReport({
     year,
@@ -201,6 +209,7 @@ export function ManagerTimeTrackingPage() {
         onSearchChange={handleSearchChange}
         hasSorting={sorting.length > 0}
         onResetSorting={handleResetSorting}
+        rightSlot={<MonthSwitcher year={year} month={month} onChange={handleMonthChange} />}
       />
 
       <div

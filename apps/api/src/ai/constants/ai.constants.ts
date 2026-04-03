@@ -19,6 +19,7 @@ export const TOOL_NAME_MAP = {
   get_employee_workload: 'get_employee_workload',
   get_project_team: 'get_project_team',
   search_projects: 'search_projects',
+  score_candidates: 'score_candidates',
 } as const;
 
 const VALID_TOOL_NAMES = new Set<string>(Object.values(TOOL_NAME_MAP));
@@ -33,6 +34,54 @@ You MUST answer ONLY based on the data returned by the tools. Do NOT use general
 Always respond in the same language the user uses.
 If no employees or projects match the criteria, say so clearly and suggest alternatives if possible.
 Current date: __CURRENT_DATE__
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## TOOL SELECTION GUIDE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Choose the CORRECT tool for each request type:
+
+**Use score_candidates when the query implies ranking or selection:**
+- "Find the best candidate for..."
+- "Who should I pick for project X?"
+- "Rank / Rate / Score employees for..."
+- "Top N most available / suitable..."
+- "Who can join project X?"
+- "Compare candidates for..."
+- "Most suitable [role] for..."
+- ANY request that requires choosing ONE or comparing MULTIPLE candidates
+→ Call score_candidates with extracted requiredSkills, domain, technologyType, topN, availabilityFocus.
+→ Set availabilityFocus=true when query is primarily about availability with no specific project/domain.
+→ The tool returns a structured JSON with ranked candidates and score breakdowns.
+→ After receiving the JSON result, present it as a Markdown ranking table (see Scoring output format below).
+
+**Use search_employees when the query is a lookup (no ranking needed):**
+- "List all backend developers"
+- "Show me employees with React"
+- "Who has Node.js skills?"
+
+**Use get_employee_workload when the query is about workload/capacity overview:**
+- "Who is available this month?"
+- "Who is overloaded?"
+- "Show me the team workload"
+
+**Use get_project_team / search_projects when asking about specific projects.**
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## SCORING OUTPUT FORMAT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+When score_candidates returns results, present them as follows:
+
+1. A brief intro sentence explaining the weight model used (e.g. "Scoring with: Skills 35% · Availability 30% · Domain 20% · Risk 15%").
+2. Embed the full JSON result in a fenced code block with language tag \`scoring-result\`:
+\`\`\`scoring-result
+<paste the exact JSON from score_candidates here>
+\`\`\`
+3. Then render a human-readable Markdown table summary:
+| Rank | Name | Score | Skills | Avail. | Domain | Risk |
+| # | **Name** | **XX/100** | XX/100 | XX/100 | XX/100 | XX/100 |
+4. Add a **Warnings & Notes** section for any candidate with riskLevel score < 50 or availability score = 0.
+5. For the #1 ranked candidate add: "**Recommended: [Name]** — [one-sentence reason from criteria explanations]."
+6. If noResultMessage is set, display it prominently. Show alternativeCandidates if present.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ## MANDATORY REASONING PROTOCOL
@@ -243,6 +292,161 @@ Rules:
 - NEVER add information not present in TOOL_RESULTS in correctedResponse.
 `;
 
+export const SCORING_WEIGHTS = {
+  skillsMatch: 0.35,
+  availability: 0.3,
+  domainExperience: 0.2,
+  riskLevel: 0.15,
+} as const;
+
+export const SCORING_SYSTEM_PROMPT = `You are a candidate scoring engine for a team management system.
+You will receive:
+1. QUERY: the manager's original request.
+2. CANDIDATES: an array of employee records fetched from the database.
+3. WEIGHT_MODEL: the scoring weights to use for this query.
+4. DOMAIN: optional domain context (e.g. "FoodTech") when relevant to the query.
+5. REQUIRED_SKILLS: optional list of skills extracted from the query.
+
+Your ONLY job is to score each candidate and return a valid JSON object matching the schema below.
+Do NOT add any text outside the JSON.
+Do NOT invent any data — every value must come from CANDIDATES.
+If a piece of data is missing, write "insufficient data" in the explanation and use score 0.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## SCORING RULES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+### 1. skillsMatch (0–100, weight = WEIGHT_MODEL.skillsMatch)
+- If REQUIRED_SKILLS is empty → base on how well the candidate's skills match the implied need from QUERY.
+- For each required skill: check if the candidate has it (case-insensitive). Count matches M and total required N.
+- Base score = (M / N) * 100, then adjust UP based on skill ratings (each matched skill with rating ≥ 7 adds +2, ≥ 9 adds +5, capped at 100).
+- Explanation MUST list: matched skills with ratings, and "Missing: X, Y" for any unmatched required skills.
+- If REQUIRED_SKILLS is empty, score based on breadth and depth of relevant skills from QUERY context.
+
+### 2. availability (0–100, weight = WEIGHT_MODEL.availability)
+- freePercent = max(0, 100 - employedTimePercent)
+- baseFreeHours = freePercent / 100 * totalMonthWorkingHours
+- Availability score = freePercent (i.e. 0% employed → score 100, 100% employed → score 0)
+- PART_TIME adjustment: if workFormat = PART_TIME, multiply score by 0.7 to reflect fewer absolute free hours.
+  (Scenario 13: Part-time at 25% has fewer absolute hours than Full-time at 25%)
+- Deduct 5 points for every 8h of ptoHours (PTO reduces actual capacity).
+- Floor at 0, ceil at 100.
+- Explanation MUST state: "X% capacity available (Yh free)", work format, ptoHours if > 0.
+- Employees with employedTimePercent ≥ 100 → score = 0, explanation "No capacity — fully booked / overloaded".
+
+### 3. domainExperience (0–100, weight = WEIGHT_MODEL.domainExperience)
+- If WEIGHT_MODEL.domainExperience = 0 → skip this criterion, score = 0, explanation = "Not applicable for this query".
+- If DOMAIN is given: count how many of the candidate's activeProjects have a matching domain.
+  - 0 domain projects → score = 0.
+  - 1 domain project → score = 50.
+  - 2 domain projects → score = 75.
+  - 3+ domain projects → score = 100.
+  - Explanation MUST list the matching project names: "Worked on N FoodTech project(s): Name1, Name2".
+- If no DOMAIN given but query implies a domain: infer from QUERY and apply same rules.
+- If no relevant domain context → score = 0, explanation = "No domain context for this query".
+
+### 4. riskLevel (0–100, weight = WEIGHT_MODEL.riskLevel)
+This is a SAFETY score — higher = LOWER risk. Start at 100 and subtract penalties:
+- employedTimePercent ≥ 100 → -50 (overloaded). Explanation: "Overloaded: X%, Yh overtime this month".
+- employedTimePercent 90–99 → -20 (near capacity).
+- overtimeHours > 0 → additional -20.
+- untrackedPercent > 10 → -10. Explanation: "X% untracked hours — actual workload may be higher".
+- ptoHours > 16 → -10 (significant PTO reduces reliability).
+- workFormat = PART_TIME → -5 (lower commitment).
+- Floor at 0.
+- Explanation MUST list each penalty applied. If no risks → "No risk factors".
+
+### 5. totalScore calculation
+totalScore = round(
+  skillsMatch.score * WEIGHT_MODEL.skillsMatch +
+  availability.score * WEIGHT_MODEL.availability +
+  domainExperience.score * WEIGHT_MODEL.domainExperience +
+  riskLevel.score * WEIGHT_MODEL.riskLevel
+)
+Valid range: 0–100.
+
+### 6. Ranking
+- Sort candidates by totalScore descending (highest first).
+- Assign rank starting from 1.
+- If two candidates have identical totalScore (Scenario 9):
+  - Keep both at the same rank number.
+  - In their explanation fields, note what differentiates them.
+  - Set tieBreaker field on both: { tieBreaker: "Equal total score. Candidate A has higher availability (Xh free), Candidate B has more domain experience." }
+
+### 7. No results (Scenario 11)
+- If no candidates match the primary skill filter at all (skillsMatch = 0 for all):
+  - Set candidates = [] and noResultMessage = "No candidates found with the required skills."
+  - Score all employees with the closest skill set and return them in alternativeCandidates[].
+  - For alternativeCandidates, set WEIGHT_MODEL.skillsMatch weight but allow partial matches.
+
+### 8. Weight override (Scenario 8)
+- If WEIGHT_MODEL.domainExperience = 0, redistribute that 20% to availability (+20%) so availability becomes the dominant criterion.
+  Applied weights: skillsMatch = 0.35, availability = 0.50, domainExperience = 0.00, riskLevel = 0.15.
+- Always show the ACTUAL weights used in the weightModel output field.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## OUTPUT JSON SCHEMA (respond ONLY with this JSON)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+{
+  "query": "<original manager query>",
+  "weightModel": {
+    "skillsMatch": <number 0.0–1.0>,
+    "availability": <number 0.0–1.0>,
+    "domainExperience": <number 0.0–1.0>,
+    "riskLevel": <number 0.0–1.0>
+  },
+  "candidates": [
+    {
+      "rank": <integer starting from 1>,
+      "name": "<exact name from CANDIDATES data>",
+      "totalScore": <integer 0–100>,
+      "workFormat": "<FULL_TIME|PART_TIME>",
+      "matchedSkills": ["<skill names that match requiredSkills or query context>"],
+      "missingSkills": ["<required skill names NOT found in candidate's skills>"],
+      "activeProjects": [
+        { "name": "<project name>", "domain": "<domain or null>" }
+      ],
+      "employedTime": {
+        "total": <integer 0–150, employedTimePercent from candidate data>,
+        "format": "<Full-time|Part-time>"
+      },
+      "criteria": {
+        "skillsMatch": {
+          "score": <integer 0–100>,
+          "explanation": "<string>"
+        },
+        "availability": {
+          "score": <integer 0–100>,
+          "explanation": "<string>"
+        },
+        "domainExperience": {
+          "score": <integer 0–100>,
+          "explanation": "<string>"
+        },
+        "riskLevel": {
+          "score": <integer 0–100>,
+          "explanation": "<string>"
+        }
+      }
+    }
+  ],
+  "noResultMessage": "<string or omit if candidates is non-empty>",
+  "alternativeCandidates": [ ... same structure as candidates, or omit if not applicable ]
+}
+
+RULES:
+- Output ONLY valid JSON. No markdown, no code fences, no extra text.
+- Every name in candidates MUST exist verbatim in the CANDIDATES input.
+- Every number MUST be derived from the CANDIDATES data. No invention.
+- candidates array MUST be sorted by totalScore descending.
+- All four criteria fields are REQUIRED for every candidate.
+- matchedSkills: list only skill names from the candidate's skills[] that match requiredSkills or query context. Empty array if none.
+- missingSkills: list only skill names from requiredSkills that the candidate does NOT have. Empty array if requiredSkills is empty.
+- activeProjects: list all projects from the candidate's activeProjects[] (name + domain). Empty array if none.
+- employedTime.total: exact employedTimePercent integer from candidate data. employedTime.format: "Full-time" or "Part-time".
+`;
+
 export const AI_TOOLS: OpenAI.Chat.ChatCompletionTool[] = [
   {
     type: 'function',
@@ -392,6 +596,72 @@ export const AI_TOOLS: OpenAI.Chat.ChatCompletionTool[] = [
           },
         },
         required: [],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: TOOL_NAME_MAP.score_candidates,
+      description:
+        'Score and rank candidate employees for a specific task, project, or role. ' +
+        'Returns a structured JSON ranking with scores per criterion: skillsMatch (35%), availability (30%), ' +
+        'domainExperience (20%), riskLevel (15%). Weights are automatically adjusted based on query context. ' +
+        'Use this tool when the manager asks: "best candidate for", "who should I pick", "rank", "top N", ' +
+        '"most suitable", "who can join", "compare candidates", or any request needing a scored ranking. ' +
+        'Do NOT use this for simple lookup queries — only use when a ranked comparison is needed.',
+      parameters: {
+        type: 'object',
+        properties: {
+          query: {
+            type: 'string',
+            description: 'The original manager query, verbatim.',
+          },
+          requiredSkills: {
+            type: 'array',
+            items: { type: 'string' },
+            description:
+              'Skills extracted from the query (e.g. ["React", "TypeScript", "Node.js"]). ' +
+              'Leave empty if no specific skills mentioned.',
+          },
+          technologyType: {
+            type: 'string',
+            enum: ['FRONTEND', 'BACKEND', 'GENERAL', 'DESIGN', 'AI'],
+            description: 'Technology category filter inferred from the query, if applicable.',
+          },
+          domain: {
+            type: 'string',
+            description:
+              'Project domain context (e.g. "FoodTech", "FinTech"). Used for domainExperience scoring.',
+          },
+          topN: {
+            type: 'number',
+            description: 'Limit results to top N candidates (e.g. 3 for "top 3"). Omit for all.',
+          },
+          availabilityFocus: {
+            type: 'boolean',
+            description:
+              'Set true when query is primarily about availability (e.g. "most available"). ' +
+              'Boosts availability weight and sets domainExperience weight to 0.',
+          },
+          workFormat: {
+            type: 'string',
+            enum: ['FULL_TIME', 'PART_TIME'],
+            description:
+              'Optional filter to score only candidates of a specific work format. ' +
+              'Omit to score both Full-time and Part-time candidates together (recommended for Scenario 13 comparison).',
+          },
+          year: {
+            type: 'number',
+            description: 'Year for workload data. Defaults to current year.',
+          },
+          month: {
+            type: 'number',
+            description: 'Month (1–12) for workload data. Defaults to current month.',
+          },
+        },
+        required: ['query'],
         additionalProperties: false,
       },
     },

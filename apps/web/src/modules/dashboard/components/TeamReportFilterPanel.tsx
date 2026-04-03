@@ -31,6 +31,7 @@ interface TeamReportFilterPanelProps {
   onSearchChange: (value: string) => void;
   hasSorting?: boolean;
   onResetSorting?: () => void;
+  rightSlot?: React.ReactNode;
 }
 
 export function TeamReportFilterPanel({
@@ -41,6 +42,7 @@ export function TeamReportFilterPanel({
   onSearchChange,
   hasSorting = false,
   onResetSorting,
+  rightSlot,
 }: TeamReportFilterPanelProps) {
   const [open, setOpen] = useState(false);
   const [searchInput, setSearchInput] = useState('');
@@ -107,6 +109,8 @@ export function TeamReportFilterPanel({
         )}
 
         <FilterSearchInput value={searchInput} onChange={setSearchInput} />
+
+        {rightSlot && <div className="ml-auto">{rightSlot}</div>}
       </div>
 
       <FilterChips filters={filters} weeks={weeks} onFiltersChange={onFiltersChange} />

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '@time-tracking-app/database';
 import {
   eachDayOfInterval,
@@ -8,11 +8,16 @@ import {
   isWeekend,
   startOfMonth,
 } from 'date-fns';
+import OpenAI from 'openai';
 
+import { OPENAI_CLIENT } from './ai.tokens';
 import {
   FULL_TIME_HOURS_PER_DAY,
   MAX_TOOL_RESULTS,
+  OPENAI_MODEL,
   PART_TIME_HOURS_PER_DAY,
+  SCORING_SYSTEM_PROMPT,
+  SCORING_WEIGHTS,
 } from './constants/ai.constants';
 import {
   EmployeeSearchResult,
@@ -20,6 +25,7 @@ import {
   PagedResult,
   ProjectSearchResult,
   ProjectTeamResponse,
+  ScoringResponse,
 } from './types/ai.types';
 
 function calcMonthWorkingHours(monthStart: Date, monthEnd: Date, hoursPerDay: number): number {
@@ -78,7 +84,7 @@ function calcWorkloadMetrics(
   const ptoPercent = Math.round((ptoHours / totalMonthWorkingHours) * 100);
 
   const untrackedPercent = Math.max(0, 100 - employedTimePercent - ptoPercent);
-  const freeHours = Math.max(0, totalMonthWorkingHours - totalHours);
+  const freeHours = Math.max(0, totalMonthWorkingHours - totalHours - ptoHours);
 
   return {
     employedTimePercent,
@@ -94,7 +100,12 @@ function calcWorkloadMetrics(
 
 @Injectable()
 export class AiToolsService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(AiToolsService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(OPENAI_CLIENT) private readonly openai: OpenAI
+  ) {}
 
   async searchEmployees(params: {
     skill?: string;
@@ -102,8 +113,9 @@ export class AiToolsService {
     workFormat?: string;
     year?: number;
     month?: number;
+    allSkills?: boolean;
   }): Promise<PagedResult<EmployeeSearchResult>> {
-    const { skill, technologyType, workFormat } = params;
+    const { skill, technologyType, workFormat, allSkills } = params;
     const now = new Date();
     const year = params.year ?? now.getFullYear();
     const month = params.month ?? now.getMonth() + 1;
@@ -138,16 +150,17 @@ export class AiToolsService {
         workFormat: true,
         status: true,
         technologies: {
-          where: {
-            ...(skill || technologyType
-              ? {
-                  technology: {
-                    ...(skill && { name: { contains: skill, mode: 'insensitive' } }),
-                    ...(technologyType && { type: technologyType as never }),
-                  },
-                }
-              : {}),
-          },
+          where: allSkills
+            ? {}
+            : {
+                ...(skill
+                  ? {
+                      technology: {
+                        name: { contains: skill, mode: 'insensitive' },
+                      },
+                    }
+                  : {}),
+              },
           select: {
             rating: true,
             technology: { select: { name: true, type: true } },
@@ -566,5 +579,128 @@ export class AiToolsService {
       totalCount: allResults.length,
       limited: allResults.length > MAX_TOOL_RESULTS,
     };
+  }
+
+  private isValidScoringResponse(parsed: unknown): parsed is ScoringResponse {
+    if (typeof parsed !== 'object' || parsed === null) return false;
+    const obj = parsed as Record<string, unknown>;
+    if (typeof obj.query !== 'string') return false;
+    if (!Array.isArray(obj.candidates)) return false;
+    if (typeof obj.weightModel !== 'object' || obj.weightModel === null) return false;
+
+    const REQUIRED_CRITERIA = [
+      'skillsMatch',
+      'availability',
+      'domainExperience',
+      'riskLevel',
+    ] as const;
+
+    for (const candidate of obj.candidates as unknown[]) {
+      if (typeof candidate !== 'object' || candidate === null) return false;
+      const c = candidate as Record<string, unknown>;
+      if (typeof c.rank !== 'number') return false;
+      if (typeof c.name !== 'string') return false;
+      if (typeof c.totalScore !== 'number') return false;
+      if (typeof c.criteria !== 'object' || c.criteria === null) return false;
+      const criteria = c.criteria as Record<string, unknown>;
+      for (const key of REQUIRED_CRITERIA) {
+        const criterion = criteria[key] as Record<string, unknown> | undefined;
+        if (
+          !criterion ||
+          typeof criterion.score !== 'number' ||
+          typeof criterion.explanation !== 'string'
+        ) {
+          return false;
+        }
+      }
+    }
+
+    return true;
+  }
+
+  async scoreCandidates(params: {
+    query: string;
+    requiredSkills?: string[];
+    technologyType?: string;
+    workFormat?: string;
+    domain?: string;
+    topN?: number;
+    availabilityFocus?: boolean;
+    year?: number;
+    month?: number;
+  }): Promise<ScoringResponse> {
+    const candidatesResult = await this.searchEmployees({
+      technologyType: params.technologyType,
+      workFormat: params.workFormat,
+      year: params.year,
+      month: params.month,
+      allSkills: true,
+    });
+
+    const weights = {
+      skillsMatch: SCORING_WEIGHTS.skillsMatch as number,
+      availability: SCORING_WEIGHTS.availability as number,
+      domainExperience: SCORING_WEIGHTS.domainExperience as number,
+      riskLevel: SCORING_WEIGHTS.riskLevel as number,
+    };
+    if (params.availabilityFocus) {
+      weights.availability = 0.5;
+      weights.skillsMatch = 0.35;
+      weights.domainExperience = 0;
+      weights.riskLevel = 0.15;
+    }
+
+    const scoringInput = {
+      query: params.query,
+      requiredSkills: params.requiredSkills ?? [],
+      domain: params.domain ?? null,
+      workFormatFilter: params.workFormat ?? null,
+      weightModel: weights,
+      candidates: candidatesResult.results,
+    };
+
+    const userContent = JSON.stringify(scoringInput, null, 2);
+
+    try {
+      const completion = await this.openai.chat.completions.create({
+        model: OPENAI_MODEL,
+        messages: [
+          { role: 'system', content: SCORING_SYSTEM_PROMPT },
+          { role: 'user', content: userContent },
+        ],
+        response_format: { type: 'json_object' },
+        temperature: 0,
+        max_tokens: 8000,
+      });
+
+      const raw = completion.choices[0].message.content ?? '{}';
+      const parsed = JSON.parse(raw) as ScoringResponse;
+
+      if (!this.isValidScoringResponse(parsed)) {
+        this.logger.error('LLM returned a scoring response that failed schema validation', raw);
+        return {
+          query: params.query,
+          weightModel: weights,
+          candidates: [],
+          noResultMessage:
+            'Scoring failed: the AI returned an unexpected response format. Please try again.',
+        };
+      }
+
+      if (params.topN && parsed.candidates?.length > params.topN) {
+        parsed.candidates = parsed.candidates.slice(0, params.topN);
+      }
+
+      return parsed;
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unknown error';
+      this.logger.error(`scoreCandidates LLM call failed: ${message}`, err);
+      return {
+        query: params.query,
+        weightModel: weights,
+        candidates: [],
+        noResultMessage: `Scoring failed due to a service error: ${message}`,
+      };
+    }
   }
 }

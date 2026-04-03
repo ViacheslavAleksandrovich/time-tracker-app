@@ -1,8 +1,8 @@
-import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { HttpException, HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import OpenAI from 'openai';
 
 import { AiToolsService } from './ai-tools.service';
+import { OPENAI_CLIENT } from './ai.tokens';
 import {
   AI_TOOLS,
   AVAILABILITY_NEARLY_FULL_THRESHOLD,
@@ -34,18 +34,11 @@ interface ValidatorResult {
 @Injectable()
 export class AiService {
   private readonly logger = new Logger(AiService.name);
-  private readonly openai: OpenAI;
 
   constructor(
     private readonly aiToolsService: AiToolsService,
-    private readonly config: ConfigService
-  ) {
-    const apiKey = this.config.get<string>('OPENAI_API_KEY');
-    if (!apiKey) {
-      throw new Error('OPENAI_API_KEY environment variable is not set');
-    }
-    this.openai = new OpenAI({ apiKey });
-  }
+    @Inject(OPENAI_CLIENT) private readonly openai: OpenAI
+  ) {}
 
   async chat(messages: ChatMessageDto[]): Promise<string> {
     const currentDate = new Date().toISOString().split('T')[0];
@@ -400,6 +393,19 @@ export class AiService {
             pmName: args.pmName as string | undefined,
             domain: args.domain as string | undefined,
             status: args.status as string | undefined,
+          });
+
+        case TOOL_NAME_MAP.score_candidates:
+          return await this.aiToolsService.scoreCandidates({
+            query: args.query as string,
+            requiredSkills: args.requiredSkills as string[] | undefined,
+            technologyType: args.technologyType as string | undefined,
+            workFormat: args.workFormat as string | undefined,
+            domain: args.domain as string | undefined,
+            topN: args.topN as number | undefined,
+            availabilityFocus: args.availabilityFocus as boolean | undefined,
+            year: args.year as number | undefined,
+            month: args.month as number | undefined,
           });
 
         default:
