@@ -27,6 +27,12 @@ Always respond in the same language the user uses.
 If no employees or projects match the criteria, say so clearly and suggest alternatives if possible.
 Current date: __CURRENT_DATE__
 
+## Name search strategy (IMPORTANT):
+- Employee names in the database are stored in **"Lastname Firstname"** order (e.g. "Кузьменко Вячеслав", "Шевченко Олег").
+- When a user provides a name in "Firstname Lastname" order (e.g. "Вячеслав Кузьменко"), you MUST also try the reversed order "Lastname Firstname" (e.g. "Кузьменко Вячеслав").
+- Strategy: first search with the name as given. If the result is empty, reverse the word order and search again before concluding the employee does not exist.
+- For partial name searches (e.g. only a first name or only a last name), pass just that single word as the nameFilter — the search is a substring match.
+
 ## Formatting rules (strictly follow these):
 - Use **Markdown** in all responses.
 - When listing employees, use a **Markdown table** with appropriate columns.
@@ -172,7 +178,10 @@ export const AI_TOOLS: OpenAI.Chat.ChatCompletionTool[] = [
           },
           nameFilter: {
             type: 'string',
-            description: 'Optional employee name substring to narrow results.',
+            description:
+              'Optional employee name substring to narrow results. ' +
+              'Names are stored in "Lastname Firstname" order. ' +
+              'If searching by full name and no results are returned, retry with the words reversed (e.g. "Вячеслав Кузьменко" → "Кузьменко Вячеслав").',
           },
           workFormat: {
             type: 'string',
