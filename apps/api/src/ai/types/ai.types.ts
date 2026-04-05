@@ -15,6 +15,15 @@ export interface EmployeeSearchResult {
   employedTimePercent: number;
   totalHours: number;
   totalMonthWorkingHours: number;
+  freeHours: number;
+  billablePercent: number;
+  nonBillablePercent: number;
+  ptoHours: number;
+  ptoPercent: number;
+  untrackedPercent: number;
+  overtimeHours: number;
+  overtimePercent: number;
+  perProjectHours: { projectName: string; hours: number }[];
 }
 
 export interface EmployeeWorkloadResult {
@@ -23,6 +32,7 @@ export interface EmployeeWorkloadResult {
   totalHours: number;
   totalMonthWorkingHours: number;
   employedTimePercent: number;
+  freeHours: number;
   billableHours: number;
   billablePercent: number;
   nonBillableHours: number;
@@ -65,6 +75,40 @@ export interface ProjectSearchResult {
   memberCount: number;
   totalLoggedHoursThisMonth: number;
   teamWorkloadPercent: number;
+}
+
+export interface ScoringWeightModel {
+  skillsMatch: number;
+  availability: number;
+  domainExperience: number;
+  riskLevel: number;
+}
+
+export interface CriterionScore {
+  score: number;
+  explanation: string;
+}
+
+export interface CandidateScore {
+  rank: number;
+  name: string;
+  totalScore: number;
+  workFormat: string;
+  tieBreaker?: string;
+  criteria: {
+    skillsMatch: CriterionScore;
+    availability: CriterionScore;
+    domainExperience: CriterionScore;
+    riskLevel: CriterionScore;
+  };
+}
+
+export interface ScoringResponse {
+  query: string;
+  weightModel: ScoringWeightModel;
+  candidates: CandidateScore[];
+  noResultMessage?: string;
+  alternativeCandidates?: CandidateScore[];
 }
 
 export type TOOL_NAME_TYPE = (typeof TOOL_NAME_MAP)[keyof typeof TOOL_NAME_MAP];

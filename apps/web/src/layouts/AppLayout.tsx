@@ -14,6 +14,12 @@ export const AppLayout = () => {
   const { logout } = useAuth();
   const location = useLocation();
   const [navigatingTo, setNavigatingTo] = useState<string | null>(null);
+  const [prevPathname, setPrevPathname] = useState(location.pathname);
+
+  if (prevPathname !== location.pathname) {
+    setPrevPathname(location.pathname);
+    setNavigatingTo(null);
+  }
 
   const isNavigating = navigatingTo !== null && navigatingTo !== location.pathname;
 

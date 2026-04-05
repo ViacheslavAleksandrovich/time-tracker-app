@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '@time-tracking-app/database';
 import {
   eachDayOfInterval,
@@ -8,19 +8,104 @@ import {
   isWeekend,
   startOfMonth,
 } from 'date-fns';
+import OpenAI from 'openai';
 
-import { MAX_TOOL_RESULTS } from './constants/ai.constants';
+import { OPENAI_CLIENT } from './ai.tokens';
+import {
+  FULL_TIME_HOURS_PER_DAY,
+  MAX_TOOL_RESULTS,
+  OPENAI_MODEL,
+  PART_TIME_HOURS_PER_DAY,
+  SCORING_SYSTEM_PROMPT,
+  SCORING_WEIGHTS,
+} from './constants/ai.constants';
 import {
   EmployeeSearchResult,
   EmployeeWorkloadResult,
   PagedResult,
   ProjectSearchResult,
   ProjectTeamResponse,
+  ScoringResponse,
 } from './types/ai.types';
+
+function calcMonthWorkingHours(monthStart: Date, monthEnd: Date, hoursPerDay: number): number {
+  const weekStarts = eachWeekOfInterval({ start: monthStart, end: monthEnd }, { weekStartsOn: 1 });
+  return weekStarts.reduce((sum, weekStart) => {
+    const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
+    const clampedStart = weekStart < monthStart ? monthStart : weekStart;
+    const clampedEnd = weekEnd > monthEnd ? monthEnd : weekEnd;
+    const workingDays = eachDayOfInterval({ start: clampedStart, end: clampedEnd }).filter(
+      d => !isWeekend(d)
+    ).length;
+    return sum + workingDays * hoursPerDay;
+  }, 0);
+}
+
+function calcWorkloadMetrics(
+  totalHours: number,
+  ptoHours: number,
+  billableHours: number,
+  nonBillableHours: number,
+  totalMonthWorkingHours: number
+): {
+  employedTimePercent: number;
+  overtimeHours: number;
+  overtimePercent: number;
+  billablePercent: number;
+  nonBillablePercent: number;
+  ptoPercent: number;
+  untrackedPercent: number;
+  freeHours: number;
+} {
+  if (totalMonthWorkingHours <= 0) {
+    return {
+      employedTimePercent: 0,
+      overtimeHours: 0,
+      overtimePercent: 0,
+      billablePercent: 0,
+      nonBillablePercent: 0,
+      ptoPercent: 0,
+      untrackedPercent: 0,
+      freeHours: 0,
+    };
+  }
+
+  const employedTimePercent = Math.round((totalHours / totalMonthWorkingHours) * 100);
+  const overtimeHours = Math.max(0, totalHours - totalMonthWorkingHours);
+  const overtimePercent = Math.round((overtimeHours / totalMonthWorkingHours) * 100);
+
+  const normTotal = Math.min(totalHours, totalMonthWorkingHours);
+  const normFactor = totalHours > 0 ? normTotal / totalHours : 0;
+  const billableNorm = billableHours * normFactor;
+  const nonBillableNorm = nonBillableHours * normFactor;
+
+  const billablePercent = Math.round((billableNorm / totalMonthWorkingHours) * 100);
+  const nonBillablePercent = Math.round((nonBillableNorm / totalMonthWorkingHours) * 100);
+  const ptoPercent = Math.round((ptoHours / totalMonthWorkingHours) * 100);
+
+  const untrackedPercent = Math.max(0, 100 - employedTimePercent - ptoPercent);
+  const freeHours = Math.max(0, totalMonthWorkingHours - totalHours - ptoHours);
+
+  return {
+    employedTimePercent,
+    overtimeHours,
+    overtimePercent,
+    billablePercent,
+    nonBillablePercent,
+    ptoPercent,
+    untrackedPercent,
+    freeHours,
+  };
+}
 
 @Injectable()
 export class AiToolsService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(AiToolsService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(OPENAI_CLIENT) private readonly openai: OpenAI
+  ) {}
 
   async searchEmployees(params: {
     skill?: string;
@@ -28,8 +113,9 @@ export class AiToolsService {
     workFormat?: string;
     year?: number;
     month?: number;
+    allSkills?: boolean;
   }): Promise<PagedResult<EmployeeSearchResult>> {
-    const { skill, technologyType, workFormat } = params;
+    const { skill, technologyType, workFormat, allSkills } = params;
     const now = new Date();
     const year = params.year ?? now.getFullYear();
     const month = params.month ?? now.getMonth() + 1;
@@ -37,19 +123,8 @@ export class AiToolsService {
     const monthStart = startOfMonth(new Date(year, month - 1, 1));
     const monthEnd = endOfMonth(monthStart);
 
-    const weekStarts = eachWeekOfInterval(
-      { start: monthStart, end: monthEnd },
-      { weekStartsOn: 1 }
-    );
-    const totalMonthWorkingHours = weekStarts.reduce((sum, weekStart) => {
-      const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
-      const clampedStart = weekStart < monthStart ? monthStart : weekStart;
-      const clampedEnd = weekEnd > monthEnd ? monthEnd : weekEnd;
-      const workingDays = eachDayOfInterval({ start: clampedStart, end: clampedEnd }).filter(
-        d => !isWeekend(d)
-      ).length;
-      return sum + workingDays * 8;
-    }, 0);
+    const fullTimeMonthHours = calcMonthWorkingHours(monthStart, monthEnd, FULL_TIME_HOURS_PER_DAY);
+    const partTimeMonthHours = calcMonthWorkingHours(monthStart, monthEnd, PART_TIME_HOURS_PER_DAY);
 
     const users = await this.prisma.user.findMany({
       where: {
@@ -75,16 +150,17 @@ export class AiToolsService {
         workFormat: true,
         status: true,
         technologies: {
-          where: {
-            ...(skill || technologyType
-              ? {
-                  technology: {
-                    ...(skill && { name: { contains: skill, mode: 'insensitive' } }),
-                    ...(technologyType && { type: technologyType as never }),
-                  },
-                }
-              : {}),
-          },
+          where: allSkills
+            ? {}
+            : {
+                ...(skill
+                  ? {
+                      technology: {
+                        name: { contains: skill, mode: 'insensitive' },
+                      },
+                    }
+                  : {}),
+              },
           select: {
             rating: true,
             technology: { select: { name: true, type: true } },
@@ -119,18 +195,66 @@ export class AiToolsService {
         userId: { in: userIds },
         date: { gte: monthStart, lte: monthEnd },
       },
+      select: { userId: true, projectId: true, hours: true },
+    });
+
+    const ptoLogs = await this.prisma.ptoLog.findMany({
+      where: {
+        userId: { in: userIds },
+        date: { gte: monthStart, lte: monthEnd },
+      },
       select: { userId: true, hours: true },
     });
 
-    const hoursMap = new Map<string, number>();
+    const uniqueProjectIds = [...new Set(timeLogs.map(l => l.projectId))];
+    const projectsRaw =
+      uniqueProjectIds.length > 0
+        ? await this.prisma.project.findMany({
+            where: { id: { in: uniqueProjectIds } },
+            select: { id: true, name: true, isBillable: true },
+          })
+        : [];
+    const projectIsBillableMap = new Map(projectsRaw.map(p => [p.id, p.isBillable]));
+    const projectNameMap = new Map(projectsRaw.map(p => [p.id, p.name]));
+
+    const hoursMap = new Map<string, Map<string, number>>();
     for (const log of timeLogs) {
-      hoursMap.set(log.userId, (hoursMap.get(log.userId) ?? 0) + Number(log.hours));
+      if (!hoursMap.has(log.userId)) hoursMap.set(log.userId, new Map());
+      const userMap = hoursMap.get(log.userId)!;
+      userMap.set(log.projectId, (userMap.get(log.projectId) ?? 0) + Number(log.hours));
+    }
+
+    const ptoByUser = new Map<string, number>();
+    for (const log of ptoLogs) {
+      ptoByUser.set(log.userId, (ptoByUser.get(log.userId) ?? 0) + Number(log.hours));
     }
 
     const allResults = users.map(u => {
-      const totalHours = hoursMap.get(u.id) ?? 0;
-      const employedTimePercent =
-        totalMonthWorkingHours > 0 ? Math.round((totalHours / totalMonthWorkingHours) * 100) : 0;
+      const userProjectMap = hoursMap.get(u.id) ?? new Map<string, number>();
+      const isPartTime = u.workFormat === 'PART_TIME';
+      const totalMonthWorkingHours = isPartTime ? partTimeMonthHours : fullTimeMonthHours;
+
+      const billableHours = [...userProjectMap.entries()].reduce((sum, [pid, h]) => {
+        return projectIsBillableMap.get(pid) ? sum + h : sum;
+      }, 0);
+      const nonBillableHours = [...userProjectMap.entries()].reduce((sum, [pid, h]) => {
+        return projectIsBillableMap.get(pid) ? sum : sum + h;
+      }, 0);
+      const totalHours = billableHours + nonBillableHours;
+      const ptoHours = ptoByUser.get(u.id) ?? 0;
+
+      const metrics = calcWorkloadMetrics(
+        totalHours,
+        ptoHours,
+        billableHours,
+        nonBillableHours,
+        totalMonthWorkingHours
+      );
+
+      const perProjectHours = [...userProjectMap.entries()].map(([pid, hours]) => ({
+        projectName: projectNameMap.get(pid) ?? pid,
+        hours,
+      }));
 
       return {
         name: u.realName ?? u.email ?? 'Unknown',
@@ -149,9 +273,18 @@ export class AiToolsService {
           domain: up.project.domain,
           pm: up.project.projectManager?.realName ?? null,
         })),
-        employedTimePercent,
+        employedTimePercent: metrics.employedTimePercent,
         totalHours,
         totalMonthWorkingHours,
+        freeHours: metrics.freeHours,
+        billablePercent: metrics.billablePercent,
+        nonBillablePercent: metrics.nonBillablePercent,
+        ptoHours,
+        ptoPercent: metrics.ptoPercent,
+        untrackedPercent: metrics.untrackedPercent,
+        overtimeHours: metrics.overtimeHours,
+        overtimePercent: metrics.overtimePercent,
+        perProjectHours,
       };
     });
 
@@ -176,19 +309,8 @@ export class AiToolsService {
     const monthStart = startOfMonth(new Date(year, month - 1, 1));
     const monthEnd = endOfMonth(monthStart);
 
-    const weekStarts = eachWeekOfInterval(
-      { start: monthStart, end: monthEnd },
-      { weekStartsOn: 1 }
-    );
-    const totalMonthWorkingHours = weekStarts.reduce((sum, weekStart) => {
-      const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
-      const clampedStart = weekStart < monthStart ? monthStart : weekStart;
-      const clampedEnd = weekEnd > monthEnd ? monthEnd : weekEnd;
-      const workingDays = eachDayOfInterval({ start: clampedStart, end: clampedEnd }).filter(
-        d => !isWeekend(d)
-      ).length;
-      return sum + workingDays * 8;
-    }, 0);
+    const fullTimeMonthHours = calcMonthWorkingHours(monthStart, monthEnd, FULL_TIME_HOURS_PER_DAY);
+    const partTimeMonthHours = calcMonthWorkingHours(monthStart, monthEnd, PART_TIME_HOURS_PER_DAY);
 
     const timeLogs = await this.prisma.timeLog.findMany({
       where: { date: { gte: monthStart, lte: monthEnd } },
@@ -251,6 +373,8 @@ export class AiToolsService {
 
     for (const user of users) {
       const userProjectMap = hoursMap.get(user.id) ?? new Map<string, number>();
+      const isPartTime = user.workFormat === 'PART_TIME';
+      const totalMonthWorkingHours = isPartTime ? partTimeMonthHours : fullTimeMonthHours;
 
       const projects: EmployeeWorkloadResult['projects'] = [];
       for (const [projectId, hours] of userProjectMap) {
@@ -283,39 +407,31 @@ export class AiToolsService {
 
       const totalHours = billableHours + nonBillableHours;
       const ptoHours = ptoByUser.get(user.id) ?? 0;
-      const employedTimePercent =
-        totalMonthWorkingHours > 0 ? Math.round((totalHours / totalMonthWorkingHours) * 100) : 0;
-      const overtimeHours = Math.max(0, totalHours - totalMonthWorkingHours);
-      const billableInNormHours = Math.max(0, billableHours - overtimeHours);
-      const billablePercent =
-        totalMonthWorkingHours > 0
-          ? Math.round((billableInNormHours / totalMonthWorkingHours) * 100)
-          : 0;
-      const nonBillablePercent =
-        totalMonthWorkingHours > 0
-          ? Math.round((nonBillableHours / totalMonthWorkingHours) * 100)
-          : 0;
-      const overtimePercent =
-        totalMonthWorkingHours > 0 ? Math.round((overtimeHours / totalMonthWorkingHours) * 100) : 0;
-      const ptoPercent =
-        totalMonthWorkingHours > 0 ? Math.round((ptoHours / totalMonthWorkingHours) * 100) : 0;
-      const untrackedPercent = Math.max(0, 100 - billablePercent - nonBillablePercent - ptoPercent);
+
+      const metrics = calcWorkloadMetrics(
+        totalHours,
+        ptoHours,
+        billableHours,
+        nonBillableHours,
+        totalMonthWorkingHours
+      );
 
       results.push({
         name: user.realName ?? 'Unknown',
         workFormat: user.workFormat,
         totalHours,
         totalMonthWorkingHours,
-        employedTimePercent,
-        billableHours: billableInNormHours,
-        billablePercent,
+        employedTimePercent: metrics.employedTimePercent,
+        freeHours: metrics.freeHours,
+        billableHours,
+        billablePercent: metrics.billablePercent,
         nonBillableHours,
-        nonBillablePercent,
+        nonBillablePercent: metrics.nonBillablePercent,
         ptoHours,
-        ptoPercent,
-        untrackedPercent,
-        overtimeHours,
-        overtimePercent,
+        ptoPercent: metrics.ptoPercent,
+        untrackedPercent: metrics.untrackedPercent,
+        overtimeHours: metrics.overtimeHours,
+        overtimePercent: metrics.overtimePercent,
         projects,
       });
     }
@@ -406,19 +522,11 @@ export class AiToolsService {
     const monthStart = startOfMonth(new Date(now.getFullYear(), now.getMonth(), 1));
     const monthEnd = endOfMonth(monthStart);
 
-    const weekStarts = eachWeekOfInterval(
-      { start: monthStart, end: monthEnd },
-      { weekStartsOn: 1 }
+    const totalMonthWorkingHours = calcMonthWorkingHours(
+      monthStart,
+      monthEnd,
+      FULL_TIME_HOURS_PER_DAY
     );
-    const totalMonthWorkingHours = weekStarts.reduce((sum, weekStart) => {
-      const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
-      const clampedStart = weekStart < monthStart ? monthStart : weekStart;
-      const clampedEnd = weekEnd > monthEnd ? monthEnd : weekEnd;
-      const workingDays = eachDayOfInterval({ start: clampedStart, end: clampedEnd }).filter(
-        d => !isWeekend(d)
-      ).length;
-      return sum + workingDays * 8;
-    }, 0);
 
     const projects = await this.prisma.project.findMany({
       where: {
@@ -471,5 +579,128 @@ export class AiToolsService {
       totalCount: allResults.length,
       limited: allResults.length > MAX_TOOL_RESULTS,
     };
+  }
+
+  private isValidScoringResponse(parsed: unknown): parsed is ScoringResponse {
+    if (typeof parsed !== 'object' || parsed === null) return false;
+    const obj = parsed as Record<string, unknown>;
+    if (typeof obj.query !== 'string') return false;
+    if (!Array.isArray(obj.candidates)) return false;
+    if (typeof obj.weightModel !== 'object' || obj.weightModel === null) return false;
+
+    const REQUIRED_CRITERIA = [
+      'skillsMatch',
+      'availability',
+      'domainExperience',
+      'riskLevel',
+    ] as const;
+
+    for (const candidate of obj.candidates as unknown[]) {
+      if (typeof candidate !== 'object' || candidate === null) return false;
+      const c = candidate as Record<string, unknown>;
+      if (typeof c.rank !== 'number') return false;
+      if (typeof c.name !== 'string') return false;
+      if (typeof c.totalScore !== 'number') return false;
+      if (typeof c.criteria !== 'object' || c.criteria === null) return false;
+      const criteria = c.criteria as Record<string, unknown>;
+      for (const key of REQUIRED_CRITERIA) {
+        const criterion = criteria[key] as Record<string, unknown> | undefined;
+        if (
+          !criterion ||
+          typeof criterion.score !== 'number' ||
+          typeof criterion.explanation !== 'string'
+        ) {
+          return false;
+        }
+      }
+    }
+
+    return true;
+  }
+
+  async scoreCandidates(params: {
+    query: string;
+    requiredSkills?: string[];
+    technologyType?: string;
+    workFormat?: string;
+    domain?: string;
+    topN?: number;
+    availabilityFocus?: boolean;
+    year?: number;
+    month?: number;
+  }): Promise<ScoringResponse> {
+    const candidatesResult = await this.searchEmployees({
+      technologyType: params.technologyType,
+      workFormat: params.workFormat,
+      year: params.year,
+      month: params.month,
+      allSkills: true,
+    });
+
+    const weights = {
+      skillsMatch: SCORING_WEIGHTS.skillsMatch as number,
+      availability: SCORING_WEIGHTS.availability as number,
+      domainExperience: SCORING_WEIGHTS.domainExperience as number,
+      riskLevel: SCORING_WEIGHTS.riskLevel as number,
+    };
+    if (params.availabilityFocus) {
+      weights.availability = 0.5;
+      weights.skillsMatch = 0.35;
+      weights.domainExperience = 0;
+      weights.riskLevel = 0.15;
+    }
+
+    const scoringInput = {
+      query: params.query,
+      requiredSkills: params.requiredSkills ?? [],
+      domain: params.domain ?? null,
+      workFormatFilter: params.workFormat ?? null,
+      weightModel: weights,
+      candidates: candidatesResult.results,
+    };
+
+    const userContent = JSON.stringify(scoringInput, null, 2);
+
+    try {
+      const completion = await this.openai.chat.completions.create({
+        model: OPENAI_MODEL,
+        messages: [
+          { role: 'system', content: SCORING_SYSTEM_PROMPT },
+          { role: 'user', content: userContent },
+        ],
+        response_format: { type: 'json_object' },
+        temperature: 0,
+        max_tokens: 8000,
+      });
+
+      const raw = completion.choices[0].message.content ?? '{}';
+      const parsed = JSON.parse(raw) as ScoringResponse;
+
+      if (!this.isValidScoringResponse(parsed)) {
+        this.logger.error('LLM returned a scoring response that failed schema validation', raw);
+        return {
+          query: params.query,
+          weightModel: weights,
+          candidates: [],
+          noResultMessage:
+            'Scoring failed: the AI returned an unexpected response format. Please try again.',
+        };
+      }
+
+      if (params.topN && parsed.candidates?.length > params.topN) {
+        parsed.candidates = parsed.candidates.slice(0, params.topN);
+      }
+
+      return parsed;
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unknown error';
+      this.logger.error(`scoreCandidates LLM call failed: ${message}`, err);
+      return {
+        query: params.query,
+        weightModel: weights,
+        candidates: [],
+        noResultMessage: `Scoring failed due to a service error: ${message}`,
+      };
+    }
   }
 }

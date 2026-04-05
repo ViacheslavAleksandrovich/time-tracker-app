@@ -116,8 +116,8 @@ export function TeamReportTable({
                 <TableHead
                   key={header.id}
                   className={cn(
-                    'border-y border-l border-[#E0E1E2] px-5 py-3',
-                    isFirst && 'sticky left-0 z-10 min-w-40 rounded-tl-lg bg-[#F9FAFB]',
+                    'border-b border-l border-[#E0E1E2] px-5 py-3',
+                    isFirst && 'sticky left-0 z-10 min-w-40 rounded-tl-lg border-l-0 bg-[#F9FAFB]',
                     isLast && 'rounded-tr-lg border-r',
                     colId === 'projects' &&
                       'sticky left-40 z-10 w-41 max-w-41 bg-[#F9FAFB] shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)]',

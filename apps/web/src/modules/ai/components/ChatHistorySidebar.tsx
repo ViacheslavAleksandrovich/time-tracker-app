@@ -1,4 +1,4 @@
-import { Loader2, MessageSquare, Plus, Trash2 } from 'lucide-react';
+import { Loader2, Plus, Trash2 } from 'lucide-react';
 
 import { Button } from '@ui/button';
 
@@ -72,11 +72,10 @@ export const ChatHistorySidebar = ({
                     )}
                     onClick={() => onSelectConversation(conv.id)}
                   >
-                    {isPending && conv.id === activeConversationId ? (
+                    {isPending && conv.id === activeConversationId && (
                       <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-                    ) : (
-                      <MessageSquare className="h-4 w-4 shrink-0" />
                     )}
+
                     <span className="flex-1">{conv.title}</span>
                     <button
                       className="text-muted-foreground hover:text-destructive ml-auto h-6 w-6 shrink-0 cursor-pointer rounded p-1 opacity-0 transition-all group-hover:opacity-100 hover:bg-transparent"

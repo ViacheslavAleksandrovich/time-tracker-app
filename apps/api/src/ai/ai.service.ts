@@ -1,35 +1,45 @@
-import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { HttpException, HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import OpenAI from 'openai';
 
 import { AiToolsService } from './ai-tools.service';
+import { OPENAI_CLIENT } from './ai.tokens';
 import {
   AI_TOOLS,
+  AVAILABILITY_NEARLY_FULL_THRESHOLD,
+  AVAILABILITY_OVERLOADED_THRESHOLD,
+  HALLUCINATION_PHRASE_BLOCKLIST,
   MAX_TOOL_CALL_ITERATIONS,
+  MAX_VALIDATION_TOKENS,
   OPENAI_MODEL,
   OPENAI_RATE_LIMIT_STATUS,
   STATIC_SYSTEM_PROMPT,
   TOOL_NAME_MAP,
+  VALIDATOR_SYSTEM_PROMPT,
   isToolName,
 } from './constants/ai.constants';
 import type { ChatMessageDto } from './dto/chat-message.dto';
+import type { EmployeeSearchResult, EmployeeWorkloadResult, PagedResult } from './types/ai.types';
 import { TOOL_NAME_TYPE } from './types/ai.types';
+
+interface ProgrammaticIssue {
+  check: string;
+  description: string;
+}
+
+interface ValidatorResult {
+  valid: boolean;
+  issues: { check: string; description: string }[];
+  correctedResponse: string | null;
+}
 
 @Injectable()
 export class AiService {
   private readonly logger = new Logger(AiService.name);
-  private readonly openai: OpenAI;
 
   constructor(
     private readonly aiToolsService: AiToolsService,
-    private readonly config: ConfigService
-  ) {
-    const apiKey = this.config.get<string>('OPENAI_API_KEY');
-    if (!apiKey) {
-      throw new Error('OPENAI_API_KEY environment variable is not set');
-    }
-    this.openai = new OpenAI({ apiKey });
-  }
+    @Inject(OPENAI_CLIENT) private readonly openai: OpenAI
+  ) {}
 
   async chat(messages: ChatMessageDto[]): Promise<string> {
     const currentDate = new Date().toISOString().split('T')[0];
@@ -44,7 +54,20 @@ export class AiService {
     ];
 
     try {
-      return await this.runToolLoop(openaiMessages);
+      const { reply, toolResults } = await this.runToolLoop(openaiMessages);
+
+      if (toolResults.length > 0) {
+        const validated = await this.validateResponse(reply, toolResults);
+        if (!validated.valid && validated.correctedResponse?.trim()) {
+          this.logger.warn(
+            `Validator found ${validated.issues.length} issue(s). Returning corrected response.`,
+            validated.issues
+          );
+          return validated.correctedResponse;
+        }
+      }
+
+      return reply;
     } catch (err: unknown) {
       const status = (err as { status?: number }).status;
 
@@ -64,7 +87,11 @@ export class AiService {
     }
   }
 
-  private async runToolLoop(messages: OpenAI.Chat.ChatCompletionMessageParam[]): Promise<string> {
+  private async runToolLoop(
+    messages: OpenAI.Chat.ChatCompletionMessageParam[]
+  ): Promise<{ reply: string; toolResults: unknown[] }> {
+    const collectedToolResults: unknown[] = [];
+
     for (let iteration = 0; iteration < MAX_TOOL_CALL_ITERATIONS; iteration++) {
       const completion = await this.openai.chat.completions.create({
         model: OPENAI_MODEL,
@@ -97,6 +124,7 @@ export class AiService {
 
             const toolResult = await this.executeToolCall(fnName, fnArgs);
             this.logger.log(`Tool "${fnName}" executed, args: ${fnArgs.slice(0, 120)}`);
+            collectedToolResults.push(toolResult);
 
             return {
               role: 'tool' as const,
@@ -107,7 +135,7 @@ export class AiService {
         );
 
         if (toolResultMessages.length === 0) {
-          return assistantMessage.content ?? '';
+          return { reply: assistantMessage.content ?? '', toolResults: collectedToolResults };
         }
 
         messages = [...messages, ...toolResultMessages];
@@ -116,10 +144,233 @@ export class AiService {
 
       const reply = assistantMessage.content ?? '';
       this.logger.log(`AI response generated after ${iteration + 1} iteration(s)`);
-      return reply;
+      return { reply, toolResults: collectedToolResults };
     }
 
-    return 'I was unable to complete the request within the allowed number of steps. Please try again.';
+    return {
+      reply:
+        'I was unable to complete the request within the allowed number of steps. Please try again.',
+      toolResults: collectedToolResults,
+    };
+  }
+
+  private async validateResponse(
+    aiResponse: string,
+    toolResults: unknown[]
+  ): Promise<ValidatorResult> {
+    if (!aiResponse.trim() || toolResults.length === 0) {
+      return { valid: true, issues: [], correctedResponse: null };
+    }
+
+    const programmaticIssues = this.runProgrammaticChecks(aiResponse, toolResults);
+
+    if (programmaticIssues.length === 0) {
+      this.logger.log('Programmatic checks passed — skipping LLM validator.');
+      return { valid: true, issues: [], correctedResponse: null };
+    }
+
+    this.logger.warn(
+      `Programmatic checks found ${programmaticIssues.length} issue(s) — running LLM validator.`,
+      programmaticIssues
+    );
+
+    const programmaticContext = `\nPROGRAMMATIC_ISSUES_FOUND:\n${JSON.stringify(programmaticIssues, null, 2)}\n`;
+    const validationPrompt =
+      `TOOL_RESULTS:\n${JSON.stringify(toolResults, null, 2)}\n` +
+      programmaticContext +
+      `\nAI_RESPONSE:\n${aiResponse}`;
+
+    try {
+      const completion = await this.openai.chat.completions.create({
+        model: OPENAI_MODEL,
+        messages: [
+          { role: 'system', content: VALIDATOR_SYSTEM_PROMPT },
+          { role: 'user', content: validationPrompt },
+        ],
+        response_format: { type: 'json_object' },
+        max_tokens: MAX_VALIDATION_TOKENS,
+        temperature: 0,
+      });
+
+      const raw = completion.choices[0].message.content ?? '';
+      const parsed = JSON.parse(raw) as ValidatorResult;
+      return parsed;
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unknown error';
+      this.logger.warn(`Validator call failed — skipping validation: ${message}`);
+      return { valid: true, issues: [], correctedResponse: null };
+    }
+  }
+
+  private runProgrammaticChecks(aiResponse: string, toolResults: unknown[]): ProgrammaticIssue[] {
+    const issues: ProgrammaticIssue[] = [];
+
+    const employeeResults = this.extractEmployeeResults(toolResults);
+    if (employeeResults.length === 0) {
+      return issues;
+    }
+
+    const knownNames = new Set(employeeResults.map(e => e.name));
+
+    const firstNameCounts = new Map<string, number>();
+    for (const e of employeeResults) {
+      const first = e.name.split(' ')[0];
+      if (first) firstNameCounts.set(first, (firstNameCounts.get(first) ?? 0) + 1);
+    }
+    const ambiguousFirstNames = new Set(
+      [...firstNameCounts.entries()].filter(([, count]) => count > 1).map(([name]) => name)
+    );
+
+    this.checkMentionedNamesExist(aiResponse, knownNames, issues);
+    this.checkEmployedTimePercents(aiResponse, employeeResults, ambiguousFirstNames, issues);
+    this.checkAvailabilityIcons(aiResponse, employeeResults, ambiguousFirstNames, issues);
+
+    return issues;
+  }
+
+  private extractEmployeeResults(
+    toolResults: unknown[]
+  ): (EmployeeSearchResult | EmployeeWorkloadResult)[] {
+    const employees: (EmployeeSearchResult | EmployeeWorkloadResult)[] = [];
+
+    for (const result of toolResults) {
+      const paged = result as PagedResult<EmployeeSearchResult | EmployeeWorkloadResult>;
+      if (Array.isArray(paged?.results)) {
+        for (const item of paged.results) {
+          if (
+            typeof item === 'object' &&
+            item !== null &&
+            'name' in item &&
+            'employedTimePercent' in item
+          ) {
+            employees.push(item as EmployeeSearchResult | EmployeeWorkloadResult);
+          }
+        }
+      }
+    }
+
+    return employees;
+  }
+
+  private checkMentionedNamesExist(
+    aiResponse: string,
+    knownNames: Set<string>,
+    issues: ProgrammaticIssue[]
+  ): void {
+    const hallucinated: string[] = [];
+    const wordPattern = /\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+)+)\b/g;
+    const candidateNames = [...new Set(aiResponse.match(wordPattern) ?? [])];
+
+    const knownFirstNames = new Set(
+      [...knownNames].map(name => name.split(' ')[0]).filter(Boolean)
+    );
+
+    for (const candidate of candidateNames) {
+      if (HALLUCINATION_PHRASE_BLOCKLIST.has(candidate)) continue;
+
+      const isKnown =
+        knownNames.has(candidate) ||
+        [...knownNames].some(known => known.includes(candidate) || candidate.includes(known)) ||
+        knownFirstNames.has(candidate.split(' ')[0]);
+
+      if (!isKnown && candidate.split(' ').length >= 2) {
+        hallucinated.push(candidate);
+      }
+    }
+
+    if (hallucinated.length > 0) {
+      issues.push({
+        check: 'CHECK 1 — Employee names',
+        description: `Response mentions names not found in tool results: ${hallucinated.slice(0, 5).join(', ')}. Known names: ${[...knownNames].join(', ')}`,
+      });
+    }
+  }
+
+  private checkEmployedTimePercents(
+    aiResponse: string,
+    employees: (EmployeeSearchResult | EmployeeWorkloadResult)[],
+    ambiguousFirstNames: Set<string>,
+    issues: ProgrammaticIssue[]
+  ): void {
+    for (const employee of employees) {
+      const firstName = employee.name.split(' ')[0];
+      const mentionedByFullName = aiResponse.includes(employee.name);
+      const firstNameIsUnique = firstName ? !ambiguousFirstNames.has(firstName) : false;
+      const mentionedByFirstName =
+        firstNameIsUnique && firstName ? aiResponse.includes(firstName) : false;
+
+      if (!mentionedByFullName && !mentionedByFirstName) {
+        continue;
+      }
+
+      const expectedPct = Math.round(employee.employedTimePercent);
+
+      let nameIndex = aiResponse.indexOf(employee.name);
+      if (nameIndex === -1 && firstNameIsUnique && firstName) {
+        nameIndex = aiResponse.indexOf(firstName);
+      }
+      if (nameIndex === -1) continue;
+
+      const surroundingText = aiResponse.slice(nameIndex, nameIndex + 300);
+      const percentMatches = surroundingText.match(/(\d+)%/g) ?? [];
+      const mentionedPercents = percentMatches.map(p => parseInt(p, 10));
+
+      if (
+        mentionedPercents.length > 0 &&
+        !mentionedPercents.some(p => Math.abs(p - expectedPct) <= 1)
+      ) {
+        issues.push({
+          check: 'CHECK 2 — Employed time percent',
+          description: `For "${employee.name}": tool result shows employedTimePercent=${expectedPct}%, but response near their name shows: ${mentionedPercents.join(', ')}%`,
+        });
+      }
+    }
+  }
+
+  private checkAvailabilityIcons(
+    aiResponse: string,
+    employees: (EmployeeSearchResult | EmployeeWorkloadResult)[],
+    ambiguousFirstNames: Set<string>,
+    issues: ProgrammaticIssue[]
+  ): void {
+    for (const employee of employees) {
+      const firstName = employee.name.split(' ')[0];
+      const firstNameIsUnique = firstName ? !ambiguousFirstNames.has(firstName) : false;
+
+      let nameIndex = aiResponse.indexOf(employee.name);
+      if (nameIndex === -1 && firstNameIsUnique && firstName) {
+        nameIndex = aiResponse.indexOf(firstName);
+      }
+      if (nameIndex === -1) continue;
+
+      const surroundingText = aiResponse.slice(nameIndex, nameIndex + 200);
+
+      const hasAvailable = surroundingText.includes('✅');
+      const hasNearlyFull = surroundingText.includes('⚠️');
+      const hasOverloaded = surroundingText.includes('🔴');
+
+      if (!hasAvailable && !hasNearlyFull && !hasOverloaded) continue;
+
+      const pct = employee.employedTimePercent;
+      const expectedAvailable = pct < AVAILABILITY_NEARLY_FULL_THRESHOLD;
+      const expectedNearlyFull =
+        pct >= AVAILABILITY_NEARLY_FULL_THRESHOLD && pct < AVAILABILITY_OVERLOADED_THRESHOLD;
+      const expectedOverloaded = pct >= AVAILABILITY_OVERLOADED_THRESHOLD;
+
+      const iconCorrect =
+        (expectedAvailable && hasAvailable && !hasNearlyFull && !hasOverloaded) ||
+        (expectedNearlyFull && hasNearlyFull && !hasAvailable && !hasOverloaded) ||
+        (expectedOverloaded && hasOverloaded && !hasAvailable && !hasNearlyFull);
+
+      if (!iconCorrect) {
+        const expectedIcon = expectedAvailable ? '✅' : expectedNearlyFull ? '⚠️' : '🔴';
+        const usedIcon = hasAvailable ? '✅' : hasNearlyFull ? '⚠️' : '🔴';
+        issues.push({
+          check: 'CHECK 4 — Availability icon',
+          description: `For "${employee.name}" (employedTimePercent=${Math.round(pct)}%): expected icon ${expectedIcon} but found ${usedIcon} in response`,
+        });
+      }
+    }
   }
 
   private async executeToolCall(toolName: TOOL_NAME_TYPE, argsJson: string): Promise<unknown> {
@@ -163,6 +414,19 @@ export class AiService {
             pmName: args.pmName as string | undefined,
             domain: args.domain as string | undefined,
             status: args.status as string | undefined,
+          });
+
+        case TOOL_NAME_MAP.score_candidates:
+          return await this.aiToolsService.scoreCandidates({
+            query: args.query as string,
+            requiredSkills: args.requiredSkills as string[] | undefined,
+            technologyType: args.technologyType as string | undefined,
+            workFormat: args.workFormat as string | undefined,
+            domain: args.domain as string | undefined,
+            topN: args.topN as number | undefined,
+            availabilityFocus: args.availabilityFocus as boolean | undefined,
+            year: args.year as number | undefined,
+            month: args.month as number | undefined,
           });
 
         default:

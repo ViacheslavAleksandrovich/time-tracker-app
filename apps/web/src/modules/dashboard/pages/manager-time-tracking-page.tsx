@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 
 import { toast } from 'sonner';
 
@@ -6,6 +6,7 @@ import { Separator } from '@components/ui';
 
 import { cn } from '@lib/utils';
 
+import { MonthSwitcher } from '@/modules/dashboard/components/MonthSwitcher';
 import { TeamReportCards } from '@/modules/dashboard/components/TeamReportCards';
 import { TeamReportFilterPanel } from '@/modules/dashboard/components/TeamReportFilterPanel';
 import { TeamReportTable } from '@/modules/dashboard/components/TeamReportTable';
@@ -37,8 +38,15 @@ export function ManagerTimeTrackingPage() {
   const [isSearchPending, startSearchTransition] = useTransition();
   const isMobile = useIsMobile();
 
-  const year = useMemo(() => new Date().getFullYear(), []);
-  const month = useMemo(() => new Date().getMonth() + 1, []);
+  const now = new Date();
+  const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const [year, setYear] = useState(() => prevMonth.getFullYear());
+  const [month, setMonth] = useState(() => prevMonth.getMonth() + 1);
+
+  function handleMonthChange(newYear: number, newMonth: number) {
+    setYear(newYear);
+    setMonth(newMonth);
+  }
 
   const { data, isLoading, isFetching, isError, refetch } = useManagerTeamReport({
     year,
@@ -199,6 +207,7 @@ export function ManagerTimeTrackingPage() {
         initialSearch={search}
         hasSorting={sorting.length > 0}
         onResetSorting={handleResetSorting}
+        rightSlot={<MonthSwitcher year={year} month={month} onChange={handleMonthChange} />}
       />
 
       <div
