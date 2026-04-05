@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useTransition } from 'react';
 
 import { toast } from 'sonner';
 
@@ -33,20 +33,11 @@ function inRange(value: number, min: number | null, max: number | null): boolean
 }
 
 export function ManagerTimeTrackingPage() {
-  const { search, filters, sorting, setSearch, setFilters, setSorting } = useTeamReportUrlState();
+  const { search, year, month, filters, sorting, setSearch, setMonth, setFilters, setSorting } =
+    useTeamReportUrlState();
   const [isFilterPending, startFilterTransition] = useTransition();
   const [isSearchPending, startSearchTransition] = useTransition();
   const isMobile = useIsMobile();
-
-  const now = new Date();
-  const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const [year, setYear] = useState(() => prevMonth.getFullYear());
-  const [month, setMonth] = useState(() => prevMonth.getMonth() + 1);
-
-  function handleMonthChange(newYear: number, newMonth: number) {
-    setYear(newYear);
-    setMonth(newMonth);
-  }
 
   const { data, isLoading, isFetching, isError, refetch } = useManagerTeamReport({
     year,
@@ -207,7 +198,7 @@ export function ManagerTimeTrackingPage() {
         initialSearch={search}
         hasSorting={sorting.length > 0}
         onResetSorting={handleResetSorting}
-        rightSlot={<MonthSwitcher year={year} month={month} onChange={handleMonthChange} />}
+        rightSlot={<MonthSwitcher year={year} month={month} onChange={setMonth} />}
       />
 
       <div

@@ -9,8 +9,14 @@ import {
 } from '@/modules/dashboard/types/team-report.types';
 import { decodeNumber, encodeNumber, useUrlParams } from '@/shared/hooks/useUrlParams';
 
+const now = new Date();
+const CURRENT_YEAR = now.getFullYear();
+const CURRENT_MONTH = now.getMonth() + 1;
+
 const PARAM = {
   search: 'q',
+  year: 'year',
+  month: 'month',
   employees: 'emp',
   projects: 'proj',
   pms: 'pm',
@@ -125,9 +131,12 @@ function applyFilters(params: URLSearchParams, filters: TeamReportFilters): void
 
 export interface TeamReportUrlState {
   search: string;
+  year: number;
+  month: number;
   filters: TeamReportFilters;
   sorting: SortingState;
   setSearch: (value: string) => void;
+  setMonth: (year: number, month: number) => void;
   setFilters: (filters: TeamReportFilters) => void;
   setSorting: (updater: SortingState | ((prev: SortingState) => SortingState)) => void;
 }
@@ -138,6 +147,8 @@ export function useTeamReportUrlState(): TeamReportUrlState {
   const params = useMemo(() => new URLSearchParams(rawParams), [rawParams]);
 
   const search = get(PARAM.search) ?? '';
+  const year = useMemo(() => decodeNumber(params.get(PARAM.year)) ?? CURRENT_YEAR, [params]);
+  const month = useMemo(() => decodeNumber(params.get(PARAM.month)) ?? CURRENT_MONTH, [params]);
   const filters = useMemo(() => readFilters(params), [params]);
   const sorting = useMemo(() => deserializeSorting(params.get(PARAM.sort)), [params]);
 
@@ -146,6 +157,17 @@ export function useTeamReportUrlState(): TeamReportUrlState {
       set(p => {
         if (value.trim()) p.set(PARAM.search, value);
         else p.delete(PARAM.search);
+      }),
+    [set]
+  );
+
+  const setMonth = useCallback(
+    (newYear: number, newMonth: number) =>
+      set(p => {
+        if (newYear !== CURRENT_YEAR) p.set(PARAM.year, String(newYear));
+        else p.delete(PARAM.year);
+        if (newMonth !== CURRENT_MONTH) p.set(PARAM.month, String(newMonth));
+        else p.delete(PARAM.month);
       }),
     [set]
   );
@@ -167,7 +189,7 @@ export function useTeamReportUrlState(): TeamReportUrlState {
     [set]
   );
 
-  return { search, filters, sorting, setSearch, setFilters, setSorting };
+  return { search, year, month, filters, sorting, setSearch, setMonth, setFilters, setSorting };
 }
 
 export { DEFAULT_TEAM_REPORT_FILTERS };
