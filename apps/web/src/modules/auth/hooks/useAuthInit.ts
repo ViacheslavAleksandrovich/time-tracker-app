@@ -4,8 +4,10 @@ import { useQuery } from '@tanstack/react-query';
 
 import { authApi } from '@/modules/auth/api/auth.api';
 import {
+  selectIsSessionReady,
   selectLogout,
   selectSetAccessToken,
+  selectSetSessionReady,
   selectSetUser,
   useAuthStore,
 } from '@/modules/auth/stores';
@@ -18,6 +20,8 @@ export function useAuthInit() {
   const setUser = useAuthStore(selectSetUser);
   const setAccessToken = useAuthStore(selectSetAccessToken);
   const logout = useAuthStore(selectLogout);
+  const setSessionReady = useAuthStore(selectSetSessionReady);
+  const isSessionReady = useAuthStore(selectIsSessionReady);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: AUTH_QUERY_KEYS.session,
@@ -36,7 +40,9 @@ export function useAuthInit() {
     } else {
       logout();
     }
-  }, [data, isLoading, isError, setUser, setAccessToken, logout]);
 
-  return { isLoading };
+    setSessionReady();
+  }, [data, isLoading, isError, setUser, setAccessToken, logout, setSessionReady]);
+
+  return { isLoading: isLoading || !isSessionReady };
 }

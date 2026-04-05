@@ -10,6 +10,7 @@ export const useAuthStore = create<AuthState>()(
         user: null,
         accessToken: null,
         isAuthenticated: false,
+        isSessionReady: false,
 
         login: (user, accessToken) =>
           set(
@@ -50,6 +51,15 @@ export const useAuthStore = create<AuthState>()(
             },
             false,
             AUTH_ACTIONS.SET_ACCESS_TOKEN
+          ),
+
+        setSessionReady: () =>
+          set(
+            {
+              isSessionReady: true,
+            },
+            false,
+            AUTH_ACTIONS.SET_SESSION_READY
           ),
       }),
       {
