@@ -36,31 +36,42 @@ export class ProjectsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getProjectsByUserId(userId: string) {
-    const userProjects = await this.prisma.project.findMany({
-      where: {
-        users: {
-          some: {
-            userId,
+    const [userProjects, timeLogAggregates] = await Promise.all([
+      this.prisma.project.findMany({
+        where: {
+          users: {
+            some: {
+              userId,
+            },
           },
         },
-      },
-      select: {
-        id: true,
-        name: true,
-        emoji: true,
-        status: true,
-        avatarUrl: true,
-        users: {
-          select: PROJECT_MEMBERS_SELECT,
+        select: {
+          id: true,
+          name: true,
+          emoji: true,
+          status: true,
+          avatarUrl: true,
+          users: {
+            select: PROJECT_MEMBERS_SELECT,
+          },
+          projectManager: {
+            select: PROJECT_MANAGER_SELECT,
+          },
         },
-        projectManager: {
-          select: PROJECT_MANAGER_SELECT,
+        orderBy: {
+          createdAt: 'desc',
         },
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
-    });
+      }),
+      this.prisma.timeLog.groupBy({
+        by: ['projectId'],
+        where: { userId },
+        _sum: { hours: true },
+      }),
+    ]);
+
+    const hoursMap = new Map(
+      timeLogAggregates.map(agg => [agg.projectId, Number(agg._sum.hours ?? 0)])
+    );
 
     return userProjects.map(project => ({
       id: project.id,
@@ -68,7 +79,7 @@ export class ProjectsService {
       emoji: project.emoji,
       status: project.status,
       avatarUrl: project.avatarUrl,
-      totalHours: 0,
+      totalHours: hoursMap.get(project.id) ?? 0,
       members: project.users.map(up => ({
         id: up.user.id,
         realName: up.user.realName,
@@ -79,29 +90,35 @@ export class ProjectsService {
   }
 
   async getProjectById(id: string, userId: string) {
-    const project = await this.prisma.project.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        name: true,
-        emoji: true,
-        status: true,
-        domain: true,
-        description: true,
-        avatarUrl: true,
-        startDate: true,
-        endDate: true,
-        projectManager: {
-          select: PROJECT_MANAGER_SELECT,
+    const [project, timeLogAggregate] = await Promise.all([
+      this.prisma.project.findUnique({
+        where: { id },
+        select: {
+          id: true,
+          name: true,
+          emoji: true,
+          status: true,
+          domain: true,
+          description: true,
+          avatarUrl: true,
+          startDate: true,
+          endDate: true,
+          projectManager: {
+            select: PROJECT_MANAGER_SELECT,
+          },
+          users: {
+            select: PROJECT_MEMBERS_SELECT,
+          },
+          technologies: {
+            select: TECHNOLOGIES_SELECT,
+          },
         },
-        users: {
-          select: PROJECT_MEMBERS_SELECT,
-        },
-        technologies: {
-          select: TECHNOLOGIES_SELECT,
-        },
-      },
-    });
+      }),
+      this.prisma.timeLog.aggregate({
+        where: { projectId: id, userId },
+        _sum: { hours: true },
+      }),
+    ]);
 
     if (!project) {
       throw new NotFoundException(PROJECT_NOT_FOUND);
@@ -111,6 +128,8 @@ export class ProjectsService {
     if (!isMember) {
       throw new ForbiddenException(PROJECT_ACCESS_DENIED);
     }
+
+    const totalHours = Number(timeLogAggregate._sum.hours ?? 0);
 
     return {
       id: project.id,
@@ -122,7 +141,7 @@ export class ProjectsService {
       avatarUrl: project.avatarUrl,
       startDate: project.startDate,
       endDate: project.endDate,
-      totalHours: 0,
+      totalHours,
       projectManager: project.projectManager,
       members: project.users.map(up => ({
         id: up.user.id,

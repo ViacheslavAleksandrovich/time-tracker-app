@@ -53,9 +53,7 @@ export function AppSidebar({ user, visibleNavItems, onLogout, onNavigate }: AppS
           className="flex w-full items-center gap-2 text-left transition-opacity hover:opacity-80"
           aria-label="Go to home"
         >
-          <div className="bg-primary text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold">
-            T
-          </div>
+          <img src="/logo.svg" />
           <span className="text-sm font-semibold">Time Tracker App</span>
         </button>
       </SidebarHeader>
