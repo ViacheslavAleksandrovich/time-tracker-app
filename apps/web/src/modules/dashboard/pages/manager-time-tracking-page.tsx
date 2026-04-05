@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useTransition } from 'react';
 
-import { type SortingState } from '@tanstack/react-table';
 import { toast } from 'sonner';
 
 import { Separator } from '@components/ui';
@@ -12,11 +11,8 @@ import { TeamReportFilterPanel } from '@/modules/dashboard/components/TeamReport
 import { TeamReportTable } from '@/modules/dashboard/components/TeamReportTable';
 import { TeamReportTableSkeleton } from '@/modules/dashboard/components/TeamReportTableSkeleton';
 import { useManagerTeamReport } from '@/modules/dashboard/hooks/useManagerTeamReport';
-import {
-  DEFAULT_TEAM_REPORT_FILTERS,
-  type TeamReportFilters,
-  isRangeFilterActive,
-} from '@/modules/dashboard/types/team-report.types';
+import { useTeamReportUrlState } from '@/modules/dashboard/hooks/useTeamReportUrlState';
+import { isRangeFilterActive } from '@/modules/dashboard/types/team-report.types';
 import { EmptyState } from '@/shared/components/empty-state';
 import { ErrorState } from '@/shared/components/error-state';
 import { useIsMobile } from '@/shared/hooks/use-mobile';
@@ -36,15 +32,13 @@ function inRange(value: number, min: number | null, max: number | null): boolean
 }
 
 export function ManagerTimeTrackingPage() {
-  const [search, setSearch] = useState('');
-  const [filters, setFilters] = useState<TeamReportFilters>(DEFAULT_TEAM_REPORT_FILTERS);
-  const [sorting, setSorting] = useState<SortingState>([]);
+  const { search, filters, sorting, setSearch, setFilters, setSorting } = useTeamReportUrlState();
   const [isFilterPending, startFilterTransition] = useTransition();
   const [isSearchPending, startSearchTransition] = useTransition();
   const isMobile = useIsMobile();
 
-  const [year] = useState(() => new Date().getFullYear());
-  const [month] = useState(() => new Date().getMonth() + 1);
+  const year = useMemo(() => new Date().getFullYear(), []);
+  const month = useMemo(() => new Date().getMonth() + 1, []);
 
   const { data, isLoading, isFetching, isError, refetch } = useManagerTeamReport({
     year,
@@ -151,19 +145,22 @@ export function ManagerTimeTrackingPage() {
     totalMonthWorkingHours,
   ]);
 
-  function handleFiltersChange(next: TeamReportFilters) {
-    startFilterTransition(() => setFilters(next));
-  }
+  const handleFiltersChange = useCallback(
+    (next: Parameters<typeof setFilters>[0]) => {
+      startFilterTransition(() => setFilters(next));
+    },
+    [setFilters, startFilterTransition]
+  );
 
-  function handleResetSorting() {
+  const handleResetSorting = useCallback(() => {
     setSorting([]);
-  }
+  }, [setSorting]);
 
   const handleSearchChange = useCallback(
     (value: string) => {
       startSearchTransition(() => setSearch(value));
     },
-    [startSearchTransition]
+    [setSearch, startSearchTransition]
   );
 
   const isPanelFiltersActive =
@@ -199,6 +196,7 @@ export function ManagerTimeTrackingPage() {
         filters={filters}
         onFiltersChange={handleFiltersChange}
         onSearchChange={handleSearchChange}
+        initialSearch={search}
         hasSorting={sorting.length > 0}
         onResetSorting={handleResetSorting}
       />

@@ -29,6 +29,7 @@ interface TeamReportFilterPanelProps {
   filters: TeamReportFilters;
   onFiltersChange: (filters: TeamReportFilters) => void;
   onSearchChange: (value: string) => void;
+  initialSearch?: string;
   hasSorting?: boolean;
   onResetSorting?: () => void;
 }
@@ -39,11 +40,12 @@ export function TeamReportFilterPanel({
   filters,
   onFiltersChange,
   onSearchChange,
+  initialSearch = '',
   hasSorting = false,
   onResetSorting,
 }: TeamReportFilterPanelProps) {
   const [open, setOpen] = useState(false);
-  const [searchInput, setSearchInput] = useState('');
+  const [searchInput, setSearchInput] = useState(initialSearch);
 
   const debouncedSearch = useDebounce(searchInput);
 
