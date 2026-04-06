@@ -54,7 +54,7 @@ function TimeLogForm({ date, editingLog, onSubmit, isSubmitting, projects }: Tim
   return (
     <DialogContent
       aria-describedby={undefined}
-      className="flex max-h-[calc(100dvh-2rem)] w-100 flex-col gap-0 overflow-hidden p-0 sm:max-w-100"
+      className="flex max-h-dvh w-full flex-col gap-0 overflow-hidden p-0 sm:max-h-[calc(100dvh-2rem)] sm:w-100 sm:max-w-100 sm:rounded-lg"
     >
       <DialogHeader className="shrink-0 gap-2.5 border-b px-5 py-4">
         <DialogTitle className="font-semibold">Time Tracking</DialogTitle>
@@ -107,6 +107,7 @@ function TimeLogForm({ date, editingLog, onSubmit, isSubmitting, projects }: Tim
               <Input
                 id="hours"
                 type="number"
+                inputMode="decimal"
                 step="any"
                 min="0.1"
                 max="24"

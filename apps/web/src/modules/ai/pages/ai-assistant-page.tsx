@@ -109,7 +109,7 @@ export const AiAssistantPage = () => {
       </div>
 
       <div className="flex flex-1 flex-col overflow-hidden">
-        <div className="flex items-center gap-3 px-4 py-4 md:px-6">
+        <div className="flex items-center gap-2 px-3 py-3 sm:gap-3 sm:px-4 sm:py-4 md:px-6">
           <Button
             variant="ghost"
             size="icon"
@@ -123,7 +123,7 @@ export const AiAssistantPage = () => {
             )}
           </Button>
           <div>
-            <h1 className="text-2xl font-bold">AI Assistant</h1>
+            <h1 className="text-xl font-bold sm:text-2xl">AI Assistant</h1>
           </div>
         </div>
 
@@ -133,8 +133,8 @@ export const AiAssistantPage = () => {
           {messages.length === 0 ? (
             <ChatEmptyState onSuggestionClick={handleSuggestionClick} />
           ) : (
-            <div className="flex-1 overflow-y-auto p-6">
-              <div className="mx-auto flex max-w-3xl flex-col gap-6">
+            <div className="flex-1 overflow-y-auto p-3 sm:p-6">
+              <div className="mx-auto flex max-w-3xl flex-col gap-4 sm:gap-6">
                 {messages.map(message => (
                   <ChatMessageItem key={message.id} message={message} />
                 ))}

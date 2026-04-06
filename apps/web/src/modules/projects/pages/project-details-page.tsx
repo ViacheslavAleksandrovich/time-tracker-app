@@ -34,7 +34,7 @@ export function ProjectDetailsPage() {
 
   if (isLoading) {
     return (
-      <div className="p-6 md:p-8">
+      <div className="p-4 sm:p-6 md:p-8">
         <div className="mx-auto max-w-7xl">
           <ProjectDetailsSkeleton />
         </div>
@@ -44,7 +44,7 @@ export function ProjectDetailsPage() {
 
   if (isError || !project) {
     return (
-      <div className="p-6 md:p-8">
+      <div className="p-4 sm:p-6 md:p-8">
         <div className="mx-auto max-w-7xl">
           <ErrorState message={ERROR_MESSAGE} />
           <div className="mt-4 flex justify-center">
@@ -59,7 +59,7 @@ export function ProjectDetailsPage() {
   }
 
   return (
-    <div className="p-6 md:p-8">
+    <div className="p-4 sm:p-6 md:p-8">
       <div className="mx-auto max-w-7xl space-y-4">
         <Button variant="ghost" onClick={handleBack} className="gap-2">
           <ArrowLeft className="size-4" />
@@ -75,7 +75,7 @@ export function ProjectDetailsPage() {
               </div>
             </CardHeader>
             <CardContent>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-16 gap-y-3 text-sm">
+              <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-sm sm:gap-x-10 md:gap-x-16">
                 <dt className="text-muted-foreground flex items-center gap-1.5 self-center">
                   <img src="/status-icon.svg" alt="" className="size-4 shrink-0" />
                   Status
@@ -131,6 +131,7 @@ export function ProjectDetailsPage() {
                       <img
                         src={project.avatarUrl}
                         alt={project.name}
+                        loading="lazy"
                         className="size-12 shrink-0 rounded-lg object-cover"
                       />
                     ) : (

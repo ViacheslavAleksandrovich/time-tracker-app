@@ -17,7 +17,7 @@ export function MyProjectsPage() {
   const { data: projects, isLoading, isError, refetch } = useMyProjects();
 
   return (
-    <div className="p-6 md:p-8">
+    <div className="p-4 sm:p-6 md:p-8">
       <div className="mx-auto max-w-7xl">
         <h1 className="font-exo2 text-lg leading-none font-bold text-[#1F1F1F]">{PAGE_TITLE}</h1>
         <p className="font-onest mt-2 text-sm text-[#6F6F6F]">{PAGE_DESCRIPTION}</p>

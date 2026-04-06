@@ -1,9 +1,10 @@
 import { useState } from 'react';
 
 import { isFuture, isSameMonth, parseISO, startOfDay } from 'date-fns';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { Separator } from '@ui/separator';
+import { Sheet, SheetContent, SheetTitle } from '@ui/sheet';
 import { Skeleton } from '@ui/skeleton';
 
 import { ErrorState } from '@/shared/components/error-state';
@@ -37,6 +38,7 @@ const PAGE_DESCRIPTION =
 export function MyWeeklyTrackerPage() {
   const [currentWeekStart, setCurrentWeekStart] = useState<Date>(() => getWeekStart(new Date()));
   const [calendarMonth, setCalendarMonth] = useState<Date>(() => new Date());
+  const [calendarOpen, setCalendarOpen] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
@@ -157,48 +159,50 @@ export function MyWeeklyTrackerPage() {
 
   if (isError) {
     return (
-      <div className="p-6 md:p-8">
+      <div className="p-4 sm:p-6 md:p-8">
         <ErrorState message="Failed to load entries. Please try again." onRetry={refetch} />
       </div>
     );
   }
 
   return (
-    <div className="p-6 md:p-8">
+    <div className="p-4 sm:p-6 md:p-8">
       <div className="mx-auto max-w-7xl">
         <h1 className="font-exo2 text-lg leading-none font-bold text-[#1F1F1F]">{PAGE_TITLE}</h1>
         <p className="font-onest mt-2 text-sm text-[#6F6F6F]">{PAGE_DESCRIPTION}</p>
         <Separator className="mt-2 mb-6" />
 
         <div className="flex flex-col gap-6 lg:flex-row">
-          <div className="flex-1">
+          <div className="min-w-0 flex-1">
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-              <div className="flex items-center justify-center gap-5 sm:justify-start">
+              <div className="flex items-center justify-between gap-2 sm:justify-start sm:gap-5">
                 <button
                   onClick={() => handleNavigateWeek('prev')}
                   aria-label="Previous week"
-                  className="flex size-9 items-center justify-center rounded-md border border-[#E0E1E2] bg-white"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-md border border-[#E0E1E2] bg-white"
                 >
                   <ChevronLeft className="size-4 text-[#1F1F1F]" />
                 </button>
-                <span className="font-exo2 text-lg leading-none font-semibold whitespace-nowrap text-[#111827]">
+                <span className="font-exo2 text-center text-base leading-none font-semibold text-[#111827] sm:text-lg">
                   {formatWeekHeader(currentWeekStart)}
                 </span>
                 <button
                   onClick={() => handleNavigateWeek('next')}
                   aria-label="Next week"
-                  className="flex size-9 items-center justify-center rounded-md border border-[#E0E1E2] bg-white"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-md border border-[#E0E1E2] bg-white"
                 >
                   <ChevronRight className="size-4 text-[#1F1F1F]" />
                 </button>
               </div>
-              <div className="flex items-center justify-center gap-3 sm:justify-end">
-                <span className="font-exo2 text-base font-semibold text-[#6F6F6F]">
-                  Total for the week:
-                </span>
-                <span className="font-exo2 text-base font-semibold text-[#1F1F1F]">
-                  {formatHours(totalWeekHours)}
-                </span>
+              <div className="flex items-center gap-3 sm:justify-end">
+                <div className="flex items-center gap-3">
+                  <span className="font-exo2 text-sm font-semibold text-[#6F6F6F] sm:text-base">
+                    Total for the week:
+                  </span>
+                  <span className="font-exo2 text-sm font-semibold text-[#1F1F1F] sm:text-base">
+                    {formatHours(totalWeekHours)}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -223,7 +227,7 @@ export function MyWeeklyTrackerPage() {
             </div>
           </div>
 
-          <div className="w-full lg:w-72 xl:w-80">
+          <div className="hidden w-full lg:block lg:w-72 xl:w-80">
             <MiniCalendar
               viewMonth={calendarMonth}
               loggedHoursByDate={calendarHoursByDate}
@@ -233,6 +237,37 @@ export function MyWeeklyTrackerPage() {
           </div>
         </div>
       </div>
+
+      <button
+        onClick={() => setCalendarOpen(true)}
+        aria-label="Open calendar"
+        className="fixed right-5 bottom-5 z-40 flex size-13 items-center justify-center rounded-full border border-[#E0E1E2] bg-white shadow-md transition-shadow hover:shadow-lg lg:hidden"
+      >
+        <CalendarDays className="size-5 text-[#1F1F1F]" />
+      </button>
+
+      <Sheet open={calendarOpen} onOpenChange={setCalendarOpen}>
+        <SheetContent
+          side="bottom"
+          showCloseButton={false}
+          className="flex flex-col gap-0 rounded-t-2xl p-0 lg:hidden"
+        >
+          <SheetTitle className="font-onest border-b border-[#E2E2E2] px-4 py-3.5 text-[15px] font-semibold text-[#1F1F1F]">
+            Calendar
+          </SheetTitle>
+          <div className="p-4">
+            <MiniCalendar
+              viewMonth={calendarMonth}
+              loggedHoursByDate={calendarHoursByDate}
+              onDateClick={date => {
+                handleCalendarDateClick(date);
+                setCalendarOpen(false);
+              }}
+              onMonthChange={setCalendarMonth}
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
 
       <TimeLogModal
         open={modalOpen}

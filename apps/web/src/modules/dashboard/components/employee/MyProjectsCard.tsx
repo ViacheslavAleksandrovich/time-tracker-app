@@ -82,7 +82,12 @@ export function MyProjectsCard({ projects, isLoading }: MyProjectsCardProps) {
 function ProjectAvatar({ project }: { project: ProjectCard }) {
   if (project.avatarUrl) {
     return (
-      <img src={project.avatarUrl} alt="" className="size-8 shrink-0 rounded-lg object-cover" />
+      <img
+        src={project.avatarUrl}
+        alt=""
+        loading="lazy"
+        className="size-8 shrink-0 rounded-lg object-cover"
+      />
     );
   }
   if (project.emoji) {

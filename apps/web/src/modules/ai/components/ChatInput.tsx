@@ -28,7 +28,7 @@ export const ChatInput = forwardRef<HTMLTextAreaElement, ChatInputProps>(
           value={value}
           onChange={e => onChange(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Ask about employees, skills, availability..."
+          placeholder="Ask about employees, skills..."
           rows={1}
           className="max-h-32 min-h-11 flex-1 resize-none"
           disabled={isPending}

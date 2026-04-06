@@ -9,7 +9,7 @@ interface FilterSearchInputProps {
 
 export function FilterSearchInput({ value, onChange }: FilterSearchInputProps) {
   return (
-    <div className="flex h-9 min-w-[216px] items-center gap-2 rounded-[6px] border border-[#E0E1E2] bg-white px-3 py-2.5 sm:w-126.25">
+    <div className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[6px] border border-[#E0E1E2] bg-white px-3 py-2.5 sm:w-126.25 sm:flex-none">
       <Search className="size-4 shrink-0 text-[#686868]" />
       <input
         type="text"

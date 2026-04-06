@@ -36,6 +36,7 @@ interface FilterPopoverContentProps {
   weeks: WeekInfo[];
   filters: TeamReportFilters;
   onFiltersChange: (filters: TeamReportFilters) => void;
+  isMobile?: boolean;
 }
 
 export function FilterPopoverContent({
@@ -43,6 +44,7 @@ export function FilterPopoverContent({
   weeks,
   filters,
   onFiltersChange,
+  isMobile = false,
 }: FilterPopoverContentProps) {
   const [activeColumn, setActiveColumn] = useState<FilterableColumn>('employee');
   const [rightSearch, setRightSearch] = useState('');
@@ -153,9 +155,192 @@ export function FilterPopoverContent({
 
   const activeRange = getRangeForColumn(filters, activeColumn);
 
+  const rightContent = (
+    <>
+      {activeColumn === 'employee' && (
+        <SelectableList searchValue={rightSearch} onSearchChange={setRightSearch}>
+          {filteredEmployees.map(emp => (
+            <button
+              key={emp.userId}
+              onClick={() => toggleList('selectedEmployeeIds', emp.userId)}
+              className={cn(
+                'font-onest flex h-[34px] w-full items-center gap-2 rounded-[6px] px-3 py-2 text-left text-[14px] leading-[18px] font-medium text-[#686868] transition-colors hover:bg-[#F7F7F7]',
+                selectedEmployeeSet.has(emp.userId) && 'bg-[#F7F7F7]'
+              )}
+            >
+              <Avatar size="sm">
+                <AvatarImage src={emp.avatarUrl ?? undefined} alt={emp.name ?? ''} />
+                <AvatarFallback className="text-[10px]">{getInitials(emp.name)}</AvatarFallback>
+              </Avatar>
+              <span className="flex-1 truncate">{emp.name ?? '—'}</span>
+              {selectedEmployeeSet.has(emp.userId) && (
+                <Check className="size-3.5 shrink-0 text-[#1F1F1F]" />
+              )}
+            </button>
+          ))}
+          {filteredEmployees.length === 0 && <EmptyRight text="Nobody found :(" />}
+        </SelectableList>
+      )}
+
+      {activeColumn === 'projects' && (
+        <SelectableList searchValue={rightSearch} onSearchChange={setRightSearch}>
+          {filteredProjects.map(proj => (
+            <button
+              key={proj.id}
+              onClick={() => toggleList('selectedProjectIds', proj.id)}
+              className={cn(
+                'font-onest flex h-[34px] w-full items-center gap-2 rounded-[6px] px-3 py-2 text-left text-[14px] leading-[18px] font-medium text-[#686868] transition-colors hover:bg-[#F7F7F7]',
+                selectedProjectSet.has(proj.id) && 'bg-[#F7F7F7]'
+              )}
+            >
+              <ProjectIcon avatarUrl={proj.avatarUrl} emoji={proj.emoji} color={proj.color} />
+              <span className="flex-1 truncate">{proj.name}</span>
+              {selectedProjectSet.has(proj.id) && (
+                <Check className="size-3.5 shrink-0 text-[#1F1F1F]" />
+              )}
+            </button>
+          ))}
+          {filteredProjects.length === 0 && <EmptyRight text="No projects found :(" />}
+        </SelectableList>
+      )}
+
+      {activeColumn === 'pm' && (
+        <SelectableList searchValue={rightSearch} onSearchChange={setRightSearch}>
+          {filteredPms.map(pm => (
+            <button
+              key={pm.id}
+              onClick={() => toggleList('selectedPmIds', pm.id)}
+              className={cn(
+                'font-onest flex h-[34px] w-full items-center gap-2 rounded-[6px] px-3 py-2 text-left text-[14px] leading-[18px] font-medium text-[#686868] transition-colors hover:bg-[#F7F7F7]',
+                selectedPmSet.has(pm.id) && 'bg-[#F7F7F7]'
+              )}
+            >
+              <Avatar size="sm">
+                <AvatarImage src={pm.avatarUrl ?? undefined} alt={pm.name ?? ''} />
+                <AvatarFallback className="text-[10px]">{getInitials(pm.name)}</AvatarFallback>
+              </Avatar>
+              <span className="flex-1 truncate">{pm.name ?? '—'}</span>
+              {selectedPmSet.has(pm.id) && <Check className="size-3.5 shrink-0 text-[#1F1F1F]" />}
+            </button>
+          ))}
+          {filteredPms.length === 0 && <EmptyRight text="Nobody found :(" />}
+        </SelectableList>
+      )}
+
+      {activeColumn === 'format' && (
+        <div className="flex flex-col gap-1 overflow-y-auto">
+          {WORK_FORMAT_OPTIONS.map(opt => (
+            <button
+              key={opt.value}
+              onClick={() => toggleList('selectedFormats', opt.value)}
+              className={cn(
+                'font-onest flex h-[34px] w-full items-center gap-2 rounded-[6px] px-3 py-2 text-left text-[14px] leading-[18px] font-medium text-[#686868] transition-colors hover:bg-[#F7F7F7]',
+                selectedFormatSet.has(opt.value) && 'bg-[#F7F7F7]'
+              )}
+            >
+              <span className="flex-1">{opt.label}</span>
+              {selectedFormatSet.has(opt.value) && (
+                <Check className="size-3.5 shrink-0 text-[#1F1F1F]" />
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {isRangeColumn(activeColumn) && (
+        <RangeFilterPanel
+          key={activeColumn}
+          range={activeRange}
+          options={rangeOptions}
+          onChange={handleRangeChange}
+        />
+      )}
+
+      {activeColumn !== 'pm' &&
+        activeColumn !== 'employee' &&
+        activeColumn !== 'projects' &&
+        activeColumn !== 'format' &&
+        !isRangeColumn(activeColumn) && (
+          <div className="flex flex-1 items-center justify-center">
+            <p className="text-[13px] text-[#0A0A0A]/40">
+              No filters available for {getColumnLabel(activeColumn, weeks)}
+            </p>
+          </div>
+        )}
+    </>
+  );
+
+  if (isMobile) {
+    return (
+      <div className="flex h-full flex-col overflow-hidden">
+        <div className="scrollbar-none flex shrink-0 gap-1 overflow-x-auto border-b border-[#E2E2E2] px-3 py-2">
+          {allColumns.map(col => {
+            const isActive = activeColumn === col;
+            const rangeActive =
+              isRangeColumn(col) && isRangeFilterActive(getRangeForColumn(filters, col));
+            const listKey: ListFilterKey | null =
+              col === 'employee'
+                ? 'selectedEmployeeIds'
+                : col === 'projects'
+                  ? 'selectedProjectIds'
+                  : col === 'pm'
+                    ? 'selectedPmIds'
+                    : col === 'format'
+                      ? 'selectedFormats'
+                      : null;
+            const listCount = listKey ? filters[listKey].length : 0;
+            const isActiveFilter = rangeActive || listCount > 0;
+
+            return (
+              <button
+                key={col}
+                onClick={() => handleColumnClick(col)}
+                className={cn(
+                  'font-onest flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium whitespace-nowrap transition-colors',
+                  isActive
+                    ? 'bg-[#1F1F1F] text-white'
+                    : 'bg-[#F7F7F7] text-[#686868] hover:bg-[#EFEFEF]'
+                )}
+              >
+                {isWeekColumn(col) ? (
+                  <span
+                    className={cn(
+                      'size-1.5 rounded-full',
+                      rangeActive
+                        ? isActive
+                          ? 'bg-white'
+                          : 'bg-[#1F1F1F]'
+                        : isActive
+                          ? 'bg-white/60'
+                          : 'bg-[#F97316]'
+                    )}
+                  />
+                ) : (
+                  !isWeekColumn(col) && STATIC_COLUMN_ICONS[col as StaticColumn]
+                )}
+                <span>{getColumnLabel(col, weeks)}</span>
+                {isActiveFilter && (
+                  <span
+                    className={cn(
+                      'flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold',
+                      isActive ? 'bg-white text-[#1F1F1F]' : 'bg-[#1F1F1F] text-white'
+                    )}
+                  >
+                    {rangeActive ? '•' : listCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">{rightContent}</div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex max-h-[min(476px,80dvh)]">
-      {/* Left column */}
       <div className="flex w-[240px] shrink-0 flex-col gap-1 overflow-y-auto rounded-l-[12px] border-r border-[#E2E2E2] bg-white px-2 py-3">
         {allColumns.map(col => {
           const isWeek = isWeekColumn(col);
@@ -204,118 +389,8 @@ export function FilterPopoverContent({
         })}
       </div>
 
-      {/* Right column */}
       <div className="flex w-60 min-w-0 flex-col gap-3 overflow-hidden rounded-r-[12px] bg-white px-2 py-3">
-        {activeColumn === 'employee' && (
-          <SelectableList searchValue={rightSearch} onSearchChange={setRightSearch}>
-            {filteredEmployees.map(emp => (
-              <button
-                key={emp.userId}
-                onClick={() => toggleList('selectedEmployeeIds', emp.userId)}
-                className={cn(
-                  'font-onest flex h-[34px] w-full items-center gap-2 rounded-[6px] px-3 py-2 text-left text-[14px] leading-[18px] font-medium text-[#686868] transition-colors hover:bg-[#F7F7F7]',
-                  selectedEmployeeSet.has(emp.userId) && 'bg-[#F7F7F7]'
-                )}
-              >
-                <Avatar size="sm">
-                  <AvatarImage src={emp.avatarUrl ?? undefined} alt={emp.name ?? ''} />
-                  <AvatarFallback className="text-[10px]">{getInitials(emp.name)}</AvatarFallback>
-                </Avatar>
-                <span className="flex-1 truncate">{emp.name ?? '—'}</span>
-                {selectedEmployeeSet.has(emp.userId) && (
-                  <Check className="size-3.5 shrink-0 text-[#1F1F1F]" />
-                )}
-              </button>
-            ))}
-            {filteredEmployees.length === 0 && <EmptyRight text="Nobody found :(" />}
-          </SelectableList>
-        )}
-
-        {activeColumn === 'projects' && (
-          <SelectableList searchValue={rightSearch} onSearchChange={setRightSearch}>
-            {filteredProjects.map(proj => (
-              <button
-                key={proj.id}
-                onClick={() => toggleList('selectedProjectIds', proj.id)}
-                className={cn(
-                  'font-onest flex h-[34px] w-full items-center gap-2 rounded-[6px] px-3 py-2 text-left text-[14px] leading-[18px] font-medium text-[#686868] transition-colors hover:bg-[#F7F7F7]',
-                  selectedProjectSet.has(proj.id) && 'bg-[#F7F7F7]'
-                )}
-              >
-                <ProjectIcon avatarUrl={proj.avatarUrl} emoji={proj.emoji} color={proj.color} />
-                <span className="flex-1 truncate">{proj.name}</span>
-                {selectedProjectSet.has(proj.id) && (
-                  <Check className="size-3.5 shrink-0 text-[#1F1F1F]" />
-                )}
-              </button>
-            ))}
-            {filteredProjects.length === 0 && <EmptyRight text="No projects found :(" />}
-          </SelectableList>
-        )}
-
-        {activeColumn === 'pm' && (
-          <SelectableList searchValue={rightSearch} onSearchChange={setRightSearch}>
-            {filteredPms.map(pm => (
-              <button
-                key={pm.id}
-                onClick={() => toggleList('selectedPmIds', pm.id)}
-                className={cn(
-                  'font-onest flex h-[34px] w-full items-center gap-2 rounded-[6px] px-3 py-2 text-left text-[14px] leading-[18px] font-medium text-[#686868] transition-colors hover:bg-[#F7F7F7]',
-                  selectedPmSet.has(pm.id) && 'bg-[#F7F7F7]'
-                )}
-              >
-                <Avatar size="sm">
-                  <AvatarImage src={pm.avatarUrl ?? undefined} alt={pm.name ?? ''} />
-                  <AvatarFallback className="text-[10px]">{getInitials(pm.name)}</AvatarFallback>
-                </Avatar>
-                <span className="flex-1 truncate">{pm.name ?? '—'}</span>
-                {selectedPmSet.has(pm.id) && <Check className="size-3.5 shrink-0 text-[#1F1F1F]" />}
-              </button>
-            ))}
-            {filteredPms.length === 0 && <EmptyRight text="Nobody found :(" />}
-          </SelectableList>
-        )}
-
-        {activeColumn === 'format' && (
-          <div className="flex flex-col gap-1 overflow-y-auto">
-            {WORK_FORMAT_OPTIONS.map(opt => (
-              <button
-                key={opt.value}
-                onClick={() => toggleList('selectedFormats', opt.value)}
-                className={cn(
-                  'font-onest flex h-[34px] w-full items-center gap-2 rounded-[6px] px-3 py-2 text-left text-[14px] leading-[18px] font-medium text-[#686868] transition-colors hover:bg-[#F7F7F7]',
-                  selectedFormatSet.has(opt.value) && 'bg-[#F7F7F7]'
-                )}
-              >
-                <span className="flex-1">{opt.label}</span>
-                {selectedFormatSet.has(opt.value) && (
-                  <Check className="size-3.5 shrink-0 text-[#1F1F1F]" />
-                )}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {isRangeColumn(activeColumn) && (
-          <RangeFilterPanel
-            key={activeColumn}
-            range={activeRange}
-            options={rangeOptions}
-            onChange={handleRangeChange}
-          />
-        )}
-
-        {activeColumn !== 'pm' &&
-          activeColumn !== 'employee' &&
-          activeColumn !== 'projects' &&
-          activeColumn !== 'format' &&
-          !isRangeColumn(activeColumn) && (
-            <div className="flex flex-1 items-center justify-center">
-              <p className="text-[13px] text-[#0A0A0A]/40">
-                No filters available for {getColumnLabel(activeColumn, weeks)}
-              </p>
-            </div>
-          )}
+        {rightContent}
       </div>
     </div>
   );

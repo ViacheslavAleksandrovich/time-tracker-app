@@ -40,6 +40,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
             <img
               src={project.avatarUrl}
               alt={project.name}
+              loading="lazy"
               className="size-10 shrink-0 rounded-lg object-cover"
             />
           ) : (
