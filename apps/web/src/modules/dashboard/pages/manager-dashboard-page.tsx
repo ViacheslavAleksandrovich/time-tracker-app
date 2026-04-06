@@ -20,14 +20,12 @@ export function ManagerDashboardPage() {
 
   if (!user) return null;
 
-  const firstName = user.name?.split(' ').at(-1) ?? user.name ?? 'there';
-
   return (
     <div className="space-y-6 p-4 md:p-6 lg:p-8">
       <div>
         <h1 className="font-exo2 text-xl font-semibold md:text-2xl">Team Overview 📊</h1>
         <p className="text-muted-foreground font-onest mt-0.5 text-sm">
-          {MONTH_LABEL} · Hi, {firstName}
+          {MONTH_LABEL} · Hi, {user.name}
         </p>
       </div>
 

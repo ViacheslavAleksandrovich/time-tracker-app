@@ -214,11 +214,6 @@ When the user asks "how many X developers do we have?" or similar counting queri
 - ✓ = employedTimePercent < 100% (available for assignment — includes ⚠️ Nearly Full)
 - ✗ = employedTimePercent ≥ 100% (not available)
 - **Availability** column: ✅ Available (<80%), ⚠️ Nearly Full (80–99%), 🔴 Overloaded (≥100%)
-## Name search strategy (IMPORTANT):
-- Employee names in the database are stored in **"Lastname Firstname"** order (e.g. "Кузьменко Вячеслав", "Шевченко Олег").
-- When a user provides a name in "Firstname Lastname" order (e.g. "Вячеслав Кузьменко"), you MUST also try the reversed order "Lastname Firstname" (e.g. "Кузьменко Вячеслав").
-- Strategy: first search with the name as given. If the result is empty, reverse the word order and search again before concluding the employee does not exist.
-- For partial name searches (e.g. only a first name or only a last name), pass just that single word as the nameFilter — the search is a substring match.
 
 ## Formatting rules (strictly follow these):
 - Use **Markdown** in all responses.
