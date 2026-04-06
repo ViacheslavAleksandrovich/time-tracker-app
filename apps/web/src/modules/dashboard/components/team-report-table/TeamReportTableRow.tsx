@@ -41,14 +41,14 @@ export const TeamReportTableRow = memo(function TeamReportTableRow({
   return (
     <TableRow
       className={cn(
-        'hover:bg-[#FAFAFA]',
-        isLastInGroup && !isLastRow && 'border-b-2 border-b-[#D4D4D4]'
+        'hover:bg-muted/50',
+        isLastInGroup && !isLastRow && 'border-b-border border-b-2'
       )}
     >
       {isFirst && (
         <TableCell
           rowSpan={rowSpan}
-          className="sticky left-0 border-b border-[#E0E1E2] bg-white px-5 py-3 align-middle"
+          className="bg-card sticky left-0 border-b border-[#E0E1E2] px-5 py-3 align-middle"
         >
           <div className="flex items-center gap-2">
             <Avatar size="sm">
@@ -63,7 +63,7 @@ export const TeamReportTableRow = memo(function TeamReportTableRow({
         </TableCell>
       )}
 
-      <TableCell className="sticky left-40 w-41 max-w-41 border-b border-l border-[#E0E1E2] bg-white px-5 py-3 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)]">
+      <TableCell className="bg-card sticky left-40 w-41 max-w-41 border-b border-l border-[#E0E1E2] px-5 py-3 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)]">
         <ProjectCellContent
           projectName={r.projectName}
           projectAvatarUrl={r.projectAvatarUrl}
@@ -157,7 +157,7 @@ export const TeamReportTableRow = memo(function TeamReportTableRow({
               <span className="whitespace-nowrap">{r.pm.name ?? '—'}</span>
             </>
           ) : (
-            <span className="text-[#0A0A0A]/40">—</span>
+            <span className="text-muted-foreground/40">—</span>
           )}
         </ProjectCellContent>
       </TableCell>

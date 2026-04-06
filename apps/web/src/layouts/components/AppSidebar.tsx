@@ -18,6 +18,8 @@ import {
   useSidebar,
 } from '@ui/sidebar';
 
+import { ThemeToggle } from '@components/theme-toggle';
+
 import { cn } from '@lib/utils';
 
 import type { NavItem } from '@/layouts/components/nav-items';
@@ -88,6 +90,8 @@ export function AppSidebar({ user, visibleNavItems, onLogout, onNavigate }: AppS
 
       <SidebarFooter className="p-3">
         <Separator className="mb-3" />
+        <ThemeToggle />
+        <Separator className="my-3" />
         <div className="flex items-center gap-3">
           <Avatar size="sm">
             <AvatarImage src={user?.avatarUrl ?? undefined} alt={user?.name ?? 'User'} />

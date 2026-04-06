@@ -80,12 +80,11 @@ const DayRow = memo(function DayRow({
   const dateLabel = format(dayDate, 'd MMMM');
 
   const dotColor = getDotColor(index, hasHours);
-  const dayNameColor = weekend ? '#6F6F6F' : '#1F1F1F';
   const commentPlaceholder = weekend ? WEEKEND_PLACEHOLDER : WEEKDAY_PLACEHOLDER;
 
   return (
     <div className={cn('flex flex-col', isFutureDay && 'opacity-80')}>
-      <div className="flex flex-col gap-3 bg-white px-6 py-2">
+      <div className="bg-card flex flex-col gap-3 px-6 py-2">
         <div className="flex items-center gap-1 sm:gap-2">
           <div className="flex w-28 shrink-0 items-center sm:w-39">
             <div className="flex w-30 flex-col gap-0.5">
@@ -95,14 +94,16 @@ const DayRow = memo(function DayRow({
                   style={{ backgroundColor: dotColor }}
                 />
                 <span
-                  className="font-exo2 text-base leading-4.75 font-semibold"
-                  style={{ color: dayNameColor }}
+                  className={cn(
+                    'font-exo2 text-base leading-4.75 font-semibold',
+                    weekend ? 'text-muted-foreground' : 'text-foreground'
+                  )}
                 >
                   {dayName}
                 </span>
               </div>
               <div className="pl-4">
-                <span className="font-onest text-xs leading-4.5 font-medium text-[#6F6F6F]">
+                <span className="font-onest text-muted-foreground text-xs leading-4.5 font-medium">
                   {dateLabel}
                 </span>
               </div>
@@ -121,7 +122,7 @@ const DayRow = memo(function DayRow({
                 max="24"
                 placeholder="0.0"
                 disabled={isFutureDay}
-                className={`font-exo2 h-9 w-16 shrink-0 rounded-[6px] border-[#E0E1E2] px-3 py-1.5 text-center text-sm leading-6 ${hoursError ? 'border-destructive' : ''}`}
+                className={`font-exo2 h-9 w-16 shrink-0 rounded-[6px] px-3 py-1.5 text-center text-sm leading-6 ${hoursError ? 'border-destructive' : ''}`}
               />
             )}
           />
@@ -131,7 +132,7 @@ const DayRow = memo(function DayRow({
             type="text"
             placeholder={commentPlaceholder}
             disabled={isFutureDay}
-            className={`font-onest h-9 min-w-0 flex-1 rounded-[6px] border-[#E0E1E2] px-5 text-sm leading-4.5 ${descriptionError ? 'border-destructive' : ''}`}
+            className={`font-onest h-9 min-w-0 flex-1 rounded-[6px] px-5 text-sm leading-4.5 ${descriptionError ? 'border-destructive' : ''}`}
           />
         </div>
 
@@ -150,7 +151,7 @@ const DayRow = memo(function DayRow({
         )}
       </div>
 
-      {!isLast && <div className="mx-6 h-px bg-[#E5E7EB]" />}
+      {!isLast && <div className="border-border mx-6 h-px" />}
     </div>
   );
 });
@@ -200,13 +201,13 @@ function WeeklyTrackingForm({ projectId, projectName }: WeeklyTrackingFormProps)
   return (
     <DialogContent
       aria-describedby={undefined}
-      className="flex max-h-[calc(100dvh-2rem)] w-[min(800px,calc(100vw-2rem))] max-w-[min(800px,calc(100vw-2rem))] flex-col gap-0 overflow-hidden rounded-xl border border-[#E0E1E2] p-0 shadow-none sm:max-w-[min(800px,calc(100vw-2rem))]"
+      className="flex max-h-[calc(100dvh-2rem)] w-[min(800px,calc(100vw-2rem))] max-w-[min(800px,calc(100vw-2rem))] flex-col gap-0 overflow-hidden rounded-xl border p-0 shadow-none sm:max-w-[min(800px,calc(100vw-2rem))]"
     >
-      <DialogHeader className="shrink-0 gap-2.5 border-b border-[#E0E1E2] px-6 py-4">
-        <DialogTitle className="font-exo2 text-lg leading-5.5 font-semibold text-[#111827]">
+      <DialogHeader className="shrink-0 gap-2.5 border-b px-6 py-4">
+        <DialogTitle className="font-exo2 text-foreground text-lg leading-5.5 font-semibold">
           Time Tracking
         </DialogTitle>
-        <p className="font-onest text-sm leading-4.5 text-[#6F6F6F]">{projectName}</p>
+        <p className="font-onest text-muted-foreground text-sm leading-4.5">{projectName}</p>
       </DialogHeader>
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
@@ -216,12 +217,12 @@ function WeeklyTrackingForm({ projectId, projectName }: WeeklyTrackingFormProps)
               type="button"
               onClick={() => handleNavigate('prev')}
               aria-label="Previous week"
-              className="flex size-9 items-center justify-center rounded-md border border-[#E0E1E2] bg-white hover:bg-[#F9FAFB]"
+              className="border-border bg-background hover:bg-muted flex size-9 items-center justify-center rounded-md border"
             >
-              <ChevronLeft className="size-4 text-[#1F1F1F]" />
+              <ChevronLeft className="text-foreground size-4" />
             </button>
-            <div className="flex h-9 min-w-46 items-center justify-center rounded-md border border-[#E0E1E2] bg-white px-4 whitespace-nowrap">
-              <span className="font-onest text-sm leading-5 font-medium text-[#1F1F1F]">
+            <div className="border-border bg-background flex h-9 min-w-46 items-center justify-center rounded-md border px-4 whitespace-nowrap">
+              <span className="font-onest text-foreground text-sm leading-5 font-medium">
                 {formatWeekHeader(weekStart)}
               </span>
             </div>
@@ -229,9 +230,9 @@ function WeeklyTrackingForm({ projectId, projectName }: WeeklyTrackingFormProps)
               type="button"
               onClick={() => handleNavigate('next')}
               aria-label="Next week"
-              className="flex size-9 items-center justify-center rounded-md border border-[#E0E1E2] bg-white hover:bg-[#F9FAFB]"
+              className="border-border bg-background hover:bg-muted flex size-9 items-center justify-center rounded-md border"
             >
-              <ChevronRight className="size-4 text-[#1F1F1F]" />
+              <ChevronRight className="text-foreground size-4" />
             </button>
           </div>
 
@@ -256,22 +257,22 @@ function WeeklyTrackingForm({ projectId, projectName }: WeeklyTrackingFormProps)
           </div>
 
           <div className="flex shrink-0 items-center justify-end gap-3 px-6 py-4.75">
-            <span className="font-exo2 text-base leading-4.75 font-semibold text-[#6F6F6F]">
+            <span className="font-exo2 text-muted-foreground text-base leading-4.75 font-semibold">
               Total for the week:
             </span>
-            <span className="font-exo2 text-base leading-4.75 font-semibold text-[#1F1F1F]">
+            <span className="font-exo2 text-foreground text-base leading-4.75 font-semibold">
               {totalHours.toFixed(1)}
             </span>
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-[#E0E1E2] bg-[#F9FAFB] px-6 py-5">
+        <div className="bg-muted/50 flex shrink-0 items-center justify-end gap-2 border-t px-6 py-5">
           {rootError && <p className="font-onest text-destructive mr-auto text-sm">{rootError}</p>}
           <DialogClose asChild>
             <Button
               type="button"
               variant="outline"
-              className="font-exo2 h-10 w-25.25 cursor-pointer rounded-lg border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#1F1F1F] shadow-[0px_1px_2px_rgba(16,24,40,0.05)] hover:bg-gray-50"
+              className="font-exo2 border-border bg-background text-foreground hover:bg-muted h-10 w-25.25 cursor-pointer rounded-lg px-4 py-2 text-sm font-medium shadow-[0px_1px_2px_rgba(16,24,40,0.05)]"
             >
               Cancel
             </Button>

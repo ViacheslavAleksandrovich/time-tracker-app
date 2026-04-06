@@ -34,7 +34,7 @@ function EmployeeCard({ employee, weeks, totalMonthWorkingHours }: EmployeeCardP
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <div className="rounded-xl border border-[#E5E5E5] bg-white shadow-sm">
+    <div className="bg-card rounded-xl border shadow-sm">
       <div className="flex items-center gap-3 p-4">
         <Avatar size="lg">
           <AvatarImage src={employee.avatarUrl ?? undefined} alt={employee.name ?? 'Employee'} />
@@ -42,35 +42,35 @@ function EmployeeCard({ employee, weeks, totalMonthWorkingHours }: EmployeeCardP
         </Avatar>
 
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-semibold text-[#171717]">
+          <p className="text-foreground truncate text-[15px] font-semibold">
             {employee.name ?? '—'}
           </p>
         </div>
 
         <button
           onClick={() => setExpanded(v => !v)}
-          className="ml-auto flex size-8 shrink-0 items-center justify-center rounded-lg border border-[#E5E5E5] text-[#0A0A0A]/40 transition-colors hover:bg-[#F5F5F5] hover:text-[#171717]"
+          className="text-muted-foreground hover:text-foreground hover:bg-muted ml-auto flex size-8 shrink-0 items-center justify-center rounded-lg border transition-colors"
           aria-label={expanded ? 'Collapse' : 'Expand'}
         >
           {expanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
         </button>
       </div>
 
-      <div className="grid grid-cols-4 divide-x divide-[#E5E5E5] border-t border-[#E5E5E5]">
+      <div className="grid grid-cols-4 divide-x border-t">
         <div className="flex flex-col items-center gap-0.5 px-2 py-3">
-          <span className="text-[11px] text-[#0A0A0A]/50">Total</span>
-          <span className="text-[14px] font-semibold text-[#171717]">
+          <span className="text-muted-foreground text-[11px]">Total</span>
+          <span className="text-foreground text-[14px] font-semibold">
             {formatHoursWithUnit(employee.totalHours)}
           </span>
         </div>
         <div className="flex flex-col items-center gap-0.5 px-2 py-3">
-          <span className="text-[11px] text-[#0A0A0A]/50">PTO</span>
-          <span className="text-[14px] font-semibold text-[#171717]">
+          <span className="text-muted-foreground text-[11px]">PTO</span>
+          <span className="text-foreground text-[14px] font-semibold">
             {formatHoursWithUnit(employee.ptoHours)}
           </span>
         </div>
         <div className="flex flex-col items-center gap-1 px-2 py-3">
-          <span className="text-[11px] text-[#0A0A0A]/50">Employed</span>
+          <span className="text-muted-foreground text-[11px]">Employed</span>
           <EmployedTimeProgressBar
             totalHours={employee.totalHours}
             billableHours={employee.billableHours}
@@ -80,15 +80,15 @@ function EmployeeCard({ employee, weeks, totalMonthWorkingHours }: EmployeeCardP
           />
         </div>
         <div className="flex flex-col items-center gap-0.5 px-2 py-3">
-          <span className="text-[11px] text-[#0A0A0A]/50">Format</span>
-          <span className="text-[11px] font-medium text-[#1F1F1F]">
+          <span className="text-muted-foreground text-[11px]">Format</span>
+          <span className="text-foreground text-[11px] font-medium">
             {WORK_FORMAT_LABELS[employee.workFormat] ?? employee.workFormat}
           </span>
         </div>
       </div>
 
       {expanded && (
-        <div className="divide-y divide-[#E5E5E5] border-t border-[#E5E5E5]">
+        <div className="divide-y border-t">
           {employee.projects.map((project, projIndex) => {
             const projectColor = getProjectColor(projIndex);
             return (
@@ -100,13 +100,13 @@ function EmployeeCard({ employee, weeks, totalMonthWorkingHours }: EmployeeCardP
                       emoji={project.projectEmoji}
                       color={projectColor}
                     />
-                    <span className="truncate text-[13px] font-medium text-[#171717]">
+                    <span className="text-foreground truncate text-[13px] font-medium">
                       {project.projectName}
                     </span>
                   </div>
                   {project.pm && (
                     <div className="flex shrink-0 items-center gap-1.5">
-                      <span className="text-[11px] text-[#0A0A0A]/50">PM:</span>
+                      <span className="text-muted-foreground text-[11px]">PM:</span>
                       <Avatar size="sm">
                         <AvatarImage
                           src={project.pm.avatarUrl ?? undefined}
@@ -116,7 +116,7 @@ function EmployeeCard({ employee, weeks, totalMonthWorkingHours }: EmployeeCardP
                           {getInitials(project.pm.name)}
                         </AvatarFallback>
                       </Avatar>
-                      <span className="text-[12px] text-[#0A0A0A]/60">{project.pm.name}</span>
+                      <span className="text-muted-foreground text-[12px]">{project.pm.name}</span>
                     </div>
                   )}
                 </div>
@@ -125,10 +125,10 @@ function EmployeeCard({ employee, weeks, totalMonthWorkingHours }: EmployeeCardP
                   {weeks.map(week => (
                     <div
                       key={week.index}
-                      className="flex flex-col items-center gap-0.5 rounded-lg bg-[#F5F5F5] px-1.5 py-2"
+                      className="bg-muted flex flex-col items-center gap-0.5 rounded-lg px-1.5 py-2"
                     >
-                      <span className="text-[10px] text-[#0A0A0A]/50">W{week.index}</span>
-                      <span className="text-[12px] font-medium text-[#171717]">
+                      <span className="text-muted-foreground text-[10px]">W{week.index}</span>
+                      <span className="text-foreground text-[12px] font-medium">
                         {formatHoursWithUnit(project.weekHours[week.index] ?? 0)}
                       </span>
                     </div>
@@ -136,8 +136,8 @@ function EmployeeCard({ employee, weeks, totalMonthWorkingHours }: EmployeeCardP
                 </div>
 
                 <div className="mt-2 flex items-center justify-end gap-1.5">
-                  <span className="text-[12px] text-[#0A0A0A]/50">Project total:</span>
-                  <span className="text-[13px] font-semibold text-[#171717]">
+                  <span className="text-muted-foreground text-[12px]">Project total:</span>
+                  <span className="text-foreground text-[13px] font-semibold">
                     {formatHoursWithUnit(project.perProjectTotal)}
                   </span>
                 </div>

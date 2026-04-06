@@ -71,14 +71,14 @@ export function TeamReportFilterPanel({
   const filterTrigger = (
     <button
       className={cn(
-        'flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#E2E2E2] bg-white transition-colors hover:bg-[#F9FAFB]',
-        activeFilterCount > 0 && 'bg-[#F9FAFB]'
+        'border-border bg-background hover:bg-muted flex h-10 w-10 shrink-0 items-center justify-center rounded-md border transition-colors',
+        activeFilterCount > 0 && 'bg-muted'
       )}
     >
       <Filter
         className={cn(
           'size-4 shrink-0 transition-colors',
-          activeFilterCount > 0 ? 'text-[#6F6F6F]' : 'text-black'
+          activeFilterCount > 0 ? 'text-muted-foreground' : 'text-foreground'
         )}
       />
     </button>
@@ -96,7 +96,7 @@ export function TeamReportFilterPanel({
                 showCloseButton={false}
                 className="flex max-h-[85dvh] flex-col gap-0 rounded-t-2xl p-0"
               >
-                <SheetTitle className="font-onest border-b border-[#E2E2E2] px-4 py-3.5 text-[15px] font-semibold text-[#1F1F1F]">
+                <SheetTitle className="font-onest border-border text-foreground border-b px-4 py-3.5 text-[15px] font-semibold">
                   Filters
                   {activeFilterCount > 0 && (
                     <span className="ml-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#1F1F1F] px-1.5 text-[11px] font-medium text-white">
@@ -113,7 +113,7 @@ export function TeamReportFilterPanel({
                     isMobile
                   />
                 </div>
-                <div className="border-t border-[#E2E2E2] px-4 py-3">
+                <div className="border-border border-t px-4 py-3">
                   <button
                     onClick={() => setOpen(false)}
                     className="font-onest w-full rounded-lg bg-[#1F1F1F] py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#333]"
@@ -129,7 +129,7 @@ export function TeamReportFilterPanel({
               <PopoverContent
                 align="start"
                 sideOffset={6}
-                className="w-[min(480px,calc(100vw-32px))] overflow-hidden rounded-[12px] border border-[#E2E2E2] p-0 shadow-lg"
+                className="border-border w-[min(480px,calc(100vw-32px))] overflow-hidden rounded-2xl border p-0 shadow-lg"
               >
                 <FilterPopoverContent
                   employees={employees}
@@ -144,11 +144,11 @@ export function TeamReportFilterPanel({
           {hasSorting && (
             <button
               onClick={onResetSorting}
-              className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#E2E2E2] bg-white transition-colors hover:bg-[#F9FAFB]"
+              className="border-border bg-background hover:bg-muted relative flex h-10 w-10 shrink-0 items-center justify-center rounded-md border transition-colors"
               title="Reset sorting"
             >
-              <ArrowUpDown className="size-3.5 shrink-0 text-[#1F1F1F]" />
-              <X className="absolute top-0.5 right-0.5 size-3 shrink-0 rounded-full bg-white text-[#6F6F6F]" />
+              <ArrowUpDown className="text-foreground size-3.5 shrink-0" />
+              <X className="bg-background text-muted-foreground absolute top-0.5 right-0.5 size-3 shrink-0 rounded-full" />
             </button>
           )}
 

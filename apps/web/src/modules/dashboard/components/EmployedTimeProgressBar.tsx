@@ -96,7 +96,7 @@ function TooltipRow({ dotColor, label, percent, hours, isBold, dotBorder }: Tool
   const showDot = Boolean(dotColor) && !isBold;
   return (
     <div className="flex w-full items-center gap-0">
-      <div className="flex w-24 shrink-0 items-center gap-[6px]">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5">
         {showDot ? (
           <span
             className="shrink-0 rounded-full"
@@ -112,9 +112,9 @@ function TooltipRow({ dotColor, label, percent, hours, isBold, dotBorder }: Tool
         )}
         <span
           className={cn(
-            'font-onest text-[14px] leading-[18px] text-[#1F1F1F]',
+            'font-onest text-foreground truncate text-[14px] leading-4.5',
             isBold ? 'font-semibold' : 'font-normal',
-            isGray && !isBold && 'text-[#9B9B9B]'
+            isGray && !isBold && 'text-muted-foreground'
           )}
         >
           {label}
@@ -123,28 +123,28 @@ function TooltipRow({ dotColor, label, percent, hours, isBold, dotBorder }: Tool
       <div className="w-9 shrink-0 text-right">
         <span
           className={cn(
-            'font-onest text-[14px] leading-[18px] font-medium',
+            'font-onest text-[14px] leading-4.5 font-medium',
             isBold
-              ? 'text-[#1F1F1F]'
+              ? 'text-foreground'
               : dotColor === BILLABLE_COLOR
                 ? 'text-[#4B8A67]'
-                : 'text-[#1F1F1F]',
-            isGray && !isBold && 'text-[#9B9B9B]'
+                : 'text-foreground',
+            isGray && !isBold && 'text-muted-foreground'
           )}
         >
           {percent}%
         </span>
       </div>
-      <div className="ml-5 w-14 shrink-0">
+      <div className="ml-3 w-18 shrink-0 text-right">
         <span
           className={cn(
-            'font-onest text-[14px] leading-[18px] font-medium',
+            'font-onest text-[14px] leading-4.5 font-medium',
             isBold
-              ? 'text-[#1F1F1F]'
+              ? 'text-foreground'
               : dotColor === BILLABLE_COLOR
                 ? 'text-[#4B8A67]'
-                : 'text-[#1F1F1F]',
-            isGray && !isBold && 'text-[#9B9B9B]'
+                : 'text-foreground',
+            isGray && !isBold && 'text-muted-foreground'
           )}
         >
           [{formatHoursFixed(hours)}]
@@ -173,14 +173,12 @@ export function EmployedTimeProgressBar({
   function computeTooltipPosition() {
     if (!anchorRef.current) return;
     const rect = anchorRef.current.getBoundingClientRect();
-    const scrollY = window.scrollY;
-    const scrollX = window.scrollX;
-    let left = rect.left + scrollX + rect.width / 2 - TOOLTIP_WIDTH / 2;
+    let left = rect.left + rect.width / 2 - TOOLTIP_WIDTH / 2;
     const minLeft = 8;
     const maxLeft = window.innerWidth - TOOLTIP_WIDTH - 8;
     left = Math.max(minLeft, Math.min(left, maxLeft));
-    const top = rect.top + scrollY - 8;
-    setTooltipStyle({ position: 'absolute', top, left, width: TOOLTIP_WIDTH, zIndex: 9999 });
+    const top = rect.top - 8;
+    setTooltipStyle({ position: 'fixed', top, left, width: TOOLTIP_WIDTH, zIndex: 9999 });
   }
 
   const segments = buildSegments(
@@ -212,12 +210,9 @@ export function EmployedTimeProgressBar({
   );
 
   const tooltipContent = (
-    <div
-      className="flex flex-col items-center gap-[8px] p-[12px_16px]"
-      style={{ width: TOOLTIP_WIDTH }}
-    >
-      <div className="flex w-full flex-col items-start gap-[12px]">
-        <div className="flex w-full flex-col items-start gap-[8px]">
+    <div className="flex w-full flex-col items-center gap-2 p-[12px_16px]">
+      <div className="flex w-full flex-col items-start gap-3">
+        <div className="flex w-full flex-col items-start gap-2">
           <TooltipRow
             dotColor={BILLABLE_COLOR}
             label={BILLABLE_LABEL}
@@ -247,7 +242,7 @@ export function EmployedTimeProgressBar({
             />
           ) : null}
         </div>
-        <div className="w-full border-t border-dashed border-[#D2D2D2]" />
+        <div className="border-border w-full border-t border-dashed" />
         <TooltipRow
           label={TOTAL_LABEL}
           percent={totalPercentRounded}
@@ -262,16 +257,13 @@ export function EmployedTimeProgressBar({
     <div className="flex min-w-0 flex-1 items-center gap-2">
       <span
         className={cn(
-          'font-onest shrink-0 text-[14px] leading-[18px] font-medium tabular-nums',
-          isOver ? 'text-[#D95B5B]' : 'text-[#1F1F1F]'
+          'font-onest shrink-0 text-[14px] leading-4.5 font-medium tabular-nums',
+          isOver ? 'text-[#D95B5B]' : 'text-foreground'
         )}
       >
         {totalPercentRounded}%
       </span>
-      <div
-        className="relative flex h-2 flex-1 items-stretch gap-0.5"
-        style={{ backgroundColor: UNTRACKED_COLOR }}
-      >
+      <div className="bg-muted relative flex h-2 flex-1 items-stretch gap-0.5">
         {segments.map((seg, i) => (
           <div
             key={i}
@@ -291,11 +283,14 @@ export function EmployedTimeProgressBar({
     <div
       ref={anchorRef}
       className="relative flex w-full cursor-pointer items-center gap-2"
-      onTouchStart={() => {
+      onTouchStart={e => {
+        e.preventDefault();
         isTouchRef.current = true;
+        computeTooltipPosition();
+        setOpen(prev => !prev);
       }}
       onClick={() => {
-        if (isTouchRef.current) setOpen(prev => !prev);
+        if (!isTouchRef.current) return;
       }}
       onMouseEnter={() => {
         if (!isTouchRef.current) {
@@ -312,7 +307,7 @@ export function EmployedTimeProgressBar({
       {open &&
         createPortal(
           <div
-            className="-translate-y-full rounded-xl border border-[#EEEEEE] bg-white shadow-md"
+            className="border-border bg-popover -translate-y-full rounded-xl border shadow-md"
             style={tooltipStyle}
             onMouseEnter={() => {
               if (!isTouchRef.current) setOpen(true);

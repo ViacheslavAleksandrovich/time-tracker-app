@@ -9,19 +9,19 @@ interface FilterSearchInputProps {
 
 export function FilterSearchInput({ value, onChange }: FilterSearchInputProps) {
   return (
-    <div className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[6px] border border-[#E0E1E2] bg-white px-3 py-2.5 sm:w-126.25 sm:flex-none">
-      <Search className="size-4 shrink-0 text-[#686868]" />
+    <div className="border-border bg-background flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[6px] border px-3 py-2.5 sm:w-126.25 sm:flex-none">
+      <Search className="text-muted-foreground size-4 shrink-0" />
       <input
         type="text"
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={SEARCH_PLACEHOLDER}
-        className="font-onest min-w-0 flex-1 bg-transparent text-[14px] leading-6 font-normal text-[#686868] placeholder:text-[#686868] focus:outline-none"
+        className="font-onest text-foreground placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-[14px] leading-6 font-normal focus:outline-none"
       />
       {value && (
         <button
           onClick={() => onChange('')}
-          className="shrink-0 text-[#686868] transition-colors hover:text-[#1F1F1F]"
+          className="text-muted-foreground hover:text-foreground shrink-0 transition-colors"
           aria-label="Clear search"
         >
           <X className="size-4" />

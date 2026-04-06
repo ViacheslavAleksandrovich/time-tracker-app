@@ -183,8 +183,10 @@ export function ManagerTimeTrackingPage() {
   return (
     <div className="flex h-full flex-col gap-4 p-4 md:gap-4 md:p-6">
       <div className="flex flex-col gap-1">
-        <h1 className="font-exo2 text-[18px] leading-5.5 font-bold text-[#1F1F1F]">{PAGE_TITLE}</h1>
-        <p className="font-onest text-[14px] leading-4.5 font-normal text-[#6F6F6F]">
+        <h1 className="font-exo2 text-foreground text-[18px] leading-5.5 font-bold">
+          {PAGE_TITLE}
+        </h1>
+        <p className="font-onest text-muted-foreground text-[14px] leading-4.5 font-normal">
           {PAGE_SUBTITLE}
         </p>
       </div>
@@ -203,7 +205,7 @@ export function ManagerTimeTrackingPage() {
 
       <div
         className={cn(
-          'relative flex min-h-0 flex-1 flex-col rounded-lg border border-[#E0E1E2] bg-white shadow-sm',
+          'border-border bg-card relative flex min-h-0 flex-1 flex-col rounded-lg border shadow-sm',
           isMobile ? 'overflow-y-auto' : 'overflow-hidden'
         )}
       >
@@ -213,8 +215,8 @@ export function ManagerTimeTrackingPage() {
         )}
 
         {isFetching && !isLoading && employees.length > 0 && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-white/60 backdrop-blur-[1px]">
-            <div className="size-8 animate-spin rounded-full border-2 border-[#E0E1E2] border-t-[#4E916B]" />
+          <div className="bg-card/60 absolute inset-0 z-10 flex items-center justify-center rounded-lg backdrop-blur-[1px]">
+            <div className="border-border size-8 animate-spin rounded-full border-2 border-t-[#4E916B]" />
           </div>
         )}
 

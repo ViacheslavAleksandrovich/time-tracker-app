@@ -42,12 +42,12 @@ export function RangeFilterPanel({ range, options, onChange }: RangeFilterPanelP
         <button
           onClick={() => setActiveBoundary('min')}
           className={cn(
-            'font-onest flex h-[34px] flex-1 items-center justify-center rounded-[6px] border text-[13px] leading-[18px] font-medium transition-colors',
+            'font-onest flex h-8.5 flex-1 items-center justify-center rounded-[6px] border text-[13px] leading-4.5 font-medium transition-colors',
             activeBoundary === 'min'
-              ? 'border-[#1F1F1F] bg-[#F7F7F7] text-[#1F1F1F]'
+              ? 'border-foreground bg-muted text-foreground'
               : range.min !== null
-                ? 'border-[#1F1F1F] bg-white text-[#1F1F1F]'
-                : 'border-[#E0E1E2] bg-white text-[#686868] hover:bg-[#F7F7F7]'
+                ? 'border-foreground bg-background text-foreground'
+                : 'border-border bg-background text-muted-foreground hover:bg-muted'
           )}
         >
           {minLabel}
@@ -55,12 +55,12 @@ export function RangeFilterPanel({ range, options, onChange }: RangeFilterPanelP
         <button
           onClick={() => setActiveBoundary('max')}
           className={cn(
-            'font-onest flex h-[34px] flex-1 items-center justify-center rounded-[6px] border text-[13px] leading-[18px] font-medium transition-colors',
+            'font-onest flex h-8.5 flex-1 items-center justify-center rounded-[6px] border text-[13px] leading-4.5 font-medium transition-colors',
             activeBoundary === 'max'
-              ? 'border-[#1F1F1F] bg-[#F7F7F7] text-[#1F1F1F]'
+              ? 'border-foreground bg-muted text-foreground'
               : range.max !== null
-                ? 'border-[#1F1F1F] bg-white text-[#1F1F1F]'
-                : 'border-[#E0E1E2] bg-white text-[#686868] hover:bg-[#F7F7F7]'
+                ? 'border-foreground bg-background text-foreground'
+                : 'border-border bg-background text-muted-foreground hover:bg-muted'
           )}
         >
           {maxLabel}
@@ -80,13 +80,13 @@ export function RangeFilterPanel({ range, options, onChange }: RangeFilterPanelP
               onClick={() => handleValueSelect(opt)}
               disabled={isDisabled}
               className={cn(
-                'font-onest flex h-[32px] w-full items-center gap-2 rounded-[6px] px-3 text-left text-[14px] leading-[18px] font-medium text-[#686868] transition-colors hover:bg-[#F7F7F7]',
-                isSelected && 'bg-[#F7F7F7] text-[#1F1F1F]',
+                'font-onest text-muted-foreground hover:bg-muted flex h-8 w-full items-center gap-2 rounded-[6px] px-3 text-left text-[14px] leading-4.5 font-medium transition-colors',
+                isSelected && 'bg-muted text-foreground',
                 isDisabled && 'cursor-not-allowed opacity-35 hover:bg-transparent'
               )}
             >
               <span className="flex-1">{opt}</span>
-              {isSelected && <Check className="size-3.5 shrink-0 text-[#1F1F1F]" />}
+              {isSelected && <Check className="text-foreground size-3.5 shrink-0" />}
             </button>
           );
         })}

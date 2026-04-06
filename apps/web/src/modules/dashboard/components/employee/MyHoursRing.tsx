@@ -54,7 +54,7 @@ export function MyHoursRing({ totalHours, isLoading }: MyHoursRingProps) {
       </CardHeader>
       <CardContent className="flex flex-col items-center gap-4 pb-5">
         {isLoading ? (
-          <div className="bg-muted size-[120px] animate-pulse rounded-full" />
+          <div className="bg-muted size-30 animate-pulse rounded-full" />
         ) : (
           <div className="relative">
             <svg width={120} height={120} viewBox="0 0 120 120" className="-rotate-90">

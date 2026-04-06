@@ -63,7 +63,7 @@ export function MiniCalendar({
         {WEEKDAY_LABELS.map(label => (
           <div
             key={label}
-            className="font-exo2 flex size-10 items-center justify-center text-base font-semibold text-[#1F1F1F]"
+            className="font-exo2 text-foreground flex size-10 items-center justify-center text-base font-semibold"
           >
             {label}
           </div>
@@ -109,7 +109,7 @@ export function MiniCalendar({
               <span
                 className={cn(
                   'font-onest text-base leading-6 font-normal',
-                  isInCurrentMonth ? 'text-[#1F1F1F]' : 'text-[#E0E1E2]'
+                  isInCurrentMonth ? 'text-foreground' : 'text-muted-foreground/40'
                 )}
               >
                 {day.getDate()}

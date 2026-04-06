@@ -1,3 +1,5 @@
+import { ThemeProvider } from 'next-themes';
+
 import { Toaster } from '@ui/sonner';
 import { TooltipProvider } from '@ui/tooltip';
 
@@ -6,12 +8,14 @@ import { RootLayout } from '@/layouts';
 
 export function App() {
   return (
-    <TooltipProvider>
-      <RootLayout>
-        <AppRouter />
-        <Toaster position="top-right" richColors />
-      </RootLayout>
-    </TooltipProvider>
+    <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
+      <TooltipProvider>
+        <RootLayout>
+          <AppRouter />
+          <Toaster position="top-right" richColors />
+        </RootLayout>
+      </TooltipProvider>
+    </ThemeProvider>
   );
 }
 

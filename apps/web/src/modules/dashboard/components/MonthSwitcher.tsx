@@ -21,21 +21,21 @@ export function MonthSwitcher({ year, month, onChange }: MonthSwitcherProps) {
       <button
         onClick={() => navigate('prev')}
         aria-label="Previous month"
-        className="flex size-9 shrink-0 items-center justify-center rounded-md border border-[#E0E1E2] bg-white hover:bg-[#F9FAFB]"
+        className="border-border bg-background hover:bg-muted flex size-9 shrink-0 items-center justify-center rounded-md border"
       >
-        <ChevronLeft className="size-4 text-[#1F1F1F]" />
+        <ChevronLeft className="text-foreground size-4" />
       </button>
-      <div className="flex h-9 flex-1 items-center justify-center rounded-md border border-[#E0E1E2] bg-white px-4">
-        <span className="font-exo2 text-sm leading-none font-semibold whitespace-nowrap text-[#111827]">
+      <div className="border-border bg-background flex h-9 flex-1 items-center justify-center rounded-md border px-4">
+        <span className="font-exo2 text-foreground text-sm leading-none font-semibold whitespace-nowrap">
           {label}
         </span>
       </div>
       <button
         onClick={() => navigate('next')}
         aria-label="Next month"
-        className="flex size-9 shrink-0 items-center justify-center rounded-md border border-[#E0E1E2] bg-white hover:bg-[#F9FAFB]"
+        className="border-border bg-background hover:bg-muted flex size-9 shrink-0 items-center justify-center rounded-md border"
       >
-        <ChevronRight className="size-4 text-[#1F1F1F]" />
+        <ChevronRight className="text-foreground size-4" />
       </button>
     </div>
   );

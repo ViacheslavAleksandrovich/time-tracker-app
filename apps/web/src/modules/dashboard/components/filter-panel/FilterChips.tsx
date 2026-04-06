@@ -76,7 +76,7 @@ export function FilterChips({ filters, weeks, onFiltersChange }: FilterChipsProp
       {activeListChips.map(chip => (
         <span
           key={chip.key}
-          className="font-onest flex items-center gap-2 rounded-lg border border-[#E0E1E2] bg-[#F7F7F7] px-3 py-[7px] text-[14px] font-medium text-[#1F1F1F]"
+          className="font-onest border-border bg-muted text-foreground flex items-center gap-2 rounded-lg border px-3 py-1.75 text-[14px] font-medium"
         >
           {chip.icon}
           <span>
@@ -84,7 +84,7 @@ export function FilterChips({ filters, weeks, onFiltersChange }: FilterChipsProp
           </span>
           <button
             onClick={() => clearListChip(chip.key)}
-            className="rounded-sm text-[#6F6F6F] transition-colors hover:text-[#1F1F1F]"
+            className="text-muted-foreground hover:text-foreground rounded-sm transition-colors"
             aria-label={`Clear ${chip.label} filter`}
           >
             <X className="size-3.5" />
@@ -94,13 +94,13 @@ export function FilterChips({ filters, weeks, onFiltersChange }: FilterChipsProp
       {activeRangeChips.map(chip => (
         <span
           key={chip.colKey}
-          className="font-onest flex items-center gap-2 rounded-lg border border-[#E0E1E2] bg-[#F7F7F7] px-3 py-[7px] text-[14px] font-medium text-[#1F1F1F]"
+          className="font-onest border-border bg-muted text-foreground flex items-center gap-2 rounded-lg border px-3 py-1.75 text-[14px] font-medium"
         >
           {chip.icon}
           <span>{chip.label}</span>
           <button
             onClick={() => clearRangeChip(chip.colKey)}
-            className="rounded-sm text-[#6F6F6F] transition-colors hover:text-[#1F1F1F]"
+            className="text-muted-foreground hover:text-foreground rounded-sm transition-colors"
             aria-label={`Clear ${chip.label} filter`}
           >
             <X className="size-3.5" />
@@ -109,7 +109,7 @@ export function FilterChips({ filters, weeks, onFiltersChange }: FilterChipsProp
       ))}
       <button
         onClick={clearAllFilters}
-        className="font-onest ml-2 text-[14px] font-medium text-[#6F6F6F] transition-colors hover:text-[#1F1F1F]"
+        className="font-onest text-muted-foreground hover:text-foreground ml-2 text-[14px] font-medium transition-colors"
       >
         Clear all
       </button>

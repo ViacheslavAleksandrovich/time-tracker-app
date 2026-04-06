@@ -100,9 +100,9 @@ export function TeamReportTable({
 
   return (
     <div className="h-full overflow-auto">
-      <table className="font-onest w-full caption-bottom border-separate border-spacing-0 text-[14px] leading-[150%] font-medium text-[#1F1F1F]">
+      <table className="font-onest text-foreground w-full caption-bottom border-separate border-spacing-0 text-[14px] leading-[150%] font-medium">
         <TableHeader className="sticky top-0 z-20 [&_tr]:border-b-0">
-          <TableRow className="bg-[#F9FAFB] hover:bg-[#F9FAFB]">
+          <TableRow className="bg-muted hover:bg-muted">
             {table.getFlatHeaders().map(header => {
               const colId = header.column.id;
               const isWeekCol = colId.startsWith('week_');
@@ -117,10 +117,10 @@ export function TeamReportTable({
                   key={header.id}
                   className={cn(
                     'border-b border-l border-[#E0E1E2] px-5 py-3',
-                    isFirst && 'sticky left-0 z-10 min-w-40 rounded-tl-lg border-l-0 bg-[#F9FAFB]',
+                    isFirst && 'bg-muted sticky left-0 z-10 min-w-40 rounded-tl-lg border-l-0',
                     isLast && 'rounded-tr-lg border-r',
                     colId === 'projects' &&
-                      'sticky left-40 z-10 w-41 max-w-41 bg-[#F9FAFB] shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)]',
+                      'bg-muted sticky left-40 z-10 w-41 max-w-41 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)]',
                     isWeekCol && 'min-w-22.5',
                     colId === 'perProjectTotal' && 'min-w-25',
                     colId === 'totalHours' && 'min-w-15',
@@ -132,8 +132,8 @@ export function TeamReportTable({
                 >
                   <button
                     className={cn(
-                      'font-exo2 flex items-center gap-2 text-[14px] font-medium whitespace-nowrap text-[#6F6F6F]',
-                      canSort && 'cursor-pointer select-none hover:text-[#1F1F1F]'
+                      'font-exo2 text-muted-foreground flex items-center gap-2 text-[14px] font-medium whitespace-nowrap',
+                      canSort && 'hover:text-foreground cursor-pointer select-none'
                     )}
                     onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
                   >
@@ -146,7 +146,9 @@ export function TeamReportTable({
                       <>
                         <span>Week {weekInfo.index}</span>
                         {weekInfo.workingHours > 0 && (
-                          <span className="text-[#0A0A0A]/50">[{weekInfo.workingHours}h]</span>
+                          <span className="text-muted-foreground/60">
+                            [{weekInfo.workingHours}h]
+                          </span>
                         )}
                       </>
                     ) : (

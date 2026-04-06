@@ -164,8 +164,8 @@ export function FilterPopoverContent({
               key={emp.userId}
               onClick={() => toggleList('selectedEmployeeIds', emp.userId)}
               className={cn(
-                'font-onest flex h-[34px] w-full items-center gap-2 rounded-[6px] px-3 py-2 text-left text-[14px] leading-[18px] font-medium text-[#686868] transition-colors hover:bg-[#F7F7F7]',
-                selectedEmployeeSet.has(emp.userId) && 'bg-[#F7F7F7]'
+                'font-onest text-muted-foreground hover:bg-muted flex h-8.5 w-full items-center gap-2 rounded-[6px] px-3 py-2 text-left text-[14px] leading-4.5 font-medium transition-colors',
+                selectedEmployeeSet.has(emp.userId) && 'bg-muted'
               )}
             >
               <Avatar size="sm">
@@ -174,7 +174,7 @@ export function FilterPopoverContent({
               </Avatar>
               <span className="flex-1 truncate">{emp.name ?? '—'}</span>
               {selectedEmployeeSet.has(emp.userId) && (
-                <Check className="size-3.5 shrink-0 text-[#1F1F1F]" />
+                <Check className="text-foreground size-3.5 shrink-0" />
               )}
             </button>
           ))}
@@ -189,14 +189,14 @@ export function FilterPopoverContent({
               key={proj.id}
               onClick={() => toggleList('selectedProjectIds', proj.id)}
               className={cn(
-                'font-onest flex h-[34px] w-full items-center gap-2 rounded-[6px] px-3 py-2 text-left text-[14px] leading-[18px] font-medium text-[#686868] transition-colors hover:bg-[#F7F7F7]',
-                selectedProjectSet.has(proj.id) && 'bg-[#F7F7F7]'
+                'font-onest text-muted-foreground hover:bg-muted flex h-8.5 w-full items-center gap-2 rounded-[6px] px-3 py-2 text-left text-[14px] leading-4.5 font-medium transition-colors',
+                selectedProjectSet.has(proj.id) && 'bg-muted'
               )}
             >
               <ProjectIcon avatarUrl={proj.avatarUrl} emoji={proj.emoji} color={proj.color} />
               <span className="flex-1 truncate">{proj.name}</span>
               {selectedProjectSet.has(proj.id) && (
-                <Check className="size-3.5 shrink-0 text-[#1F1F1F]" />
+                <Check className="text-foreground size-3.5 shrink-0" />
               )}
             </button>
           ))}
@@ -211,8 +211,8 @@ export function FilterPopoverContent({
               key={pm.id}
               onClick={() => toggleList('selectedPmIds', pm.id)}
               className={cn(
-                'font-onest flex h-[34px] w-full items-center gap-2 rounded-[6px] px-3 py-2 text-left text-[14px] leading-[18px] font-medium text-[#686868] transition-colors hover:bg-[#F7F7F7]',
-                selectedPmSet.has(pm.id) && 'bg-[#F7F7F7]'
+                'font-onest text-muted-foreground hover:bg-muted flex h-8.5 w-full items-center gap-2 rounded-[6px] px-3 py-2 text-left text-[14px] leading-4.5 font-medium transition-colors',
+                selectedPmSet.has(pm.id) && 'bg-muted'
               )}
             >
               <Avatar size="sm">
@@ -220,7 +220,7 @@ export function FilterPopoverContent({
                 <AvatarFallback className="text-[10px]">{getInitials(pm.name)}</AvatarFallback>
               </Avatar>
               <span className="flex-1 truncate">{pm.name ?? '—'}</span>
-              {selectedPmSet.has(pm.id) && <Check className="size-3.5 shrink-0 text-[#1F1F1F]" />}
+              {selectedPmSet.has(pm.id) && <Check className="text-foreground size-3.5 shrink-0" />}
             </button>
           ))}
           {filteredPms.length === 0 && <EmptyRight text="Nobody found :(" />}
@@ -234,13 +234,13 @@ export function FilterPopoverContent({
               key={opt.value}
               onClick={() => toggleList('selectedFormats', opt.value)}
               className={cn(
-                'font-onest flex h-[34px] w-full items-center gap-2 rounded-[6px] px-3 py-2 text-left text-[14px] leading-[18px] font-medium text-[#686868] transition-colors hover:bg-[#F7F7F7]',
-                selectedFormatSet.has(opt.value) && 'bg-[#F7F7F7]'
+                'font-onest text-muted-foreground hover:bg-muted flex h-8.5 w-full items-center gap-2 rounded-[6px] px-3 py-2 text-left text-[14px] leading-4.5 font-medium transition-colors',
+                selectedFormatSet.has(opt.value) && 'bg-muted'
               )}
             >
               <span className="flex-1">{opt.label}</span>
               {selectedFormatSet.has(opt.value) && (
-                <Check className="size-3.5 shrink-0 text-[#1F1F1F]" />
+                <Check className="text-foreground size-3.5 shrink-0" />
               )}
             </button>
           ))}
@@ -262,7 +262,7 @@ export function FilterPopoverContent({
         activeColumn !== 'format' &&
         !isRangeColumn(activeColumn) && (
           <div className="flex flex-1 items-center justify-center">
-            <p className="text-[13px] text-[#0A0A0A]/40">
+            <p className="text-muted-foreground/40 text-[13px]">
               No filters available for {getColumnLabel(activeColumn, weeks)}
             </p>
           </div>
@@ -273,7 +273,7 @@ export function FilterPopoverContent({
   if (isMobile) {
     return (
       <div className="flex h-full flex-col overflow-hidden">
-        <div className="scrollbar-none flex shrink-0 gap-1 overflow-x-auto border-b border-[#E2E2E2] px-3 py-2">
+        <div className="scrollbar-none border-border flex shrink-0 gap-1 overflow-x-auto border-b px-3 py-2">
           {allColumns.map(col => {
             const isActive = activeColumn === col;
             const rangeActive =
@@ -298,8 +298,8 @@ export function FilterPopoverContent({
                 className={cn(
                   'font-onest flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium whitespace-nowrap transition-colors',
                   isActive
-                    ? 'bg-[#1F1F1F] text-white'
-                    : 'bg-[#F7F7F7] text-[#686868] hover:bg-[#EFEFEF]'
+                    ? 'bg-foreground text-background'
+                    : 'bg-muted text-muted-foreground hover:bg-muted/80'
                 )}
               >
                 {isWeekColumn(col) ? (
@@ -308,10 +308,10 @@ export function FilterPopoverContent({
                       'size-1.5 rounded-full',
                       rangeActive
                         ? isActive
-                          ? 'bg-white'
-                          : 'bg-[#1F1F1F]'
+                          ? 'bg-background'
+                          : 'bg-foreground'
                         : isActive
-                          ? 'bg-white/60'
+                          ? 'bg-background/60'
                           : 'bg-[#F97316]'
                     )}
                   />
@@ -323,7 +323,7 @@ export function FilterPopoverContent({
                   <span
                     className={cn(
                       'flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold',
-                      isActive ? 'bg-white text-[#1F1F1F]' : 'bg-[#1F1F1F] text-white'
+                      isActive ? 'bg-background text-foreground' : 'bg-foreground text-background'
                     )}
                   >
                     {rangeActive ? '•' : listCount}
@@ -341,7 +341,7 @@ export function FilterPopoverContent({
 
   return (
     <div className="flex max-h-[min(476px,80dvh)]">
-      <div className="flex w-[240px] shrink-0 flex-col gap-1 overflow-y-auto rounded-l-[12px] border-r border-[#E2E2E2] bg-white px-2 py-3">
+      <div className="border-border bg-popover flex w-60 shrink-0 flex-col gap-1 overflow-y-auto rounded-l-2xl border-r px-2 py-3">
         {allColumns.map(col => {
           const isWeek = isWeekColumn(col);
           const isActive = activeColumn === col;
@@ -355,8 +355,8 @@ export function FilterPopoverContent({
               key={col}
               onClick={() => handleColumnClick(col)}
               className={cn(
-                'font-onest flex h-[34px] items-center gap-2 rounded-[6px] px-3 text-left text-[14px] leading-[18px] font-medium text-[#686868] transition-colors hover:bg-[#F7F7F7]',
-                isActive && 'bg-[#F7F7F7] text-[#1F1F1F]'
+                'font-onest text-muted-foreground hover:bg-muted flex h-8.5 items-center gap-2 rounded-[6px] px-3 text-left text-[14px] leading-4.5 font-medium transition-colors',
+                isActive && 'bg-muted text-foreground'
               )}
             >
               {isWeek ? (
@@ -364,7 +364,7 @@ export function FilterPopoverContent({
                   <span
                     className={cn(
                       'size-1.5 rounded-full',
-                      rangeActive ? 'bg-[#1F1F1F]' : 'bg-[#F97316]'
+                      rangeActive ? 'bg-foreground' : 'bg-[#F97316]'
                     )}
                   />
                 </span>
@@ -372,12 +372,12 @@ export function FilterPopoverContent({
                 STATIC_COLUMN_ICONS[col as StaticColumn]
               )}
               <span className="flex-1 truncate">{getColumnLabel(col, weeks)}</span>
-              {rangeActive && <span className="size-1.5 shrink-0 rounded-full bg-[#1F1F1F]" />}
+              {rangeActive && <span className="bg-foreground size-1.5 shrink-0 rounded-full" />}
               {(hasListFilter || hasRangeFilter || col === 'format') && isActive && (
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="shrink-0">
                   <path
                     d="M6 4l4 4-4 4"
-                    stroke="#1F1F1F"
+                    stroke="currentColor"
                     strokeWidth="1.5"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -389,7 +389,7 @@ export function FilterPopoverContent({
         })}
       </div>
 
-      <div className="flex w-60 min-w-0 flex-col gap-3 overflow-hidden rounded-r-[12px] bg-white px-2 py-3">
+      <div className="bg-popover flex w-60 min-w-0 flex-col gap-3 overflow-hidden rounded-r-2xl px-2 py-3">
         {rightContent}
       </div>
     </div>

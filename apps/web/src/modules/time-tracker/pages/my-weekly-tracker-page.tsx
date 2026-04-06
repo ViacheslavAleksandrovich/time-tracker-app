@@ -168,8 +168,8 @@ export function MyWeeklyTrackerPage() {
   return (
     <div className="p-4 sm:p-6 md:p-8">
       <div className="mx-auto max-w-7xl">
-        <h1 className="font-exo2 text-lg leading-none font-bold text-[#1F1F1F]">{PAGE_TITLE}</h1>
-        <p className="font-onest mt-2 text-sm text-[#6F6F6F]">{PAGE_DESCRIPTION}</p>
+        <h1 className="font-exo2 text-foreground text-lg leading-none font-bold">{PAGE_TITLE}</h1>
+        <p className="font-onest text-muted-foreground mt-2 text-sm">{PAGE_DESCRIPTION}</p>
         <Separator className="mt-2 mb-6" />
 
         <div className="flex flex-col gap-6 lg:flex-row">
@@ -179,27 +179,27 @@ export function MyWeeklyTrackerPage() {
                 <button
                   onClick={() => handleNavigateWeek('prev')}
                   aria-label="Previous week"
-                  className="flex size-9 shrink-0 items-center justify-center rounded-md border border-[#E0E1E2] bg-white"
+                  className="border-border bg-background flex size-9 shrink-0 items-center justify-center rounded-md border"
                 >
-                  <ChevronLeft className="size-4 text-[#1F1F1F]" />
+                  <ChevronLeft className="text-foreground size-4" />
                 </button>
-                <span className="font-exo2 text-center text-base leading-none font-semibold text-[#111827] sm:text-lg">
+                <span className="font-exo2 text-foreground text-center text-base leading-none font-semibold sm:text-lg">
                   {formatWeekHeader(currentWeekStart)}
                 </span>
                 <button
                   onClick={() => handleNavigateWeek('next')}
                   aria-label="Next week"
-                  className="flex size-9 shrink-0 items-center justify-center rounded-md border border-[#E0E1E2] bg-white"
+                  className="border-border bg-background flex size-9 shrink-0 items-center justify-center rounded-md border"
                 >
-                  <ChevronRight className="size-4 text-[#1F1F1F]" />
+                  <ChevronRight className="text-foreground size-4" />
                 </button>
               </div>
               <div className="flex items-center gap-3 sm:justify-end">
                 <div className="flex items-center gap-3">
-                  <span className="font-exo2 text-sm font-semibold text-[#6F6F6F] sm:text-base">
+                  <span className="font-exo2 text-muted-foreground text-sm font-semibold sm:text-base">
                     Total for the week:
                   </span>
-                  <span className="font-exo2 text-sm font-semibold text-[#1F1F1F] sm:text-base">
+                  <span className="font-exo2 text-foreground text-sm font-semibold sm:text-base">
                     {formatHours(totalWeekHours)}
                   </span>
                 </div>
@@ -241,9 +241,9 @@ export function MyWeeklyTrackerPage() {
       <button
         onClick={() => setCalendarOpen(true)}
         aria-label="Open calendar"
-        className="fixed right-5 bottom-5 z-40 flex size-13 items-center justify-center rounded-full border border-[#E0E1E2] bg-white shadow-md transition-shadow hover:shadow-lg lg:hidden"
+        className="border-border bg-background fixed right-5 bottom-5 z-40 flex size-13 items-center justify-center rounded-full border shadow-md transition-shadow hover:shadow-lg lg:hidden"
       >
-        <CalendarDays className="size-5 text-[#1F1F1F]" />
+        <CalendarDays className="text-foreground size-5" />
       </button>
 
       <Sheet open={calendarOpen} onOpenChange={setCalendarOpen}>
@@ -252,7 +252,7 @@ export function MyWeeklyTrackerPage() {
           showCloseButton={false}
           className="flex flex-col gap-0 rounded-t-2xl p-0 lg:hidden"
         >
-          <SheetTitle className="font-onest border-b border-[#E2E2E2] px-4 py-3.5 text-[15px] font-semibold text-[#1F1F1F]">
+          <SheetTitle className="font-onest border-border text-foreground border-b px-4 py-3.5 text-[15px] font-semibold">
             Calendar
           </SheetTitle>
           <div className="p-4">

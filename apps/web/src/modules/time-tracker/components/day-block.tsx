@@ -27,12 +27,12 @@ export function DayBlock({ date, logs, onAddLog, onEditLog, onDeleteLog }: DayBl
   return (
     <div className="flex flex-col rounded-xl">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-xl border bg-[#F9FAFB] px-4 py-3 sm:gap-3 sm:px-6 sm:py-4">
+      <div className="bg-muted flex flex-wrap items-center justify-between gap-2 rounded-t-xl border px-4 py-3 sm:gap-3 sm:px-6 sm:py-4">
         <div className="flex items-center gap-3 sm:gap-5">
-          <span className="font-onest rounded-md bg-[rgba(111,111,111,0.1)] px-2 py-0.5 text-xs font-medium text-[#1F1F1F]">
+          <span className="font-onest bg-muted-foreground/15 text-foreground rounded-md px-2 py-0.5 text-xs font-medium">
             {formatHours(totalHours)}
           </span>
-          <span className="font-exo2 text-sm font-semibold text-[#1F1F1F] sm:text-base">
+          <span className="font-exo2 text-foreground text-sm font-semibold sm:text-base">
             {format(date, 'EEEE')} | {format(date, 'd MMM')}
           </span>
         </div>
@@ -40,14 +40,14 @@ export function DayBlock({ date, logs, onAddLog, onEditLog, onDeleteLog }: DayBl
       </div>
 
       {/* Body */}
-      <div className="flex flex-col gap-4 rounded-b-xl border-x border-b bg-white px-4 py-4 sm:px-8">
+      <div className="bg-card flex flex-col gap-4 rounded-b-xl border-x border-b px-4 py-4 sm:px-8">
         {logs.length === 0 ? (
           <p className="text-muted-foreground text-sm">{emptyMessage}</p>
         ) : (
           logs.map((log, index) => (
             <div key={log.id}>
               <TimeLogEntry log={log} onEdit={onEditLog} onDelete={onDeleteLog} />
-              {index < logs.length - 1 && <div className="mt-4 border-t border-[#E5E7EB]" />}
+              {index < logs.length - 1 && <div className="border-border mt-4 border-t" />}
             </div>
           ))
         )}

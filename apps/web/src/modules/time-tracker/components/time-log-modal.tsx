@@ -141,7 +141,7 @@ function TimeLogForm({ date, editingLog, onSubmit, isSubmitting, projects }: Tim
             <Button
               type="button"
               variant="outline"
-              className="font-exo2 h-10 cursor-pointer border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#1F1F1F] shadow-[0px_1px_2px_rgba(16,24,40,0.05)] hover:bg-gray-50"
+              className="font-exo2 border-border bg-background text-foreground hover:bg-muted h-10 cursor-pointer px-4 text-sm font-medium shadow-[0px_1px_2px_rgba(16,24,40,0.05)]"
             >
               Cancel
             </Button>
