@@ -6,7 +6,7 @@ const ROLE_DASHBOARD_MAP: Record<UserRole, string> = {
   [UserRole.MANAGER]: appRoutes.manager.dashboard,
   [UserRole.HR]: appRoutes.dashboard,
   [UserRole.ACCOUNTANT]: appRoutes.dashboard,
-  [UserRole.ADMIN]: appRoutes.dashboard,
+  [UserRole.ADMIN]: appRoutes.admin.users,
 };
 
 const ROLE_ROUTE_PREFIX_MAP: Record<UserRole, string[]> = {
@@ -14,7 +14,7 @@ const ROLE_ROUTE_PREFIX_MAP: Record<UserRole, string[]> = {
   [UserRole.MANAGER]: [appRoutes.manager.root],
   [UserRole.HR]: [],
   [UserRole.ACCOUNTANT]: [],
-  [UserRole.ADMIN]: [appRoutes.manager.root],
+  [UserRole.ADMIN]: [appRoutes.manager.root, appRoutes.admin.root],
 };
 
 export function getDashboardByRole(role: UserRole): string {

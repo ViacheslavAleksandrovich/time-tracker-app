@@ -22,19 +22,19 @@ import { ThemeToggle } from '@components/theme-toggle';
 
 import { cn } from '@lib/utils';
 
-import type { NavItem } from '@/layouts/components/nav-items';
+import type { NavGroup } from '@/layouts/components/nav-items';
 import { selectUser } from '@/modules/auth/stores';
 import { appRoutes } from '@/shared/constants/routes';
 import { getInitials } from '@/shared/utils/format';
 
 export interface AppSidebarProps {
   user: ReturnType<typeof selectUser>;
-  visibleNavItems: NavItem[];
+  visibleNavGroups: NavGroup[];
   onLogout: () => void;
   onNavigate: (href: string) => void;
 }
 
-export function AppSidebar({ user, visibleNavItems, onLogout, onNavigate }: AppSidebarProps) {
+export function AppSidebar({ user, visibleNavGroups, onLogout, onNavigate }: AppSidebarProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const { setOpenMobile } = useSidebar();
@@ -61,31 +61,34 @@ export function AppSidebar({ user, visibleNavItems, onLogout, onNavigate }: AppS
       </SidebarHeader>
 
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Navigation</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {visibleNavItems.map(item => {
-                const Icon = item.icon;
-                const isActive =
-                  location.pathname === item.href || location.pathname.startsWith(item.href + '/');
+        {visibleNavGroups.map(group => (
+          <SidebarGroup key={group.label}>
+            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {group.items.map(item => {
+                  const Icon = item.icon;
+                  const isActive =
+                    location.pathname === item.href ||
+                    location.pathname.startsWith(item.href + '/');
 
-                return (
-                  <SidebarMenuItem key={item.label}>
-                    <SidebarMenuButton
-                      isActive={isActive}
-                      onClick={() => handleNavigate(item.href)}
-                      className={cn('cursor-pointer')}
-                    >
-                      <Icon />
-                      <span>{item.label}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+                  return (
+                    <SidebarMenuItem key={item.label}>
+                      <SidebarMenuButton
+                        isActive={isActive}
+                        onClick={() => handleNavigate(item.href)}
+                        className={cn('cursor-pointer')}
+                      >
+                        <Icon />
+                        <span>{item.label}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
       </SidebarContent>
 
       <SidebarFooter className="p-3">

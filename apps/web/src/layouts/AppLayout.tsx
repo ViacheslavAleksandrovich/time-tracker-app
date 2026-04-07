@@ -4,7 +4,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@ui/sidebar';
 
 import { AppSidebar } from '@/layouts/components/AppSidebar';
-import { NAV_ITEMS } from '@/layouts/components/nav-items';
+import { NAV_GROUPS } from '@/layouts/components/nav-items';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { selectUser, useAuthStore } from '@/modules/auth/stores';
 import { hasRole } from '@/shared/utils/role-check';
@@ -23,7 +23,10 @@ export const AppLayout = () => {
 
   const isNavigating = navigatingTo !== null && navigatingTo !== location.pathname;
 
-  const visibleNavItems = NAV_ITEMS.filter(item => !item.roles || hasRole(user, item.roles));
+  const visibleNavGroups = NAV_GROUPS.map(group => ({
+    ...group,
+    items: group.items.filter(item => !item.roles || hasRole(user, item.roles)),
+  })).filter(group => group.items.length > 0);
 
   function handleNavigate(href: string) {
     if (href !== location.pathname) {
@@ -35,7 +38,7 @@ export const AppLayout = () => {
     <SidebarProvider className="h-svh overflow-hidden">
       <AppSidebar
         user={user}
-        visibleNavItems={visibleNavItems}
+        visibleNavGroups={visibleNavGroups}
         onLogout={logout}
         onNavigate={handleNavigate}
       />

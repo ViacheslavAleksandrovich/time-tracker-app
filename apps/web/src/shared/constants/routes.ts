@@ -20,4 +20,8 @@ export const appRoutes = {
     root: '/employee',
     dashboard: '/employee/dashboard',
   },
+  admin: {
+    root: '/admin',
+    users: '/admin/users',
+  },
 } as const;

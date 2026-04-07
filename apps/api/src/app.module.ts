@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { PrismaModule } from '@time-tracking-app/database';
 
+import { AdminModule } from './admin/admin.module';
 import { AiModule } from './ai/ai.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -21,6 +22,7 @@ import { TimeLogsModule } from './time-logs/time-logs.module';
     AiModule,
     TimeLogsModule,
     RemindersModule,
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [AppService],

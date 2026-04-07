@@ -24,4 +24,10 @@ export const apiEndpoints = {
   ai: {
     chat: `/ai/chat`,
   },
+  admin: {
+    users: `/admin/users`,
+    userById: (id: string) => `/admin/users/${id}`,
+    updateUser: (id: string) => `/admin/users/${id}`,
+    forceLogout: (id: string) => `/admin/users/${id}/force-logout`,
+  },
 } as const;

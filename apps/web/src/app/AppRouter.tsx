@@ -8,6 +8,7 @@ import {
   RequiredAuthLayout,
   RoleLayout,
 } from '@/layouts';
+import { AdminUsersPage } from '@/modules/admin';
 import { AiAssistantPage } from '@/modules/ai';
 import { LoginPage, OAuthCallbackPage } from '@/modules/auth';
 import { DashboardPage, ManagerDashboardPage, ManagerTimeTrackingPage } from '@/modules/dashboard';
@@ -37,6 +38,10 @@ export const AppRouter = () => (
             <Route path={appRoutes.manager.dashboard} element={<ManagerDashboardPage />} />
             <Route path={appRoutes.manager.timeTracking} element={<ManagerTimeTrackingPage />} />
             <Route path={appRoutes.manager.aiAssistant} element={<AiAssistantPage />} />
+          </Route>
+
+          <Route element={<RoleLayout allowedRoles={[UserRole.ADMIN]} />}>
+            <Route path={appRoutes.admin.users} element={<AdminUsersPage />} />
           </Route>
 
           <Route element={<RoleLayout allowedRoles={[UserRole.EMPLOYEE]} />}>

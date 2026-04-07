@@ -3,6 +3,7 @@ import {
   FolderKanban,
   LayoutDashboard,
   MessageSquareText,
+  ShieldCheck,
   Timer,
   Users,
 } from 'lucide-react';
@@ -17,38 +18,64 @@ export interface NavItem {
   roles?: UserRole[];
 }
 
-export const NAV_ITEMS: NavItem[] = [
+export interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
+
+export const NAV_GROUPS: NavGroup[] = [
   {
-    label: 'Dashboard',
-    icon: LayoutDashboard,
-    href: appRoutes.dashboard,
+    label: 'Global',
+    items: [
+      {
+        label: 'Dashboard',
+        icon: LayoutDashboard,
+        href: appRoutes.dashboard,
+      },
+      {
+        label: 'My Projects',
+        icon: FolderKanban,
+        href: appRoutes.projects.list,
+      },
+      {
+        label: 'My Weekly Tracker',
+        icon: Clock,
+        href: appRoutes.timeTracker,
+      },
+    ],
   },
   {
-    label: 'My Projects',
-    icon: FolderKanban,
-    href: appRoutes.projects.list,
+    label: 'Management',
+    items: [
+      {
+        label: 'Manager Dashboard',
+        icon: Users,
+        href: appRoutes.manager.dashboard,
+        roles: [UserRole.MANAGER, UserRole.ADMIN],
+      },
+      {
+        label: 'Employee Time Tracking',
+        icon: Timer,
+        href: appRoutes.manager.timeTracking,
+        roles: [UserRole.MANAGER, UserRole.ADMIN],
+      },
+      {
+        label: 'AI Assistant',
+        icon: MessageSquareText,
+        href: appRoutes.manager.aiAssistant,
+        roles: [UserRole.MANAGER, UserRole.ADMIN],
+      },
+    ],
   },
   {
-    label: 'My Weekly Tracker',
-    icon: Clock,
-    href: appRoutes.timeTracker,
-  },
-  {
-    label: 'Manager Dashboard',
-    icon: Users,
-    href: appRoutes.manager.dashboard,
-    roles: [UserRole.MANAGER, UserRole.ADMIN],
-  },
-  {
-    label: 'Employee Time Tracking',
-    icon: Timer,
-    href: appRoutes.manager.timeTracking,
-    roles: [UserRole.MANAGER, UserRole.ADMIN],
-  },
-  {
-    label: 'AI Assistant',
-    icon: MessageSquareText,
-    href: appRoutes.manager.aiAssistant,
-    roles: [UserRole.MANAGER, UserRole.ADMIN],
+    label: 'Administration',
+    items: [
+      {
+        label: 'User Management',
+        icon: ShieldCheck,
+        href: appRoutes.admin.users,
+        roles: [UserRole.ADMIN],
+      },
+    ],
   },
 ];
