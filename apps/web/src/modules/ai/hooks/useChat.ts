@@ -27,14 +27,22 @@ const getErrorMessage = (error: unknown): string => {
 
 interface UseChatOptions {
   messages: ChatMessage[];
-  onMessagesChange: (messages: ChatMessage[]) => void;
-  onFirstMessage?: () => void;
+  activeConversationId: string | null;
+  onMessagesChange: (messages: ChatMessage[], conversationId?: string) => void;
+  onFirstMessage?: () => string | undefined;
 }
 
-export const useChat = ({ messages, onMessagesChange, onFirstMessage }: UseChatOptions) => {
+export const useChat = ({
+  messages,
+  activeConversationId,
+  onMessagesChange,
+  onFirstMessage,
+}: UseChatOptions) => {
   const [input, setInput] = useState('');
+  const [pendingConversationId, setPendingConversationId] = useState<string | undefined>(undefined);
   const bottomRef = useRef<HTMLDivElement>(null);
   const pendingMessagesRef = useRef<ChatMessage[]>([]);
+  const pendingConversationIdRef = useRef<string | undefined>(undefined);
 
   const scrollToBottom = useCallback(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -46,9 +54,14 @@ export const useChat = ({ messages, onMessagesChange, onFirstMessage }: UseChatO
       return aiApi.sendMessage({ messages: history });
     },
     onMutate: (userMessage: string) => {
+      let targetConversationId: string | undefined;
       if (messages.length === 0) {
-        onFirstMessage?.();
+        targetConversationId = onFirstMessage?.();
+      } else {
+        targetConversationId = activeConversationId ?? undefined;
       }
+      pendingConversationIdRef.current = targetConversationId;
+      setPendingConversationId(targetConversationId);
       const userMsg: ChatMessage = {
         id: generateId(),
         role: 'user',
@@ -57,7 +70,7 @@ export const useChat = ({ messages, onMessagesChange, onFirstMessage }: UseChatO
       };
       const updated = [...messages, userMsg];
       pendingMessagesRef.current = updated;
-      onMessagesChange(updated);
+      onMessagesChange(updated, targetConversationId);
       setInput('');
       setTimeout(scrollToBottom, 50);
     },
@@ -70,7 +83,8 @@ export const useChat = ({ messages, onMessagesChange, onFirstMessage }: UseChatO
       };
       const updated = [...pendingMessagesRef.current, assistantMsg];
       pendingMessagesRef.current = updated;
-      onMessagesChange(updated);
+      onMessagesChange(updated, pendingConversationIdRef.current);
+      setPendingConversationId(undefined);
       setTimeout(scrollToBottom, 50);
     },
     onError: error => {
@@ -84,7 +98,8 @@ export const useChat = ({ messages, onMessagesChange, onFirstMessage }: UseChatO
       };
       const updated = [...pendingMessagesRef.current, errorMsg];
       pendingMessagesRef.current = updated;
-      onMessagesChange(updated);
+      onMessagesChange(updated, pendingConversationIdRef.current);
+      setPendingConversationId(undefined);
       setTimeout(scrollToBottom, 50);
     },
   });
@@ -104,6 +119,7 @@ export const useChat = ({ messages, onMessagesChange, onFirstMessage }: UseChatO
     setInput,
     handleSubmit,
     isPending,
+    pendingConversationId,
     bottomRef,
   };
 };

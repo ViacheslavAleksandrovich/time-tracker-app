@@ -10,6 +10,7 @@ interface ChatHistorySidebarProps {
   conversations: ChatConversation[];
   activeConversationId: string | null;
   isPending: boolean;
+  pendingConversationId: string | undefined;
   onSelectConversation: (id: string) => void;
   onDeleteConversation: (id: string) => void;
   onNewChat: () => void;
@@ -30,6 +31,7 @@ export const ChatHistorySidebar = ({
   conversations,
   activeConversationId,
   isPending,
+  pendingConversationId,
   onSelectConversation,
   onDeleteConversation,
   onNewChat,
@@ -72,7 +74,7 @@ export const ChatHistorySidebar = ({
                     )}
                     onClick={() => onSelectConversation(conv.id)}
                   >
-                    {isPending && conv.id === activeConversationId && (
+                    {isPending && conv.id === pendingConversationId && (
                       <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
                     )}
 

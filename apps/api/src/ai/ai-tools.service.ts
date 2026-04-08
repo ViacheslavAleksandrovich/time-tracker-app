@@ -312,13 +312,35 @@ export class AiToolsService {
     const fullTimeMonthHours = calcMonthWorkingHours(monthStart, monthEnd, FULL_TIME_HOURS_PER_DAY);
     const partTimeMonthHours = calcMonthWorkingHours(monthStart, monthEnd, PART_TIME_HOURS_PER_DAY);
 
+    let targetUserIds: string[] | null = null;
+    if (params.nameFilter) {
+      const matchedUsers = await this.prisma.user.findMany({
+        where: {
+          isActive: true,
+          realName: { contains: params.nameFilter, mode: 'insensitive' },
+          ...(params.workFormat && { workFormat: params.workFormat as never }),
+        },
+        select: { id: true },
+      });
+      targetUserIds = matchedUsers.map(u => u.id);
+      if (targetUserIds.length === 0) {
+        return { results: [], totalCount: 0, limited: false };
+      }
+    }
+
     const timeLogs = await this.prisma.timeLog.findMany({
-      where: { date: { gte: monthStart, lte: monthEnd } },
+      where: {
+        date: { gte: monthStart, lte: monthEnd },
+        ...(targetUserIds && { userId: { in: targetUserIds } }),
+      },
       select: { userId: true, projectId: true, hours: true },
     });
 
     const ptoLogs = await this.prisma.ptoLog.findMany({
-      where: { date: { gte: monthStart, lte: monthEnd } },
+      where: {
+        date: { gte: monthStart, lte: monthEnd },
+        ...(targetUserIds && { userId: { in: targetUserIds } }),
+      },
       select: { userId: true, hours: true },
     });
 
@@ -350,20 +372,22 @@ export class AiToolsService {
       ptoByUser.set(log.userId, (ptoByUser.get(log.userId) ?? 0) + Number(log.hours));
     }
 
-    const userIdsWithLogs = new Set([...hoursMap.keys(), ...ptoByUser.keys()]);
-
-    if (userIdsWithLogs.size === 0) {
-      return { results: [], totalCount: 0, limited: false };
+    let userIdsToQuery: string[];
+    if (targetUserIds) {
+      userIdsToQuery = targetUserIds;
+    } else {
+      const userIdsWithLogs = new Set([...hoursMap.keys(), ...ptoByUser.keys()]);
+      if (userIdsWithLogs.size === 0) {
+        return { results: [], totalCount: 0, limited: false };
+      }
+      userIdsToQuery = [...userIdsWithLogs];
     }
 
     const users = await this.prisma.user.findMany({
       where: {
-        id: { in: [...userIdsWithLogs] },
+        id: { in: userIdsToQuery },
         isActive: true,
         ...(params.workFormat && { workFormat: params.workFormat as never }),
-        ...(params.nameFilter && {
-          realName: { contains: params.nameFilter, mode: 'insensitive' },
-        }),
       },
       select: { id: true, realName: true, workFormat: true },
       orderBy: { realName: 'asc' },

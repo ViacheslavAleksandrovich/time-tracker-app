@@ -37,27 +37,32 @@ export const AiAssistantPage = () => {
   const messages = useMemo(() => activeConversation?.messages ?? [], [activeConversation]);
 
   const handleMessagesChange = useCallback(
-    (updated: typeof messages) => {
-      if (activeConversationId) {
-        updateMessages(activeConversationId, updated);
+    (updated: typeof messages, conversationId?: string) => {
+      const targetId = conversationId ?? activeConversationId;
+      if (targetId) {
+        updateMessages(targetId, updated);
       }
     },
     [activeConversationId, updateMessages]
   );
 
-  const handleFirstMessage = useCallback(() => {
+  const handleFirstMessage = useCallback((): string | undefined => {
     if (!activeConversationId) {
-      createConversation();
+      return createConversation();
     }
+    return undefined;
   }, [activeConversationId, createConversation]);
 
-  const { input, setInput, handleSubmit, isPending, bottomRef } = useChat({
+  const { input, setInput, handleSubmit, isPending, pendingConversationId, bottomRef } = useChat({
     messages,
+    activeConversationId,
     onMessagesChange: handleMessagesChange,
     onFirstMessage: handleFirstMessage,
   });
 
   const SCORING_CODE_BLOCK = '```scoring-result';
+
+  const isCurrentChatPending = isPending && pendingConversationId === activeConversationId;
 
   const lastAssistantMessage = useMemo(
     () => [...messages].reverse().find(m => m.role === 'assistant')?.content ?? '',
@@ -65,8 +70,8 @@ export const AiAssistantPage = () => {
   );
 
   const isScoringRequest = useMemo(
-    () => isPending && lastAssistantMessage.includes(SCORING_CODE_BLOCK),
-    [isPending, lastAssistantMessage]
+    () => isCurrentChatPending && lastAssistantMessage.includes(SCORING_CODE_BLOCK),
+    [isCurrentChatPending, lastAssistantMessage]
   );
 
   const handleSuggestionClick = (prompt: string) => {
@@ -98,6 +103,7 @@ export const AiAssistantPage = () => {
           conversations={conversations}
           activeConversationId={activeConversationId}
           isPending={isPending}
+          pendingConversationId={pendingConversationId}
           onSelectConversation={handleSelectConversation}
           onDeleteConversation={deleteConversation}
           onNewChat={() => {
@@ -138,7 +144,7 @@ export const AiAssistantPage = () => {
                 {messages.map(message => (
                   <ChatMessageItem key={message.id} message={message} />
                 ))}
-                {isPending && <TypingIndicator isScoringRequest={isScoringRequest} />}
+                {isCurrentChatPending && <TypingIndicator isScoringRequest={isScoringRequest} />}
                 <div ref={bottomRef} />
               </div>
             </div>

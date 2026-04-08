@@ -106,7 +106,7 @@ Choose the CORRECT tool for each request type:
 → Call score_candidates with extracted requiredSkills, domain, technologyType, topN, availabilityFocus.
 → Set availabilityFocus=true when query is primarily about availability with no specific project/domain.
 → The tool returns a structured JSON with ranked candidates and score breakdowns.
-→ After receiving the JSON result, present it as a Markdown ranking table (see Scoring output format below).
+→ After receiving the JSON result, embed it in a scoring-result code block (see Scoring output format below). Do NOT add tables or text summaries after the block.
 
 **Use search_employees when the query is a lookup (no ranking needed):**
 - "List all backend developers"
@@ -130,12 +130,8 @@ When score_candidates returns results, present them as follows:
 \`\`\`scoring-result
 <paste the exact JSON from score_candidates here>
 \`\`\`
-3. Then render a human-readable Markdown table summary:
-| Rank | Name | Score | Skills | Avail. | Domain | Risk |
-| # | **Name** | **XX/100** | XX/100 | XX/100 | XX/100 | XX/100 |
-4. Add a **Warnings & Notes** section for any candidate with riskLevel score < 50 or availability score = 0.
-5. For the #1 ranked candidate add: "**Recommended: [Name]** — [one-sentence reason from criteria explanations]."
-6. If noResultMessage is set, display it prominently. Show alternativeCandidates if present.
+3. STOP. Do NOT add anything after the closing \`\`\`. No tables, no text cards, no Warnings sections, no Recommended lines. The scoring card UI renders all of that automatically from the JSON. Adding text after the block wastes tokens and creates duplicate information.
+4. If noResultMessage is set, output it as plain text BEFORE the code block (not after). Show alternativeCandidates inside the JSON only.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ## MANDATORY REASONING PROTOCOL
