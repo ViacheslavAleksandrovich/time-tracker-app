@@ -274,6 +274,9 @@ importers:
       dotenv:
         specifier: ^17.2.4
         version: 17.2.4
+      prisma:
+        specifier: ^6.19.2
+        version: 6.19.2(typescript@5.9.3)
     devDependencies:
       '@time-tracking-app/eslint-config':
         specifier: workspace:*
@@ -284,9 +287,6 @@ importers:
       '@types/node':
         specifier: ^24.10.11
         version: 24.10.11
-      prisma:
-        specifier: ^6.19.2
-        version: 6.19.2(typescript@5.9.3)
       tsx:
         specifier: ^4.7.0
         version: 4.21.0
