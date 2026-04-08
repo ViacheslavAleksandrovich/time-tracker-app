@@ -3,10 +3,16 @@ import { Search } from 'lucide-react';
 interface SelectableListProps {
   searchValue: string;
   onSearchChange: (v: string) => void;
+  autoFocus?: boolean;
   children: React.ReactNode;
 }
 
-export function SelectableList({ searchValue, onSearchChange, children }: SelectableListProps) {
+export function SelectableList({
+  searchValue,
+  onSearchChange,
+  autoFocus,
+  children,
+}: SelectableListProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="border-border bg-background flex h-9 shrink-0 items-center gap-2 rounded-[6px] border px-2 py-2.5">
@@ -17,7 +23,7 @@ export function SelectableList({ searchValue, onSearchChange, children }: Select
           onChange={e => onSearchChange(e.target.value)}
           placeholder="Search"
           className="font-onest text-foreground placeholder:text-muted-foreground flex-1 bg-transparent text-[14px] leading-6 font-normal focus:outline-none"
-          autoFocus
+          autoFocus={autoFocus}
         />
       </div>
       <div className="flex flex-col gap-3 overflow-y-auto">{children}</div>

@@ -89,10 +89,11 @@ export function AdminUsersPage() {
             filters={filters}
             onFiltersChange={setFilters}
             onReset={resetFilters}
+            users={users}
           />
 
           {/* Search input */}
-          <div className="border-border bg-background flex h-10 min-w-0 flex-1 items-center gap-2 rounded-md border px-3">
+          <div className="border-border bg-background flex h-10 max-w-126.25 min-w-0 flex-1 items-center gap-2 rounded-md border px-3">
             <Search className="text-muted-foreground size-4 shrink-0" />
             <input
               type="text"

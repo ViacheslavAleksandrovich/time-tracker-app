@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import type {
+  AdminAuthProvider,
   AdminUserRole,
   AdminUserSortField,
   AdminUserStatus,
@@ -10,10 +11,15 @@ import type {
 } from '../types/admin.types';
 
 export interface AdminFilters {
+  name?: string;
+  username?: string;
+  discordId?: string;
+  email?: string;
   role?: AdminUserRole;
   status?: AdminUserStatus;
   workFormat?: AdminUserWorkFormat;
   isActive?: boolean;
+  authProvider?: AdminAuthProvider;
 }
 
 export interface AdminUrlState {
@@ -50,6 +56,11 @@ export function useAdminUrlState(): AdminUrlState {
   const isActiveRaw = searchParams.get('isActive');
   const isActiveParam: boolean | undefined =
     isActiveRaw === 'true' ? true : isActiveRaw === 'false' ? false : undefined;
+  const authProviderParam = (searchParams.get('authProvider') as AdminAuthProvider) || undefined;
+  const nameParam = searchParams.get('name') || undefined;
+  const usernameParam = searchParams.get('username') || undefined;
+  const discordIdParam = searchParams.get('discordId') || undefined;
+  const emailParam = searchParams.get('email') || undefined;
 
   const [localSearch, setLocalSearch] = useState(searchParam);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -119,10 +130,15 @@ export function useAdminUrlState(): AdminUrlState {
   const setFilters = useCallback(
     (filters: AdminFilters) => {
       updateParams({
+        name: filters.name,
+        username: filters.username,
+        discordId: filters.discordId,
+        email: filters.email,
         role: filters.role,
         status: filters.status,
         workFormat: filters.workFormat,
         isActive: filters.isActive !== undefined ? String(filters.isActive) : undefined,
+        authProvider: filters.authProvider,
         page: undefined,
       });
     },
@@ -131,10 +147,15 @@ export function useAdminUrlState(): AdminUrlState {
 
   const resetFilters = useCallback(() => {
     updateParams({
+      name: undefined,
+      username: undefined,
+      discordId: undefined,
+      email: undefined,
       role: undefined,
       status: undefined,
       workFormat: undefined,
       isActive: undefined,
+      authProvider: undefined,
       page: undefined,
     });
   }, [updateParams]);
@@ -145,10 +166,15 @@ export function useAdminUrlState(): AdminUrlState {
     sortOrder: sortOrderParam,
     page: isNaN(pageParam) ? DEFAULT_PAGE : pageParam,
     filters: {
+      name: nameParam,
+      username: usernameParam,
+      discordId: discordIdParam,
+      email: emailParam,
       role: roleParam,
       status: statusParam,
       workFormat: workFormatParam,
       isActive: isActiveParam,
+      authProvider: authProviderParam,
     },
     isPending,
     setSearch,

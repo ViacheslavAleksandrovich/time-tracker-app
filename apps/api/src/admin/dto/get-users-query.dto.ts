@@ -1,4 +1,4 @@
-import { UserRole, UserStatus, UserWorkFormat } from '@time-tracking-app/database';
+import { AuthProvider, UserRole, UserStatus, UserWorkFormat } from '@time-tracking-app/database';
 import { Transform, Type } from 'class-transformer';
 import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 
@@ -29,6 +29,26 @@ export class GetUsersQueryDto {
   search?: string;
 
   @IsOptional()
+  @Transform(({ value }) => value?.trim())
+  @IsString()
+  name?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => value?.trim())
+  @IsString()
+  username?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => value?.trim())
+  @IsString()
+  discordId?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => value?.trim())
+  @IsString()
+  email?: string;
+
+  @IsOptional()
   @IsEnum(UserRole)
   role?: UserRole;
 
@@ -48,6 +68,10 @@ export class GetUsersQueryDto {
   })
   @IsBoolean()
   isActive?: boolean;
+
+  @IsOptional()
+  @IsEnum(AuthProvider)
+  authProvider?: AuthProvider;
 
   @IsOptional()
   @IsEnum(UserSortField)

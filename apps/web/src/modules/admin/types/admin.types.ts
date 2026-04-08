@@ -34,10 +34,15 @@ export interface AdminUser {
 
 export interface GetUsersParams {
   search?: string;
+  name?: string;
+  username?: string;
+  discordId?: string;
+  email?: string;
   role?: AdminUserRole;
   status?: AdminUserStatus;
   workFormat?: AdminUserWorkFormat;
   isActive?: boolean;
+  authProvider?: AdminAuthProvider;
   sortBy?: AdminUserSortField;
   sortOrder?: SortOrder;
   page?: number;

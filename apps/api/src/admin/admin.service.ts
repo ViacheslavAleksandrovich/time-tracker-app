@@ -28,10 +28,15 @@ export class AdminService {
   async getUsers(query: GetUsersQueryDto) {
     const {
       search,
+      name,
+      username,
+      discordId,
+      email,
       role,
       status,
       workFormat,
       isActive,
+      authProvider,
       sortBy = UserSortField.IS_ACTIVE,
       sortOrder = SortOrder.ASC,
       page = DEFAULT_PAGE,
@@ -48,10 +53,16 @@ export class AdminService {
       ];
     }
 
+    if (name) where.realName = { contains: name, mode: 'insensitive' };
+    if (username) where.username = { contains: username, mode: 'insensitive' };
+    if (discordId) where.discordId = { contains: discordId, mode: 'insensitive' };
+    if (email) where.email = { contains: email, mode: 'insensitive' };
+
     if (role !== undefined) where.role = role;
     if (status !== undefined) where.status = status;
     if (workFormat !== undefined) where.workFormat = workFormat;
     if (isActive !== undefined) where.isActive = isActive;
+    if (authProvider !== undefined) where.authProvider = authProvider;
 
     const orderBy = this.buildOrderBy(sortBy, sortOrder);
 

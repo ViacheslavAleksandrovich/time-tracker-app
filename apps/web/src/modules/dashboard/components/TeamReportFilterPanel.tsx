@@ -1,19 +1,17 @@
 import { useEffect, useState } from 'react';
 
-import { ArrowUpDown, Filter, X } from 'lucide-react';
-
-import { Popover, PopoverContent, PopoverTrigger } from '@ui/popover';
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@ui/sheet';
-
-import { cn } from '@lib/utils';
+import { ArrowUpDown, X } from 'lucide-react';
 
 import type {
   EmployeeRow,
   TeamReportFilters,
   WeekInfo,
 } from '@/modules/dashboard/types/team-report.types';
-import { isRangeFilterActive } from '@/modules/dashboard/types/team-report.types';
-import { useIsMobile } from '@/shared/hooks/use-mobile';
+import {
+  DEFAULT_TEAM_REPORT_FILTERS,
+  isRangeFilterActive,
+} from '@/modules/dashboard/types/team-report.types';
+import { BaseFilterPanel } from '@/shared/components/base-filter-panel';
 import { useDebounce } from '@/shared/hooks/useDebounce';
 
 import { FilterChips } from './filter-panel/FilterChips';
@@ -48,8 +46,6 @@ export function TeamReportFilterPanel({
   onResetSorting,
   rightSlot,
 }: TeamReportFilterPanelProps) {
-  const isMobile = useIsMobile();
-  const [open, setOpen] = useState(false);
   const [searchInput, setSearchInput] = useState(initialSearch);
 
   const debouncedSearch = useDebounce(searchInput);
@@ -68,78 +64,26 @@ export function TeamReportFilterPanel({
     (isRangeFilterActive(filters.employedTimeRange) ? 1 : 0) +
     (isRangeFilterActive(filters.ptoHoursRange) ? 1 : 0);
 
-  const filterTrigger = (
-    <button
-      className={cn(
-        'border-border bg-background hover:bg-muted flex h-10 w-10 shrink-0 items-center justify-center rounded-md border transition-colors',
-        activeFilterCount > 0 && 'bg-muted'
-      )}
-    >
-      <Filter
-        className={cn(
-          'size-4 shrink-0 transition-colors',
-          activeFilterCount > 0 ? 'text-muted-foreground' : 'text-foreground'
-        )}
-      />
-    </button>
-  );
+  function handleReset() {
+    onFiltersChange(DEFAULT_TEAM_REPORT_FILTERS);
+  }
 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          {isMobile ? (
-            <Sheet open={open} onOpenChange={setOpen}>
-              <SheetTrigger asChild>{filterTrigger}</SheetTrigger>
-              <SheetContent
-                side="bottom"
-                showCloseButton={false}
-                className="flex max-h-[85dvh] flex-col gap-0 rounded-t-2xl p-0"
-              >
-                <SheetTitle className="font-onest border-border text-foreground border-b px-4 py-3.5 text-[15px] font-semibold">
-                  Filters
-                  {activeFilterCount > 0 && (
-                    <span className="ml-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#1F1F1F] px-1.5 text-[11px] font-medium text-white">
-                      {activeFilterCount}
-                    </span>
-                  )}
-                </SheetTitle>
-                <div className="min-h-0 flex-1 overflow-hidden">
-                  <FilterPopoverContent
-                    employees={employees}
-                    weeks={weeks}
-                    filters={filters}
-                    onFiltersChange={onFiltersChange}
-                    isMobile
-                  />
-                </div>
-                <div className="border-border border-t px-4 py-3">
-                  <button
-                    onClick={() => setOpen(false)}
-                    className="font-onest w-full rounded-lg bg-[#1F1F1F] py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#333]"
-                  >
-                    Apply
-                  </button>
-                </div>
-              </SheetContent>
-            </Sheet>
-          ) : (
-            <Popover open={open} onOpenChange={setOpen}>
-              <PopoverTrigger asChild>{filterTrigger}</PopoverTrigger>
-              <PopoverContent
-                align="start"
-                sideOffset={6}
-                className="border-border w-[min(480px,calc(100vw-32px))] overflow-hidden rounded-2xl border p-0 shadow-lg"
-              >
-                <FilterPopoverContent
-                  employees={employees}
-                  weeks={weeks}
-                  filters={filters}
-                  onFiltersChange={onFiltersChange}
-                />
-              </PopoverContent>
-            </Popover>
-          )}
+          <BaseFilterPanel
+            activeCount={activeFilterCount}
+            onReset={handleReset}
+            content={
+              <FilterPopoverContent
+                employees={employees}
+                weeks={weeks}
+                filters={filters}
+                onFiltersChange={onFiltersChange}
+              />
+            }
+          />
 
           {hasSorting && (
             <button

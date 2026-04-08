@@ -121,7 +121,7 @@ interface UserManagementCardsProps {
 
 export function UserManagementCards({ users, onCardDoubleClick }: UserManagementCardsProps) {
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-3 p-4">
       {users.map(user => (
         <UserCard key={user.id} user={user} onDoubleClick={onCardDoubleClick} />
       ))}
