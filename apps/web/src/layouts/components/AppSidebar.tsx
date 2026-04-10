@@ -32,12 +32,20 @@ export interface AppSidebarProps {
   visibleNavGroups: NavGroup[];
   onLogout: () => void;
   onNavigate: (href: string) => void;
+  collapsible?: 'offcanvas' | 'icon' | 'none';
 }
 
-export function AppSidebar({ user, visibleNavGroups, onLogout, onNavigate }: AppSidebarProps) {
+export function AppSidebar({
+  user,
+  visibleNavGroups,
+  onLogout,
+  onNavigate,
+  collapsible,
+}: AppSidebarProps) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { setOpenMobile } = useSidebar();
+  const { state, setOpenMobile } = useSidebar();
+  const isExpanded = state === 'expanded';
 
   function handleNavigate(href: string) {
     if (href !== location.pathname) {
@@ -48,7 +56,7 @@ export function AppSidebar({ user, visibleNavGroups, onLogout, onNavigate }: App
   }
 
   return (
-    <Sidebar>
+    <Sidebar collapsible={collapsible}>
       <SidebarHeader className="p-4">
         <button
           onClick={() => handleNavigate(appRoutes.root)}
@@ -56,7 +64,8 @@ export function AppSidebar({ user, visibleNavGroups, onLogout, onNavigate }: App
           aria-label="Go to home"
         >
           <img src="/logo.svg" />
-          <span className="text-sm font-semibold">Time Tracker App</span>
+
+          {isExpanded && <span className="text-sm font-semibold">Time Tracker App</span>}
         </button>
       </SidebarHeader>
 
@@ -95,19 +104,21 @@ export function AppSidebar({ user, visibleNavGroups, onLogout, onNavigate }: App
         <Separator className="mb-3" />
         <ThemeToggle />
         <Separator className="my-3" />
-        <div className="flex items-center gap-3">
+        <div className={cn('flex items-center', isExpanded ? 'gap-3' : 'flex-col gap-2')}>
           <Avatar size="sm">
             <AvatarImage src={user?.avatarUrl ?? undefined} alt={user?.name ?? 'User'} />
             <AvatarFallback className="text-[10px]">
               {getInitials(user?.name ?? null)}
             </AvatarFallback>
           </Avatar>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{user?.name ?? user?.email ?? 'User'}</p>
-            <p className="text-muted-foreground truncate text-xs capitalize">
-              {user?.role?.toLowerCase() ?? ''}
-            </p>
-          </div>
+          {isExpanded && (
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium">{user?.name ?? user?.email ?? 'User'}</p>
+              <p className="text-muted-foreground truncate text-xs capitalize">
+                {user?.role?.toLowerCase() ?? ''}
+              </p>
+            </div>
+          )}
           <button
             onClick={onLogout}
             className="text-muted-foreground hover:text-foreground transition-colors"

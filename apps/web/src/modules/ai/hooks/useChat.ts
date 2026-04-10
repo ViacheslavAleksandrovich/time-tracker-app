@@ -1,10 +1,16 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { useMutation } from '@tanstack/react-query';
 import axios from 'axios';
 import { toast } from 'sonner';
 
-import { aiApi } from '../api/ai.api';
+import {
+  consumeRejectedResult,
+  consumeResolvedResult,
+  getPendingConversationId,
+  hasPendingRequest,
+  startBackgroundRequest,
+  subscribe,
+} from '../api/pending-chat-request';
 import type { ChatMessage } from '../types/chat.types';
 
 const generateId = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -39,29 +45,74 @@ export const useChat = ({
   onFirstMessage,
 }: UseChatOptions) => {
   const [input, setInput] = useState('');
-  const [pendingConversationId, setPendingConversationId] = useState<string | undefined>(undefined);
+  const [isPending, setIsPending] = useState(() => hasPendingRequest());
+  const [pendingConversationId, setPendingConversationId] = useState<string | undefined>(
+    () => getPendingConversationId() ?? undefined
+  );
   const bottomRef = useRef<HTMLDivElement>(null);
   const pendingMessagesRef = useRef<ChatMessage[]>([]);
-  const pendingConversationIdRef = useRef<string | undefined>(undefined);
+  const onMessagesChangeRef = useRef(onMessagesChange);
+
+  useEffect(() => {
+    onMessagesChangeRef.current = onMessagesChange;
+  });
 
   const scrollToBottom = useCallback(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, []);
 
-  const { mutate: sendMessage, isPending } = useMutation({
-    mutationFn: () => {
-      const history = pendingMessagesRef.current.map(m => ({ role: m.role, content: m.content }));
-      return aiApi.sendMessage({ messages: history });
-    },
-    onMutate: (userMessage: string) => {
+  const consumeResults = useCallback(() => {
+    const resolved = consumeResolvedResult();
+    if (resolved) {
+      pendingMessagesRef.current = resolved.updatedMessages;
+      onMessagesChangeRef.current(resolved.updatedMessages, resolved.conversationId);
+      setIsPending(false);
+      setPendingConversationId(undefined);
+      setTimeout(scrollToBottom, 50);
+      return;
+    }
+
+    const rejected = consumeRejectedResult();
+    if (rejected) {
+      const errorText = getErrorMessage(rejected.error);
+      toast.error(errorText);
+      const errorMsg: ChatMessage = {
+        id: generateId(),
+        role: 'assistant',
+        content: `${errorText}`,
+        timestamp: new Date(),
+      };
+      const updated = [...rejected.messages, errorMsg];
+      pendingMessagesRef.current = updated;
+      onMessagesChangeRef.current(updated, rejected.conversationId);
+      setIsPending(false);
+      setPendingConversationId(undefined);
+      setTimeout(scrollToBottom, 50);
+    }
+  }, [scrollToBottom]);
+
+  useEffect(() => {
+    const id = setTimeout(consumeResults, 0);
+    return () => clearTimeout(id);
+  }, [consumeResults]);
+
+  useEffect(() => {
+    return subscribe(() => {
+      consumeResults();
+    });
+  }, [consumeResults]);
+
+  const sendMessage = useCallback(
+    (userMessage: string) => {
       let targetConversationId: string | undefined;
       if (messages.length === 0) {
         targetConversationId = onFirstMessage?.();
       } else {
         targetConversationId = activeConversationId ?? undefined;
       }
-      pendingConversationIdRef.current = targetConversationId;
       setPendingConversationId(targetConversationId);
+      setIsPending(true);
+
       const userMsg: ChatMessage = {
         id: generateId(),
         role: 'user',
@@ -73,36 +124,11 @@ export const useChat = ({
       onMessagesChange(updated, targetConversationId);
       setInput('');
       setTimeout(scrollToBottom, 50);
+
+      startBackgroundRequest(targetConversationId ?? '', updated);
     },
-    onSuccess: reply => {
-      const assistantMsg: ChatMessage = {
-        id: generateId(),
-        role: 'assistant',
-        content: reply,
-        timestamp: new Date(),
-      };
-      const updated = [...pendingMessagesRef.current, assistantMsg];
-      pendingMessagesRef.current = updated;
-      onMessagesChange(updated, pendingConversationIdRef.current);
-      setPendingConversationId(undefined);
-      setTimeout(scrollToBottom, 50);
-    },
-    onError: error => {
-      const errorText = getErrorMessage(error);
-      toast.error(errorText);
-      const errorMsg: ChatMessage = {
-        id: generateId(),
-        role: 'assistant',
-        content: `${errorText}`,
-        timestamp: new Date(),
-      };
-      const updated = [...pendingMessagesRef.current, errorMsg];
-      pendingMessagesRef.current = updated;
-      onMessagesChange(updated, pendingConversationIdRef.current);
-      setPendingConversationId(undefined);
-      setTimeout(scrollToBottom, 50);
-    },
-  });
+    [messages, activeConversationId, onFirstMessage, onMessagesChange, scrollToBottom]
+  );
 
   const handleSubmit = useCallback(
     (e: React.FormEvent) => {

@@ -159,7 +159,7 @@ export function TeamReportCards({
   return (
     <div
       className={cn(
-        'flex flex-col gap-3 p-4 transition-opacity duration-150',
+        'grid grid-cols-1 gap-3 p-4 transition-opacity duration-150 md:grid-cols-2',
         isPending && 'opacity-50'
       )}
     >

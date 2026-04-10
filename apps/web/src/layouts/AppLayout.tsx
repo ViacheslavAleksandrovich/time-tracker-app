@@ -7,12 +7,14 @@ import { AppSidebar } from '@/layouts/components/AppSidebar';
 import { NAV_GROUPS } from '@/layouts/components/nav-items';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { selectUser, useAuthStore } from '@/modules/auth/stores';
+import { useIsTablet } from '@/shared/hooks/use-tablet';
 import { hasRole } from '@/shared/utils/role-check';
 
 export const AppLayout = () => {
   const user = useAuthStore(selectUser);
   const { logout } = useAuth();
   const location = useLocation();
+  const isTablet = useIsTablet();
   const [navigatingTo, setNavigatingTo] = useState<string | null>(null);
   const [prevPathname, setPrevPathname] = useState(location.pathname);
 
@@ -35,12 +37,13 @@ export const AppLayout = () => {
   }
 
   return (
-    <SidebarProvider className="h-svh overflow-hidden">
+    <SidebarProvider defaultOpen={!isTablet} className="h-svh overflow-hidden">
       <AppSidebar
         user={user}
         visibleNavGroups={visibleNavGroups}
         onLogout={logout}
         onNavigate={handleNavigate}
+        collapsible="icon"
       />
 
       <SidebarInset className="overflow-hidden">

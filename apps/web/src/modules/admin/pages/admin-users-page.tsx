@@ -9,9 +9,11 @@ import { cn } from '@lib/utils';
 import { EmptyState } from '@/shared/components/empty-state';
 import { ErrorState } from '@/shared/components/error-state';
 import { useIsMobile } from '@/shared/hooks/use-mobile';
+import { useIsTablet } from '@/shared/hooks/use-tablet';
 
 import { UserEditModal } from '../components/UserEditModal';
 import { UserManagementCards } from '../components/UserManagementCards';
+import { UserManagementCardsSkeleton } from '../components/UserManagementCardsSkeleton';
 import { UserManagementFilterPanel } from '../components/UserManagementFilterPanel';
 import { UserManagementTable } from '../components/UserManagementTable';
 import { UserManagementTableSkeleton } from '../components/UserManagementTableSkeleton';
@@ -27,6 +29,8 @@ const ERROR_MESSAGE = 'Failed to load users. Please try again.';
 
 export function AdminUsersPage() {
   const isMobile = useIsMobile();
+  const isTablet = useIsTablet();
+  const useCards = isMobile || isTablet;
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
 
   const {
@@ -122,7 +126,8 @@ export function AdminUsersPage() {
           isContentDimmed && 'pointer-events-none opacity-60'
         )}
       >
-        {showSkeleton && <UserManagementTableSkeleton />}
+        {showSkeleton &&
+          (useCards ? <UserManagementCardsSkeleton /> : <UserManagementTableSkeleton />)}
 
         {/* Overlay spinner while refetching with existing data */}
         {isFetching && !isLoading && users.length > 0 && (
@@ -149,7 +154,7 @@ export function AdminUsersPage() {
 
         {showContent && (
           <div className="animate-in fade-in-0 flex min-h-0 flex-1 flex-col overflow-auto duration-200">
-            {isMobile ? (
+            {useCards ? (
               <UserManagementCards users={users} onCardDoubleClick={handleRowAction} />
             ) : (
               <UserManagementTable

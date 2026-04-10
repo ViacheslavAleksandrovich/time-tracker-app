@@ -8,6 +8,7 @@ import { cn } from '@lib/utils';
 
 import { MonthSwitcher } from '@/modules/dashboard/components/MonthSwitcher';
 import { TeamReportCards } from '@/modules/dashboard/components/TeamReportCards';
+import { TeamReportCardsSkeleton } from '@/modules/dashboard/components/TeamReportCardsSkeleton';
 import { TeamReportFilterPanel } from '@/modules/dashboard/components/TeamReportFilterPanel';
 import { TeamReportTable } from '@/modules/dashboard/components/TeamReportTable';
 import { TeamReportTableSkeleton } from '@/modules/dashboard/components/TeamReportTableSkeleton';
@@ -17,6 +18,7 @@ import { isRangeFilterActive } from '@/modules/dashboard/types/team-report.types
 import { EmptyState } from '@/shared/components/empty-state';
 import { ErrorState } from '@/shared/components/error-state';
 import { useIsMobile } from '@/shared/hooks/use-mobile';
+import { useIsTablet } from '@/shared/hooks/use-tablet';
 
 const PAGE_TITLE = 'Employee time tracking';
 const PAGE_SUBTITLE =
@@ -38,6 +40,8 @@ export function ManagerTimeTrackingPage() {
   const [isFilterPending, startFilterTransition] = useTransition();
   const [isSearchPending, startSearchTransition] = useTransition();
   const isMobile = useIsMobile();
+  const isTablet = useIsTablet();
+  const useCards = isMobile || isTablet;
 
   const { data, isLoading, isFetching, isError, refetch } = useManagerTeamReport({
     year,
@@ -206,13 +210,12 @@ export function ManagerTimeTrackingPage() {
       <div
         className={cn(
           'border-border bg-card relative flex min-h-0 flex-1 flex-col rounded-lg border shadow-sm',
-          isMobile ? 'overflow-y-auto' : 'overflow-hidden'
+          useCards ? 'overflow-y-auto' : 'overflow-hidden'
         )}
       >
         {(isLoading ||
-          ((isSearchPending || isFilterPending || isFetching) && employees.length === 0)) && (
-          <TeamReportTableSkeleton />
-        )}
+          ((isSearchPending || isFilterPending || isFetching) && employees.length === 0)) &&
+          (useCards ? <TeamReportCardsSkeleton /> : <TeamReportTableSkeleton />)}
 
         {isFetching && !isLoading && employees.length > 0 && (
           <div className="bg-card/60 absolute inset-0 z-10 flex items-center justify-center rounded-lg backdrop-blur-[1px]">
@@ -239,7 +242,7 @@ export function ManagerTimeTrackingPage() {
 
         {!isLoading && (!isError || data) && employees.length > 0 && (
           <div className="animate-in fade-in-0 flex min-h-0 flex-1 flex-col duration-200">
-            {isMobile ? (
+            {useCards ? (
               <TeamReportCards
                 employees={employees}
                 weeks={weeks}

@@ -70,7 +70,7 @@ export function TeamReportFilterPanel({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-2 lg:flex-row">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <BaseFilterPanel
             activeCount={activeFilterCount}

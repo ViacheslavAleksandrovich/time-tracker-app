@@ -8,7 +8,7 @@ export function ProjectDetailsSkeleton() {
         <Skeleton className="h-4 w-40" />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
         <Card>
           <CardHeader>
             <Skeleton className="h-5 w-36" />
